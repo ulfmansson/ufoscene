@@ -159,6 +159,7 @@ back into BlackHole, which would loop the sound.
 | **C** | the 30-minute pixel concert (below); **C** again ends it |
 | **U** | Ukraine at Eurovision, a 10-minute pixel show (below); **U** again ends it |
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
+| **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
 | **G** | setup guide |
@@ -242,6 +243,34 @@ With Spotify connected, **K** plays the album *Live At Dalhalla* itself, in orde
 `# album:`, and falls back to its songs one by one). Every new song starts the next act;
 without song names the acts follow the record's own track lengths, so starting the record and
 the show together keeps them in step.
+
+### Svensk fest
+
+Press **S** (or **🇸🇪 Svensk fest**, or `#party`) for an hour-long Swedish party on the concert
+stage: the concert's acts go round again (clap-along, light show, pyro, disco, stadium wave,
+solo, lighters up) until the last song brings the finale, *SVERIGE* on the LED wall before the
+show, and *TACK! GOD NATT* at the bow.
+
+With Spotify connected, **S** plays [`web/playlists/party.txt`](web/playlists/party.txt) in
+order: Swedish party hits of the 80s and 90s, one song per artist, about 58 minutes.
+
+| # | Artist | Song | Year |
+|---|--------|------|------|
+| 1 | Gyllene Tider | Sommartider | 1982 |
+| 2 | Roxette | The Look | 1989 |
+| 3 | Dr. Alban | It's My Life | 1992 |
+| 4 | Freestyle | Vill ha dig | 1980 |
+| 5 | Rednex | Cotton Eye Joe | 1994 |
+| 6 | Eagle-Eye Cherry | Save Tonight | 1997 |
+| 7 | Tomas Ledin | Sommaren är kort | 1990 |
+| 8 | Ace of Base | All That She Wants | 1992 |
+| 9 | Army of Lovers | Crucified | 1991 |
+| 10 | Lena Philipsson | Dansa i neon | 1987 |
+| 11 | E-Type | This Is the Way | 1994 |
+| 12 | Leila K | Open Sesame | 1992 |
+| 13 | Carola | Fångad av en stormvind | 1991 |
+| 14 | Robyn | Show Me Love | 1997 |
+| 15 | Europe | The Final Countdown | 1986 |
 
 ## Easter eggs
 

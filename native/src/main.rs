@@ -142,9 +142,11 @@ impl Settings {
 // ------------------------------------------------------------------ the player
 
 #[derive(Clone, Copy, PartialEq)]
+/// The value is the show's number in `Demo::concert` (`fx::concert::SHOWS`).
 enum Show {
-    Rock,
-    Ukraine,
+    Rock = 0,
+    Ukraine = 1,
+    Party = 4,
 }
 
 impl Show {
@@ -152,12 +154,14 @@ impl Show {
         match self {
             Show::Rock => "concert",
             Show::Ukraine => "ukraine",
+            Show::Party => "party",
         }
     }
     fn name(self) -> &'static str {
         match self {
             Show::Rock => "Concert",
             Show::Ukraine => "Ukraine at Eurovision",
+            Show::Party => "Svensk fest",
         }
     }
 }
@@ -414,6 +418,7 @@ impl Player {
             "start" => self.set_paused(false, now),
             "concert" => self.concert(Show::Rock),
             "ukraine" => self.concert(Show::Ukraine),
+            "party" => self.concert(Show::Party),
             "song-next" | "song-prev" => {
                 self.set_paused(false, now);
                 if self.settings.audio == "radio" && !self.audio_off {

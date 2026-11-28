@@ -1,0 +1,36 @@
+# name: ufoscene.net · Svensk fest: Swedish party hits of the 80s and 90s
+# description: The setlist for the one-hour Swedish party on the pixel stage on ufoscene.net (press S). One song per artist, about 58 minutes, in this order.
+# One song per line: "Artist - Title", or a Spotify track link. Lines starting with # are comments.
+# The party (S) plays these in order on Spotify; every new song starts the next act on stage.
+# Keep it just under 60 minutes, so the last song ends before the band takes its bow.
+
+# Act 1, clap along: hej, hej!
+Gyllene Tider - Sommartider
+# Act 2, the light show
+Roxette - The Look
+# Act 3, pyro
+Dr. Alban - It's My Life
+# Act 4, the disco
+Freestyle - Vill ha dig
+# Act 5, the stadium wave
+Rednex - Cotton Eye Joe
+# Act 6, the guitar solo
+Eagle-Eye Cherry - Save Tonight
+# Act 7, lighters up and sing along
+Tomas Ledin - Sommaren är kort
+# Round two: the light show
+Ace of Base - All That She Wants
+# Pyro
+Army of Lovers - Crucified
+# The disco
+Lena Philipsson - Dansa i neon
+# The stadium wave
+E-Type - This Is the Way
+# The solo
+Leila K - Open Sesame
+# Lighters up
+Carola - Fångad av en stormvind
+# The light show
+Robyn - Show Me Love
+# The finale: fireworks and confetti
+Europe - The Final Countdown
