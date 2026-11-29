@@ -6,8 +6,13 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ufoscene">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101848">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body.running { cursor: none; }
@@ -229,6 +234,7 @@
       <li><kbd>Space</kbd> start, then the next song or station (<kbd>B</kbd> the one before) · <kbd>P</kbd> or <kbd>Esc</kbd> this panel</li>
       <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act); with Spotify <kbd>→</kbd> also plays the next song · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
       <li><kbd>C</kbd> <kbd>U</kbd> <kbd>K</kbd> the shows · <kbd>F</kbd> fullscreen · <kbd>T</kbd> TV mode · <kbd>Q</kbd> QR code to share · <kbd>G</kbd> setup guide</li>
+      <li><kbd>D</kbd> tap along with the beat, 4 times or more: the demo dances at the song's tempo when it cannot hear the music (remembered for the song)</li>
     </ul>
   </div>
   <div id="intro">Amiga-style demos that dance to music. This panel pauses everything; Start or <kbd>P</kbd> carries on.</div>
@@ -254,6 +260,7 @@
     <button id="party-go" title="An hour of Swedish 80s and 90s party hits on a pixel stage, one song per artist. With Spotify connected, the setlist starts in order. Also at ufoscene.net/#party">🇸🇪 Svensk fest, 60 min (S)</button>
     <span id="setup-status"></span>
     <button id="guide-open">Setup guide (G)</button>
+    <button id="tap-go" title="For music the demo cannot hear (Spotify on the phone, no microphone): tap along with the beat and the demo dances at the song's tempo. Remembered for every song">🥁 Tap the beat (D)</button>
   </div>
   <div id="demos"></div>
   <details id="more">
@@ -278,9 +285,10 @@
       <button id="builtin">Use the built-in list</button>
     </div>
     <div id="result"></div>
-    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits (the same key again ends a show; ufoscene.net/kite, /queen and /ukraine open a show directly) · <kbd>G</kbd> setup guide</div>
+    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>D</kbd> tap the beat · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits (the same key again ends a show; ufoscene.net/kite, /queen and /ukraine open a show directly) · <kbd>G</kbd> setup guide</div>
   </details>
   <div class="row">
+    <button id="install" hidden title="ufoscene.net as an app on your home screen: one tap, the whole screen, no browser bars">📲 Install the app</button>
     <button id="share-ufo">Share ufoscene.net</button> <button id="show-qr" title="Q">QR code (Q)</button>
     <span>📸 Party photos? Post them with <b>#ufoscene</b></span>
     <a href="https://github.com/ulfmansson/ufoscene" target="_blank" rel="noopener">Source on GitHub</a>

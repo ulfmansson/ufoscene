@@ -317,7 +317,7 @@ export function createGuide(api) {
        Press <kbd>T</kbd> for the smoother TV mode and <kbd>F</kbd> for fullscreen.
        HDMI, AirPlay and a Raspberry Pi: <a href="guides.html#tv" target="_blank" rel="noopener">guides</a>.</p>
     <p>Keys: <kbd>Space</kbd> next song or station · <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>N</kbd> next part ·
-       <kbd>R</kbd> random demo · <kbd>H</kbd> info · <kbd>P</kbd> settings (pauses) · <kbd>G</kbd> checks your setup.</p>
+       <kbd>R</kbd> random demo · <kbd>D</kbd> tap the beat · <kbd>H</kbd> info · <kbd>P</kbd> settings (pauses) · <kbd>G</kbd> checks your setup.</p>
     <div class="nav"><button data-act="close">Close</button><span class="spacer"></span>
       <button data-act="back">← Song names</button><span class="where">Step 3 of 3</span>
       <button class="primary" data-act="start">▶ Start</button></div>`,

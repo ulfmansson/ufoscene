@@ -10,6 +10,7 @@ import { createGuide, audioKind, setAudioKind, canShare, songs } from './guide.j
 import { initPlaylists } from './playlists.js';
 import { initEggs, christmasWeek } from './eggs.js';
 import { initConcerts, secretFromHash, SCHEDULE_URL } from './concerts.js';
+import * as tempo from './tempo.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
@@ -408,6 +409,12 @@ function togglePanel() {
 }
 
 $('go').addEventListener('click', () => start());
+// 🥁 Tap the beat: back to the demo (without starting a sound: the music is elsewhere), and the
+// next taps on the screen set the tempo (see tap below)
+$('tap-go').addEventListener('click', () => {
+  start({ sound: false });
+  armTaps();
+});
 
 // ------------------------------------------------------------------ the concert
 
@@ -733,7 +740,7 @@ let touchTap = false;
 let tapTimer = null;
 canvas.addEventListener('pointerdown', (e) => (touchTap = e.pointerType !== 'mouse'));
 canvas.addEventListener('click', () => {
-  if (!touchTap || panel.style.display !== 'none' || guide?.isOpen()) return;
+  if (tapping || !touchTap || panel.style.display !== 'none' || guide?.isOpen()) return;
   if (tapTimer) {
     clearTimeout(tapTimer);
     tapTimer = null;
@@ -746,7 +753,14 @@ canvas.addEventListener('click', () => {
   }, 300);
 });
 canvas.addEventListener('dblclick', () => {
-  if (!touchTap) document.documentElement.requestFullscreen();
+  if (!touchTap && !tapping) document.documentElement.requestFullscreen();
+});
+// Tapping the beat (D, or 🥁 Tap the beat): every tap on the screen is a beat, also outside
+// the picture on a phone held upright, until the taps stop.
+window.addEventListener('pointerdown', (e) => {
+  if (!tapping || panel.style.display !== 'none' || guide?.isOpen()) return;
+  if (e.target instanceof Element && e.target.closest('button, a, #guide')) return;
+  tap(e.timeStamp);
 });
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target === guideCta) return;
@@ -779,6 +793,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'arrowright') forward(running);
   else if (k === 'arrowleft') ex.ufo_back(demo);
   else if (k === 'r') ex.ufo_random_demo(demo);
+  else if (k === 'd' && running) e.repeat || tap(e.timeStamp);
   else if (k === 'escape' && explainers.some((b) => b.getAttribute('aria-expanded') === 'true')) explain(null);
   else if (k === 'p' || k === 'escape') togglePanel();
   else if (k === 'g') guide?.openG();
@@ -789,6 +804,122 @@ window.addEventListener('keydown', (e) => {
   } else return;
   e.preventDefault();
 });
+
+// ------------------------------------------------------------------ the beat
+
+// With no sound to hear (Spotify in the app on a phone, the microphone off) the demo runs on
+// its autopilot. Set to the song's tempo, and on the song's beat where Spotify says how far into
+// the song it is, the demo still moves with the music (tempo.js). Live sound always wins.
+const demoClock = (perf = performance.now()) => perf - pausedTotal; // the clock ufo_frame gets
+/** The song now playing: `offsetMs` is where a beat falls in it, `tapBeat` a tapped beat. */
+let beatSong = { key: '', id: '', bpm: 0, offsetMs: null, tapBeat: NaN };
+let playing = null; // { id, start }: the Spotify song now playing began at `start` (demo clock)
+
+function applyTempo() {
+  const s = beatSong;
+  const start = playing && s.id && playing.id === s.id ? playing.start : null;
+  const beat = s.offsetMs != null && start != null ? start + s.offsetMs : s.tapBeat;
+  ex.ufo_set_tempo?.(demo, s.bpm, s.bpm ? beat : NaN);
+}
+
+/** A new song: the tempo tapped for it before, else Spotify's, else the 125 BPM autopilot. */
+async function tempoForSong(artist, title, id = '') {
+  const key = tempo.songKey({ id, artist, title });
+  beatSong = { key, id, bpm: 0, offsetMs: null, tapBeat: NaN };
+  const known = tempo.remembered(key);
+  if (known) Object.assign(beatSong, known);
+  else if (id && spotify.connected()) {
+    const bpm = await spotify.tempo(id);
+    if (beatSong.key !== key) return; // the song changed meanwhile
+    // Spotify gives the tempo but not where the beats are: the song's start is taken as one
+    if (bpm) Object.assign(beatSong, { bpm, offsetMs: 0 });
+  }
+  applyTempo();
+}
+
+/** Each Spotify poll: how far into the song it is, which puts the beats where the song has them. */
+function playbackAt(p) {
+  if (!p) {
+    playing = null;
+    return;
+  }
+  if (paused) return; // the demo clock stands still; the next poll after the panel catches up
+  const start = demoClock(p.at) - p.progressMs;
+  const was = playing?.id === p.id ? playing.start : null;
+  // a poll's timing wobbles by tens of ms: small changes are followed slowly, a jump (a seek,
+  // a pause in the Spotify app) at once
+  const next = was == null || Math.abs(start - was) > 300 ? start : was + (start - was) * 0.3;
+  playing = { id: p.id, start: next };
+  if (was == null || Math.abs(next - was) > 15) applyTempo();
+}
+
+// Tap the beat: D on a keyboard (each press a beat), or 🥁 Tap the beat in the panel and then
+// taps on the screen. Two seconds after the last tap the tempo is set, and remembered for the song.
+const TAPS_END = 2000;
+let tapping = false;
+let taps = [];
+let tapsTimer = null;
+function armTaps() {
+  tapping = true;
+  taps = [];
+  clearTimeout(tapsTimer);
+  tapsTimer = setTimeout(endTaps, 10000); // no tap at all: give up
+  say(touchScreen ? '🥁 Tap the screen in time with the beat, 4 times or more' : '🥁 Press D in time with the beat, 4 times or more', 6000);
+}
+function tap(perf) {
+  if (!tapping) armTaps();
+  taps.push(demoClock(perf));
+  clearTimeout(tapsTimer);
+  tapsTimer = setTimeout(endTaps, TAPS_END);
+  if (taps.length > 1) say(`🥁 ${'●'.repeat(Math.min(taps.length, 16))}`, TAPS_END);
+}
+function endTaps() {
+  const got = taps;
+  tapping = false;
+  taps = [];
+  clearTimeout(tapsTimer);
+  if (!got.length) return say('No taps: the beat stays as it was', 3000);
+  const t = tempo.fromTaps(got);
+  if (!t) return say('Too few or too uneven taps: try again, 4 or more in time with the beat', 6000);
+  const s = beatSong;
+  const start = playing && s.id && playing.id === s.id ? playing.start : null;
+  Object.assign(s, { bpm: t.bpm, tapBeat: t.beatAt, offsetMs: start != null ? tempo.mod(t.beatAt - start, 60000 / t.bpm) : null });
+  tempo.remember(s.key, s.bpm, s.offsetMs);
+  applyTempo();
+  say(`♩ ${Math.round(tempo.fold(t.bpm))} BPM${s.key ? ', remembered for this song' : ''}`, 5000);
+}
+window.ufo.tempo = (bpm, beatMs = NaN) => ex.ufo_set_tempo(demo, bpm, beatMs); // to try from the console
+
+// ------------------------------------------------------------------ on the home screen
+
+// ufoscene.net installs as an app (manifest.webmanifest): an icon on the home screen, and the
+// demo on the whole screen without the browser's bars. Chrome and Edge offer that through
+// beforeinstallprompt; Safari on an iPhone or iPad only by hand (Share, Add to Home Screen).
+const installBtn = $('install');
+const installed = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const appleTouch = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installPrompt = null;
+installBtn.hidden = installed() || !appleTouch;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); // the button in the panel instead of the browser's own bar
+  installPrompt = e;
+  installBtn.hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  installBtn.hidden = true;
+  say('Installed: ufoscene.net is on your home screen', 6000);
+});
+installBtn.onclick = async () => {
+  if (!installPrompt) {
+    say('In Safari: tap Share (the square with the arrow up), then Add to Home Screen', 12000);
+    return;
+  }
+  const p = installPrompt;
+  installPrompt = null;
+  await p.prompt();
+  installBtn.hidden = (await p.userChoice).outcome === 'accepted';
+};
 
 // ------------------------------------------------------------------ Spotify
 
@@ -937,10 +1068,12 @@ window.ufo.showArtist = (artist, title = '') => {
 
 // A new song (from Spotify or Last.fm): its name, a new demo, the artist's photos.
 let firstSong = true;
-async function songStarted(artist, title, mainArtist, first, album) {
+/** `id`: the Spotify song's id, which finds its tempo and its beat. */
+async function songStarted(artist, title, mainArtist, first, album, id = '') {
   const asked = performance.now() - skippedAt < SKIP_WAIT; // → already changed the demo for it
   skippedAt = -Infinity;
   sendTrack(artist, title, asked);
+  tempoForSong(artist, title, id);
   // the first song keeps the demo that is already running; the concert keeps its stage
   if (follow.checked && !firstSong && !inConcert() && !asked) {
     if (juke.value === '2') ex.ufo_random_demo(demo);
@@ -958,12 +1091,13 @@ function startWatching() {
       const first = a ? { url: a, credit: a === c ? 'COVER: SPOTIFY' : 'IMAGE: SPOTIFY' } : null;
       const album = c ? { url: c, credit: 'COVER: SPOTIFY' } : null;
       showFollowsSpotify(song.context);
-      await songStarted(song.artist, song.title, song.mainArtist, first, album);
+      await songStarted(song.artist, song.title, song.mainArtist, first, album, song.id);
     },
     (e) => {
       if (e.status === 403) spstate.textContent = `Spotify refused: ${e.message}`;
       console.warn('spotify', e);
     },
+    { onPlayback: playbackAt },
   );
 }
 

@@ -20,7 +20,8 @@ treble of whatever is playing. Cast it to the TV and put on a playlist.
   12-bit Amiga colour, compiled to WebAssembly without any crates. A little JavaScript feeds
   it audio and puts the frames on a canvas.
 - **Music from anywhere.** Share the sound of a browser tab, use a loopback device such as
-  BlackHole on a Mac, or just the microphone. With no sound it runs on a 125 BPM autopilot.
+  BlackHole on a Mac, or just the microphone. With no sound it runs on a 125 BPM autopilot,
+  or at the song's own tempo once you tap the beat (**D**).
 - **Optional Spotify connection:** a new demo for every song, the artist and song in dancing
   letters, photos of the artist (Spotify and Wikimedia Commons) worked into the graphics,
   playlists made from a text file, and Space to skip a song.
@@ -153,6 +154,7 @@ back into BlackHole, which would loop the sound.
 | **← →** | previous / next demo; in a show, the previous / next act. With Spotify connected (Premium), **→** also skips to the next song |
 | **N** | next part |
 | **R** | random demo |
+| **D** | tap along with the beat, 4 times or more: for music the demo cannot hear, it dances at the song's tempo (remembered for the song) |
 | **J** | after a demo: play the next, repeat it, or shuffle |
 | **T** | TV mode |
 | **H** | info overlay (demo, part, palette, BPM, levels) |
@@ -166,7 +168,8 @@ back into BlackHole, which would loop the sound.
 | **G** | setup checklist: checks song names, Spotify and the sound live (the wizard until it has been seen once) |
 
 On a phone or tablet there are no keys: tap the running demo to pause it and open the settings,
-and **Start** carries on.
+and **Start** carries on. **🥁 Tap the beat** in the settings does what **D** does: the next taps
+on the screen are the beat.
 
 `http://127.0.0.1:8100/#42` opens demo 42. Each show has an address of its own that goes
 straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine` and `/kite`, such as
@@ -337,7 +340,35 @@ record in the Spotify app; back on the page, the record starts by itself. The sc
 while a demo or a show runs (Screen Wake Lock, iOS 16.4 and newer), not while the panel pauses
 it. For the lights to move with the music, the phone's microphone has to hear it: play Spotify
 on a speaker or a TV (iOS may turn Spotify down or over to the earpiece while the microphone is
-on). Without the microphone the show still moves on to the next act with each song.
+on). Without the microphone the show still moves on to the next act with each song, and the demo
+keeps time with it (next section).
+
+### The beat without the microphone
+
+When the demo hears nothing it runs on its autopilot, which is 125 BPM. For a song it knows, it
+runs at the song's own tempo instead:
+
+- **Tap the beat**: **D** on a keyboard, or **🥁 Tap the beat** in the settings and then the
+  screen, 4 times or more in time with the music. Two seconds after the last tap the tempo is set
+  and this browser remembers it for that song (up to 500 songs). With Spotify connected it also
+  remembers where the beats fall in the song, so the next time the song plays the demo is on the
+  beat from the start, even after a skip or a seek: Spotify says how far into the song it is.
+- **Spotify's tempo**: Spotify apps made before November 2024 still get a song's tempo from
+  Spotify, and the demo uses it for songs nobody has tapped. Spotify does not say where the
+  beats are, so the song's start is taken as one; a tap puts it right. Newer apps don't get the
+  tempo, and then it is tapping or 125 BPM.
+
+Live sound always wins: when the microphone (or a tab, or BlackHole) hears the music, the demo
+follows what it hears. In the console, `ufo.tempo(120)` tries a tempo and `ufo.tempo(0)` goes
+back to 125.
+
+### As an app on the home screen
+
+ufoscene.net installs like an app: an icon on the home screen, and the demo on the whole
+screen without the browser's bars. In Chrome on Android (and Chrome or Edge on a computer)
+press **📲 Install the app** in the settings. In Safari on an iPhone or iPad: Share → **Add to
+Home Screen** (the same button says how). On an iPhone the app keeps its own logins, apart from
+Safari's, so connect Spotify again inside the app.
 
 ## Ready-made playlists
 

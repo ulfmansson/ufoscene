@@ -150,17 +150,23 @@ function pick(images, min = 256) {
  * Poll what is playing. Calls `onTrack({ artist, title, artistImage, albumImage, context })`
  * when the song changes; `context` is what it plays from (`{ type: 'playlist', uri }`, or an
  * album, an artist…), null for songs started one by one (a concert's setlist).
+ * `onPlayback({ id, progressMs, at })` hears on every poll where the playing song is:
+ * `progressMs` into song `id` at `performance.now()` time `at` (null when nothing plays).
  * Returns a stop function.
  */
-export function watch(onTrack, onError, every = 5000) {
+export function watch(onTrack, onError, { every = 5000, onPlayback = null } = {}) {
   let last = null;
   let stopped = false;
   async function tick() {
     if (stopped) return;
     try {
+      const asked = performance.now();
       const now = await api('/me/player/currently-playing');
       // a song that is only loaded (paused, or a playlist that ended) is not announced yet
       const item = now?.is_playing ? now.item : null;
+      // the answer left Spotify somewhere between the question and its arrival
+      const at = (asked + performance.now()) / 2;
+      onPlayback?.(item && Number.isFinite(now.progress_ms) ? { id: item.id, progressMs: now.progress_ms, at } : null);
       if (item && item.id !== last) {
         last = item.id;
         const artist = item.artists?.[0] || {};
@@ -177,6 +183,7 @@ export function watch(onTrack, onError, every = 5000) {
           artist: (item.artists || []).map((a) => a.name).join(', '),
           mainArtist: artist.name || '',
           title: item.name,
+          id: item.id,
           artistImage: artistImage || albumImage,
           albumImage,
           context: now.context?.uri ? { type: now.context.type, uri: now.context.uri } : null,
@@ -189,6 +196,21 @@ export function watch(onTrack, onError, every = 5000) {
   }
   tick();
   return () => (stopped = true);
+}
+
+// Spotify stopped giving new apps a song's tempo (audio features) in November 2024; apps
+// made before that still get it. Asked once: a refusal is remembered for this visit.
+let tempoRefused = false;
+/** The tempo of song `id` in beats a minute, or 0 when Spotify does not say. */
+export async function tempo(id) {
+  if (tempoRefused || !id) return 0;
+  try {
+    const f = await api(`/audio-features/${id}`);
+    return f?.tempo > 0 ? f.tempo : 0;
+  } catch (e) {
+    if (e.status === 403) tempoRefused = true; // 404: no tempo for this one song
+    return 0;
+  }
 }
 
 /** Load a picture URL into 256×256 RGBA pixels (centre-cropped square). */
