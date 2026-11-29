@@ -71,6 +71,7 @@ const contentTypes: Record<string, string> = {
     ".wasm": "application/wasm",
     ".txt": "text/plain; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json", // the phone app's manifest, as ufo-serve serves it
     ".xml": "application/xml; charset=utf-8",
     ".png": "image/png",
     ".jpg": "image/jpeg",
