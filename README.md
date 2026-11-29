@@ -358,15 +358,15 @@ redirect URI too.
 The simplest way needs no account on the page: open a show's address on the phone, such as
 <https://ufoscene.net/kite>, and tap **▶ Play it in Spotify**. That opens the show's music in the
 Spotify app (a public playlist or record, Free or Premium) and starts the show again in the
-same tap, so the acts keep time with the music: Kite at Dalhalla follows the record's own song
-lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
+same tap, so the acts keep time with the music: Kite at Dalhalla and MTV Unplugged follow their
+records' own song lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
 them). Press play in Spotify and come back: **🎤 Let the lights hear it** lets the microphone
 hear the music, so the lights follow its beat. Spotify Free plays most albums and playlists
 shuffled on a phone; with Premium the songs come in the show's order.
 
 The shows' links live in `web/playlists/index.json` (group `show`, not listed in the panel)
-once `site/publish-playlists.mjs` has made them (below). Until then Kite opens a Spotify search
-for its record, and the other shows say to put the music on.
+once `site/publish-playlists.mjs` has made them (below). Until then Kite and MTV Unplugged open a Spotify
+search for their records, and the other shows say to put the music on.
 
 ### Spotify connected on a phone
 
@@ -426,7 +426,7 @@ starts on a random song, shuffles, and starts over when it reaches the end. **Op
 leaves shuffle and repeat to the Spotify app.
 
 The shows' setlists are in the same index under the group `show`: the panel does not list
-them, a show opens its own (**▶ Play it in Spotify**). A setlist with `# album:` (Kite's) links
+them, a show opens its own (**▶ Play it in Spotify**). A setlist with `# album:` (Kite's, MTV Unplugged's) links
 the record itself instead of a playlist, so it plays as it was on the night.
 
 To publish them (the site owner, once), stop `./run.sh` and run:
