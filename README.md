@@ -322,6 +322,23 @@ can log in. Skipping songs and *Play it now* also need Premium. Port 8100 is fix
 redirect URI names it: if it is taken, use `PORT=8200 ./run.sh` and register that port's
 redirect URI too.
 
+### Spotify on a phone
+
+Typing a Client ID on a phone is no fun, so connect on a computer first and press
+**📱 On your phone** next to Spotify in the panel. A QR code to `ufoscene.net/#spotify=<Client ID>`
+stays on the screen for 30 seconds. The phone that scans it gets the Client ID (it only names
+the app, the login uses PKCE and no secret) and offers **Connect Spotify**: one tap and a
+Spotify login. The phone logs in on ufoscene.net, so the Spotify app also needs the redirect URI
+`https://ufoscene.net/callback`. The link leaves the address bar at once.
+
+Then open <https://ufoscene.net/kite> on the phone. A login started from a show's address comes
+back to it, and the show starts. If no Spotify app is open, an **Open Spotify** button opens the
+record in the Spotify app; back on the page, the record starts by itself. The screen stays on
+while a demo or a show runs (Screen Wake Lock, iOS 16.4 and newer), not while the panel pauses
+it. For the lights to move with the music, the phone's microphone has to hear it: play Spotify
+on a speaker or a TV (iOS may turn Spotify down or over to the earpiece while the microphone is
+on). Without the microphone the show still moves on to the next act with each song.
+
 ## Ready-made playlists
 
 [`web/playlists/`](web/playlists/) holds 17 song lists: decades from the 70s to the 00s, the 10

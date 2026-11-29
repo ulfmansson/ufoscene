@@ -90,6 +90,14 @@
   }
   body.running #guide-cta:not([hidden]) { display: block; }
   #guide-cta:hover, #guide-cta:focus-visible { background: #ffdd88; outline: none; }
+  /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()) */
+  #act {
+    position: fixed; bottom: 12vh; left: 50%; transform: translateX(-50%); z-index: 11;
+    font: bold 16px ui-monospace, Menlo, monospace; color: #000; background: #ff8800; text-decoration: none;
+    border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 10px 18px; white-space: nowrap;
+  }
+  #act[hidden] { display: none; }
+  #act:hover, #act:focus-visible { background: #ffdd88; outline: none; }
   /* setup guide (guide.js) and the panel's setup row */
   #setup-status { opacity: .85; font-size: 13px; }
   #guide {
@@ -261,6 +269,8 @@
     </div>
     <div class="row">
       Spotify: <button id="connect">Connect</button><span id="spstate"></span>
+      <button id="sp-phone" hidden title="A QR code for your phone to scan: it opens ufoscene.net with this Spotify app, so the phone only has to log in">📱 On your phone</button>
+      <small id="sp-phone-note" hidden>(the phone logs in on ufoscene.net: add <code>https://ufoscene.net/callback</code> to your Spotify app's redirect URIs too)</small>
     </div>
     <div class="row">
       Make a Spotify playlist from a text file (one "Artist - Title" per line):
@@ -279,6 +289,7 @@
 </div>
 <button id="guide-cta" type="button">♪ Add music — open the setup guide</button>
 <div id="toast"></div>
+<a id="act" hidden rel="noopener"></a>
 <script type="module" src="ufo.js"></script>
 </body>
 </html>

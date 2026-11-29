@@ -35,6 +35,30 @@ function say(text, ms = 6000) {
   say.timer = setTimeout(() => (toast.style.opacity = 0), ms);
 }
 
+// One button over the demo for the one thing to do next, where keys and the panel are a long
+// way off on a phone: "Connect Spotify" (a link from the computer brought the Client ID) or
+// "Open Spotify" (a show's setlist found no Spotify app to play on). `href` makes it a link,
+// opened in a new tab so this page stays; `run` makes it a button. offer('') takes it away.
+const act = $('act');
+let actRun = null;
+function offer(label, { href = '', run = null } = {}) {
+  act.textContent = label;
+  act.hidden = !label;
+  actRun = run;
+  act.href = href || '#';
+  act.target = href ? '_blank' : '';
+}
+act.addEventListener('click', (e) => {
+  const run = actRun;
+  if (!run) {
+    setTimeout(() => (act.hidden = true), 0); // after the click, so the link still opens
+    return;
+  }
+  e.preventDefault();
+  offer('');
+  run();
+});
+
 // Settings of a published site (site/config.json becomes site-config.json there); none locally.
 const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
 const siteConfig = LOCAL ? {} : await fetch('site-config.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
@@ -65,6 +89,18 @@ function markCurrent() {
   [...list.children].forEach((el, i) => el.classList.toggle('on', i === cur));
   const n = cur + 1;
   if (location.hash !== `#${n}`) history.replaceState(null, '', `#${n}`);
+}
+// #spotify=<Client ID>: the computer's "On your phone" QR code (below) brings the Spotify
+// app's Client ID, so nobody types 32 letters on a phone; Connect Spotify (offered once the
+// guide is ready) then logs in. A Client ID only names the app: the login uses PKCE, no
+// secret. It leaves the address bar at once, like the secret show's code below.
+const sentClientId = location.hash.match(/^#spotify=([A-Za-z0-9]{16,64})$/)?.[1] || '';
+if (sentClientId) {
+  history.replaceState(null, '', location.pathname + location.search);
+  if (sentClientId !== spotify.clientId()) {
+    spotify.logout(); // a login belongs to the app it was made with
+    spotify.setClientId(sentClientId);
+  }
 }
 // #egg-<code>-<letters>: the secret show for a donor (concerts.js). The code leaves the address
 // bar at once, so a screenshot or a shared link does not give it away.
@@ -250,6 +286,7 @@ let spotifyPausedByUs = false;
 function setPaused(on) {
   if (on === paused) return;
   paused = on;
+  keepAwake();
   if (on) {
     pausedAt = performance.now();
     radio?.audio.pause();
@@ -267,6 +304,35 @@ function setPaused(on) {
     }
   }
 }
+
+// A phone dims and locks its screen after a minute or so without a touch, which would put
+// Kite at Dalhalla (87 minutes) out in the dark. The screen stays on while a demo or a show
+// runs, not while the panel pauses it. The browser lets go of the lock whenever the page is
+// hidden (another app, the screen locked by hand), so it is asked for again when it is back,
+// and on a tap, for browsers that only grant it in one.
+let wakeLock = null;
+let wakeAsking = false;
+async function keepAwake() {
+  const want = !paused && document.body.classList.contains('running') && document.visibilityState === 'visible';
+  if (!want) {
+    wakeLock?.release().catch(() => {});
+    wakeLock = null;
+    return;
+  }
+  if (wakeLock || wakeAsking || !navigator.wakeLock) return;
+  wakeAsking = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => wakeLock === lock && (wakeLock = null));
+    wakeLock = lock;
+  } catch {
+    // not now (battery saver, or no tap yet): the next tap or return to the page asks again
+  } finally {
+    wakeAsking = false;
+  }
+}
+document.addEventListener('visibilitychange', keepAwake);
+document.addEventListener('pointerdown', keepAwake);
 
 // Now and then, while a demo runs: where the settings are.
 const touchScreen = matchMedia('(pointer: coarse)').matches;
@@ -307,6 +373,7 @@ function start({ sound = true } = {}) {
   panel.style.display = 'none';
   document.body.classList.add('running');
   setPaused(false);
+  keepAwake();
   scheduleHint(12000);
   if (!sound) return;
   soundBegins();
@@ -371,6 +438,10 @@ const inConcert = () => ex.ufo_concert_left(demo) > 0;
 
 /** End the show that is on and carry on with the demos. */
 function endShow(why) {
+  if (setlistWaiting) {
+    setlistWaiting = null;
+    offer('');
+  }
   if (!inConcert()) return;
   ex.ufo_set_demo(demo, ex.ufo_current_demo(demo));
   say(`${SHOWS[currentShow]?.name || 'The show'} over: ${why}`, 4000);
@@ -391,17 +462,40 @@ function showFollowsSpotify(context) {
   showContext = uri;
 }
 
+// A show whose setlist found no Spotify app to play on (or one that did not start): the page
+// offers "Open Spotify" with the record, and tries again when the visitor comes back from it.
+let setlistWaiting = null;
+/** The open.spotify.com page of a `spotify:album:…` or `spotify:track:…` URI; the Spotify app opens it on a phone. */
+const openLink = (uri) => {
+  const [, kind, id] = uri?.match(/^spotify:(album|track|playlist):([A-Za-z0-9]{22})$/) || [];
+  return id ? `https://open.spotify.com/${kind}/${id}` : 'https://open.spotify.com/';
+};
+async function setlistBack() {
+  const show = setlistWaiting;
+  if (!show || document.visibilityState !== 'visible') return;
+  setlistWaiting = null; // focus and visibilitychange both come: one retry
+  offer('');
+  if (!inConcert() || currentShow !== show) return;
+  // pressed play in Spotify: the "now playing" watcher follows it from here
+  if ((await spotify.player().catch(() => null))?.playing) return;
+  playSetlist(show);
+}
+document.addEventListener('visibilitychange', setlistBack);
+window.addEventListener('focus', setlistBack); // a desktop app leaves the tab visible
+
 async function playSetlist(show) {
-  const { setlist, key, name } = SHOWS[show];
+  const { setlist, name } = SHOWS[show];
   if (!setlist) {
     say(`${name}! Put some music on. Thank you for supporting Ukraine's defence 💙💛`, 9000);
     return;
   }
   if (!spotify.connected()) {
-    say(`${name} on! Put the music on, or connect Spotify (G) to start the setlist from here.`, 9000);
+    const where = touchScreen ? 'in the settings (tap the screen)' : '(G)';
+    say(`${name} on! Put the music on, or connect Spotify ${where} to start the setlist from here.`, 9000);
     return;
   }
   say(`${name} on! Finding the setlist in Spotify…`, 5000);
+  let first = null; // the record, or the setlist's first song: what "Open Spotify" opens
   try {
     const text = await (await fetch(setlist)).text();
     const { name: title, songs, album } = spotify.parsePlaylist(text, name);
@@ -409,18 +503,25 @@ async function playSetlist(show) {
     const artist = album && songs[0]?.split(/\s+[-–—]\s+/)[0];
     const record = artist && (await spotify.findAlbum(artist, album).catch(() => null));
     if (record) {
+      first = record.uri;
       await spotify.play(record.uri, { shuffle: false });
       say(`${record.label}: the whole record, in order. Enjoy the show!`, 6000);
       return;
     }
     const hits = (await Promise.all(songs.map((s) => spotify.findTrack(s).catch(() => null)))).filter(Boolean);
     if (!hits.length) throw new Error('none of its songs were found');
+    first = hits[0].uri;
     await spotify.play(hits.map((h) => h.uri), { shuffle: false });
     say(`${title}: ${hits.length} songs, in order. Enjoy the show!`, 6000);
   } catch (e) {
-    if (e.status === 404) say(`Open the Spotify app (or open.spotify.com) and play anything once, then press ${key} twice.`, 9000);
-    else if (e.status === 403) say('Starting songs from here needs Spotify Premium. Start the music in Spotify yourself.', 9000);
-    else if (e.status === 409) say(`The setlist is loaded in ${e.device || 'Spotify'}, but Spotify did not start it. Press play there once.`, 10000);
+    if (e.status === 404 || e.status === 409) {
+      // no Spotify app open (404), or one that took the setlist but did not play it (409)
+      setlistWaiting = show;
+      offer('▶ Open Spotify', { href: openLink(first) });
+      const open = touchScreen ? 'Tap Open Spotify' : 'Press Open Spotify (or open the Spotify app)';
+      if (e.status === 404) say(`No Spotify app is open. ${open}, then come back here: ${name} starts by itself.`, 12000);
+      else say(`The setlist is loaded in ${e.device || 'Spotify'}, but Spotify did not start it. Press play there, or open Spotify with the button and come back.`, 12000);
+    } else if (e.status === 403) say('Starting songs from here needs Spotify Premium. Start the music in Spotify yourself.', 9000);
     else say(`Could not start the setlist (${e.message}).`, 8000);
   }
 }
@@ -490,7 +591,7 @@ $('show-qr').addEventListener('click', () => {
 });
 $('share-ufo').addEventListener('click', async () => {
   const local = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
-  const url = local ? SITE : `${location.origin}${location.pathname.replace(/(callback|kite|queen|concert|ukraine)\/?$/i, '')}`;
+  const url = local ? SITE : spotify.pageBase();
   const data = { title: 'ufoscene.net — a hymn to the Swedish demo scene', text: '100 Amiga-style demos that dance to your music #ufoscene', url };
   try {
     if (navigator.share) await navigator.share(data);
@@ -703,6 +804,9 @@ pics.onchange = () => localStorage.setItem('ufo.pics', pics.checked ? '1' : '0')
 function showSpotifyState() {
   spstate.textContent = spotify.connected() ? 'connected ✓' : 'not connected';
   $('connect').textContent = spotify.connected() ? 'Disconnect' : 'Connect…';
+  // a phone has nothing to send itself to
+  $('sp-phone').hidden = touchScreen || !spotify.clientId();
+  $('sp-phone-note').hidden = $('sp-phone').hidden || !LOCAL;
   refreshPlaylists?.();
 }
 if (location.hostname === 'localhost') {
@@ -714,6 +818,24 @@ $('connect').onclick = () => {
   if (!spotify.connected()) return guide?.open(2);
   spotify.logout();
   showSpotifyState();
+};
+
+// On your phone: a QR code to ufoscene.net/#spotify=<Client ID> for the phone to scan, so it
+// can connect the same Spotify app without anyone typing the Client ID (see sentClientId).
+// The phone logs in on ufoscene.net, so a Spotify app made for ./run.sh on this computer
+// needs that site's redirect URI as well.
+$('sp-phone').onclick = () => {
+  const link = `${LOCAL ? SITE : spotify.pageBase()}#spotify=${spotify.clientId()}`;
+  const bytes = new TextEncoder().encode(link);
+  start();
+  new Uint8Array(mem(), ex.ufo_text_buf(demo), 1024).set(bytes.slice(0, 1024));
+  if (!ex.ufo_show_link_qr?.(demo, bytes.length)) {
+    say(`Open this on your phone: ${link}`, 20000);
+    return;
+  }
+  const also = LOCAL ? ` Your Spotify app needs ${new URL('callback', SITE).href} as a second redirect URI for that.` : '';
+  // after the station's name, which Start shows first
+  setTimeout(() => say(`Scan it with your phone: it opens ${new URL(link).host} with your Spotify app, ready to connect.${also}`, 15000), 3000);
 };
 
 // Space while a demo runs: next song in Spotify (B: previous). The song change then
@@ -898,11 +1020,19 @@ guide = createGuide({
   },
 });
 startLastfm();
+// back from the Spotify login into a show's own address: the show starts, the guide's last
+// step can wait (it would hold the show back until it is closed)
+if (showFromLink && spotify.connected()) localStorage.removeItem('ufo.guide.resume');
 guide.init();
 guideCta.addEventListener('click', () => {
   guideCta.hidden = true;
   guide.openG();
 });
+// the Client ID came from the computer's QR code: one tap logs in
+if (sentClientId && !spotify.connected()) {
+  offer('♪ Connect Spotify', { run: () => guide.connectSpotify(sentClientId) });
+  say(`Your Spotify app came from your computer. ${touchScreen ? 'Tap' : 'Press'} Connect Spotify to log in.`, 10000);
+}
 // a playlist started from here ends a show that is on: the playlist brings the demos back
 const playlistStarts = () => endShow('a playlist is on, back to the demos');
 refreshPlaylists = initPlaylists({

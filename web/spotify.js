@@ -21,7 +21,24 @@ const store = {
   del: (k) => localStorage.removeItem('ufo.spotify.' + k),
 };
 
-export const redirectUri = () => new URL('callback', location.href).href;
+// The page's own folder, whichever address it was opened on: ufoscene.net/ also for
+// ufoscene.net/kite, /kite/ and /callback, so the redirect URI is the one registered.
+const PAGE_WORDS = /(^|\/)(callback|kite|queen|concert|ukraine|party)\/?$/i;
+export const pageBase = () => new URL(location.pathname.replace(PAGE_WORDS, '$1'), location.origin).href;
+export const redirectUri = () => new URL('callback', pageBase()).href;
+
+// Back from the Spotify login on …/callback: take Spotify's answer out of the address at once
+// and put back the address the login started from (ufoscene.net/kite, say). This runs when
+// the module loads, before ufo.js reads the address to pick a show or a demo, so a login
+// started from a show's address lands back in the show. handleCallback() finishes the login.
+// (site/publish-playlists.mjs imports this file in Node, where there is no address.)
+let answer = null;
+if (globalThis.location && /\/callback\/?$/.test(location.pathname)) {
+  answer = new URLSearchParams(location.search);
+  const back = store.get('return');
+  store.del('return');
+  history.replaceState(null, '', back?.startsWith('/') && !back.startsWith('//') ? back : pageBase());
+}
 export const clientId = () => store.get('client') || '';
 export const setClientId = (id) => store.set('client', id.trim());
 export const connected = () => !!store.get('refresh');
@@ -40,6 +57,7 @@ export async function login() {
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   store.set('verifier', verifier);
   store.set('state', state);
+  store.set('return', location.pathname + location.hash); // the address to come back to (see above)
   const q = new URLSearchParams({
     response_type: 'code',
     client_id: clientId(),
@@ -71,9 +89,9 @@ async function tokenRequest(params) {
 
 /** Finish the login if Spotify just sent us back here. Returns a message or null. */
 export async function handleCallback() {
-  if (!location.pathname.endsWith('/callback')) return null;
-  const q = new URLSearchParams(location.search);
-  history.replaceState(null, '', './');
+  if (!answer) return null;
+  const q = answer;
+  answer = null;
   if (q.get('error')) return `Spotify login cancelled (${q.get('error')})`;
   if (!q.get('code') || q.get('state') !== store.get('state')) return 'Spotify login failed: bad state';
   await tokenRequest({

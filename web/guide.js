@@ -272,7 +272,12 @@ export function createGuide(api) {
                 Spotify asks you to agree, then sends you back here.</li>
           </ol>
           <p class="note">The app stays in Spotify's development mode, where only its owner (you) can use it — all this needs.
-             Once connected, the <i>ufoscene.net playlists</i> under <kbd>P</kbd> → <i>Your music in a tab</i> play on your Spotify app (Premium).</p>`,
+             Once connected, the <i>ufoscene.net playlists</i> under <kbd>P</kbd> → <i>Your music in a tab</i> play on your Spotify app (Premium).</p>${
+            matchMedia('(pointer: coarse)').matches
+              ? `<p class="note"><b>On a phone?</b> Typing the Client ID is easier on a computer: connect there, then press
+                 <b>📱 On your phone</b> next to Spotify in the settings (<kbd>P</kbd>) and scan the code with this phone.</p>`
+              : ''
+          }`,
         },
       ];
       if (config.spotifyClientId) {
@@ -615,6 +620,7 @@ export function createGuide(api) {
     openG,
     close,
     init,
+    connectSpotify,
     isOpen: () => !guide.hidden,
     showStatus,
     setProblem: (text) => {
