@@ -186,14 +186,14 @@ export function createGuide(api) {
         what: 'Spotify, YouTube or SoundCloud in another tab, shared with its sound.',
         needs: 'Chrome or Edge on a computer',
         off: noShare,
-        how: `For example <a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>, YouTube or SoundCloud in another tab.
+        how: `For example <a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>, <a href="https://listen.tidal.com" target="_blank" rel="noopener">listen.tidal.com</a>, YouTube or SoundCloud in another tab.
           When you press Start, Chrome asks what to share: choose <b>Chrome tab</b>, pick the music tab and keep
           <b>Also share tab audio</b> on. The music then plays from this tab, so <b>Cast tab</b> takes it to the TV.`,
       },
       {
         value: 'screen',
         title: 'An app’s sound',
-        what: 'The Spotify app, Music or any player, shared as system audio.',
+        what: 'The Spotify app, TIDAL, Music or any player, shared as system audio.',
         needs: mac ? 'macOS 14.2 or newer, Chrome' : 'Chrome or Edge',
         off: noShare,
         how: `When you press Start, choose <b>Entire screen</b> and switch on <b>Also share system audio</b>.
@@ -247,7 +247,7 @@ export function createGuide(api) {
           how: `<ol>
             <li>Sign in or sign up at <a href="https://www.last.fm/join" target="_blank" rel="noopener">last.fm</a>.</li>
             <li>Let Spotify tell Last.fm what you play: <a href="https://www.last.fm/settings/applications" target="_blank" rel="noopener">Settings → Applications</a>
-                → Spotify Scrobbling → <b>Connect</b>. (Apple Music, YouTube Music and other players can scrobble too, with their own apps.)</li>
+                → Spotify Scrobbling → <b>Connect</b>. On TIDAL, connect Last.fm in the TIDAL app's settings instead. (Apple Music, YouTube Music and other players can scrobble too, with their own apps.)</li>
             <li>Keep your listening visible: <a href="https://www.last.fm/settings/privacy" target="_blank" rel="noopener">Settings → Privacy</a>,
                 <i>Hide recent listening information</i> off.</li>
             ${keyField}

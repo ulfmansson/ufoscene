@@ -4,12 +4,16 @@
 //
 // Visitors with Spotify connected pick one and play it on their Spotify app (Premium) or open
 // it in Spotify. The site owner makes them, once, with site/publish-playlists.mjs, which
-// writes the links into index.json; the page itself never creates playlists.
+// writes the links into index.json; the page itself never creates playlists. The same lists
+// on TIDAL (site/publish-tidal-playlists.mjs, the "tidal" link) get an "Open in TIDAL" link:
+// TIDAL's API cannot start music from a web page, so there is no Play button for it.
 
 const GROUPS = { decade: 'Decades', genre: 'Genres', artist: 'Artists', computer: 'Computer music' };
 const playlistId = (link) => link?.match(/playlist[/:]([A-Za-z0-9]{22})/)?.[1] || null;
+const tidalLink = (link) => (/^https:\/\/([a-z]+\.)?tidal\.com\//.test(link || '') ? link : null);
+const published = (p) => !!(playlistId(p.spotify) || tidalLink(p.tidal));
 
-/** Load playlists/index.json: [{ id, group, title, file, spotify }]. */
+/** Load playlists/index.json: [{ id, group, title, file, spotify, tidal }]. */
 export async function loadIndex() {
   const r = await fetch('playlists/index.json');
   if (!r.ok) throw new Error(`playlists/index.json: ${r.status}`);
@@ -42,18 +46,20 @@ export function initPlaylists({ spotify, say, container, onStart }) {
 
   function render() {
     container.textContent = '';
-    const published = index.filter((p) => playlistId(p.spotify));
+    const lists = index.filter(published);
+    const anySpotify = lists.some((p) => playlistId(p.spotify));
+    const anyTidal = lists.some((p) => tidalLink(p.tidal));
     const row = document.createElement('div');
     row.className = 'row';
-    if (!published.length) {
-      row.textContent = 'ufoscene.net Spotify playlists: not published yet.';
+    if (!lists.length) {
+      row.textContent = 'ufoscene.net playlists: not published yet.';
     } else {
       const label = document.createElement('label');
-      label.textContent = 'Spotify playlist ';
+      label.textContent = 'Playlist ';
       const sel = document.createElement('select');
       sel.id = 'ufo-playlist';
       for (const [group, heading] of Object.entries(GROUPS)) {
-        const items = published.filter((p) => p.group === group);
+        const items = lists.filter((p) => p.group === group);
         if (!items.length) continue;
         const og = document.createElement('optgroup');
         og.label = heading;
@@ -62,10 +68,10 @@ export function initPlaylists({ spotify, say, container, onStart }) {
       }
       try {
         const saved = localStorage.getItem('ufo.playlist');
-        if (published.some((p) => p.id === saved)) sel.value = saved;
+        if (lists.some((p) => p.id === saved)) sel.value = saved;
       } catch {}
       label.append(sel);
-      const current = () => published.find((p) => p.id === sel.value);
+      const current = () => lists.find((p) => p.id === sel.value);
       const playBtn = document.createElement('button');
       playBtn.textContent = 'Play in Spotify';
       playBtn.disabled = !spotify.connected();
@@ -78,23 +84,36 @@ export function initPlaylists({ spotify, say, container, onStart }) {
       open.target = '_blank';
       open.rel = 'noopener';
       open.textContent = 'Open in Spotify';
+      const openTidal = document.createElement('a');
+      openTidal.target = '_blank';
+      openTidal.rel = 'noopener';
+      openTidal.textContent = 'Open in TIDAL';
       const update = () => {
-        open.href = current()?.spotify || '#';
+        const p = current();
+        const onSpotify = !!playlistId(p?.spotify);
+        playBtn.hidden = !onSpotify;
+        open.hidden = !onSpotify;
+        open.href = onSpotify ? p.spotify : '#';
+        openTidal.hidden = !tidalLink(p?.tidal);
+        openTidal.href = tidalLink(p?.tidal) || '#';
         try {
           localStorage.setItem('ufo.playlist', sel.value);
         } catch {}
       };
       sel.onchange = update;
       update();
-      row.append(label, playBtn, open);
+      row.append(label, playBtn, open, openTidal);
     }
     container.append(row);
-    if (published.length) {
+    if (lists.length) {
       const note = document.createElement('div');
       note.className = 'note';
-      note.textContent = spotify.connected()
-        ? '"Play in Spotify" starts it in your open Spotify tab or app (needs Premium).'
-        : 'Anyone can open these public playlists in Spotify. To start them from here, connect Spotify in the setup guide (G); that needs Premium.';
+      const where = anySpotify && anyTidal ? 'Spotify or TIDAL' : anyTidal ? 'TIDAL' : 'Spotify';
+      note.textContent = !anySpotify
+        ? `Anyone can open these public playlists in ${where}.`
+        : spotify.connected()
+          ? `"Play in Spotify" starts it in your open Spotify tab or app (needs Premium).${anyTidal ? ' TIDAL playlists open in TIDAL.' : ''}`
+          : `Anyone can open these public playlists in ${where}. To start them from here, connect Spotify in the setup guide (G); that needs Premium.`;
       container.append(note);
     }
   }
