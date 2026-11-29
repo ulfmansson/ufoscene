@@ -12,6 +12,19 @@ pub struct Fit {
     pub y: usize,
 }
 
+/// The screen sizes to look for, best first, when `--mode` names none. 1920×1080 takes the
+/// picture ×5 and every TV has it. A Pi 1 or Zero cannot write 8 MB a frame fast enough, so
+/// it looks for ×2 first (800×600 or 1024×768: 768×432 pixels to write), then ×3 (1280×720).
+pub fn preferred_sizes() -> &'static [(usize, usize)] {
+    if slow_cpu() { &[(800, 600), (1024, 768), (1280, 720), (1920, 1080)] } else { &[(1920, 1080)] }
+}
+
+/// A 32-bit ARM with a single core: the Pi 1 and the Pi Zero (W), ARMv6 at 700 MHz to 1 GHz.
+/// Every other Pi has four cores.
+pub fn slow_cpu() -> bool {
+    cfg!(target_arch = "arm") && std::thread::available_parallelism().is_ok_and(|n| n.get() == 1)
+}
+
 pub fn fit(width: usize, height: usize) -> Fit {
     let scale = (width / W).min(height / H).max(1);
     Fit { scale, x: width.saturating_sub(W * scale) / 2, y: height.saturating_sub(H * scale) / 2 }

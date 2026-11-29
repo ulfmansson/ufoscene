@@ -39,14 +39,17 @@ The choice is kept in `/etc/ufoscene/player`, so the nightly update keeps it.
 /Users/ulf.mansson/IdeaProjects/ufoscene/native/build-pi.sh
 ```
 
-This makes static binaries for both Pi families in `target/pi-native/`, linked with Rust's own
+This makes static binaries for every Pi in `target/pi-native/`, linked with Rust's own
 `rust-lld`: no cross C toolchain, Docker or Pi needed. The first run adds the Rust targets
-`aarch64-unknown-linux-musl` and `armv7-unknown-linux-musleabihf` with rustup.
+`aarch64-unknown-linux-musl`, `armv7-unknown-linux-musleabihf` and
+`arm-unknown-linux-musleabihf` with rustup. `build-pi.sh armv6` (or `arm64`, `armhf`) builds
+just one.
 
 | File | Pi |
 |---|---|
 | `ufo-native-arm64` | 3, 4, 400, 5, 500, Zero 2 W with 64-bit Raspberry Pi OS |
-| `ufo-native-armhf` | 2, and any Pi with 32-bit Raspberry Pi OS |
+| `ufo-native-armhf` | 2, and any newer Pi with 32-bit Raspberry Pi OS |
+| `ufo-native-armv6` | 1, Zero and Zero W (32-bit Raspberry Pi OS): see [the Pi 1 and Zero](#the-pi-1-and-zero) |
 
 ## Try a build of your own on a ufoscene Pi
 
@@ -91,6 +94,7 @@ ufo-native [--card /dev/dri/cardN] [--mode WxH[@Hz]] [--server HOST:PORT | --no-
   The mode is 1920×1080 at 60 Hz (or 50) when the TV has it: that scales 384×216 by exactly 5,
   and a 4K TV would mean four times the pixels to write. Otherwise the TV's preferred mode, with
   whole-number scaling and black borders. `--mode 1280x720` saves memory bandwidth on a slow Pi.
+  A Pi 1 or Zero looks for 800×600, 1024×768 and 1280×720 first (below).
 * **CRT look.** The page's scanlines and vignette, drawn while scaling. `--no-scanlines` turns
   them off. TV mode (`--tv`, or **TV** on the remote) is a steady 30 fps with no scanlines, as
   on the page.
@@ -105,6 +109,27 @@ ufo-native [--card /dev/dri/cardN] [--mode WxH[@Hz]] [--server HOST:PORT | --no-
   starts it again). The cards are drawn in the demos' pixel font.
 * **`--bench`** works anywhere, a Mac included. `--png` writes the last frame as the TV would
   show it.
+
+## The Pi 1 and Zero
+
+The Pi 1, Zero and Zero W have one ARMv6 core (700 MHz to 1 GHz, no NEON), which the armv7
+binary does not run on: they get `ufo-native-armv6`. The browser kiosk is out of the question
+on them, so this is the only way to show the demos there, but expect roughly 10 to 20 fps
+rather than 60. That is an estimate from the Mac's timings, not yet measured on a Pi 1:
+`try-native.sh bench` tells.
+
+* **Smaller screen mode.** Writing 1920×1080 (8 MB a frame) alone would take more time than a
+  frame has, so on a single-core 32-bit ARM the player looks for 800×600 or 1024×768 (the
+  picture ×2, 768×432 pixels to write) and then 1280×720 (×3) before 1920×1080. `--mode`
+  still decides, and `--bench` times the mode the TV would get.
+* **One core for everything.** The capture, the remote and `mpv` decoding the radio share it
+  with the drawing, so the radio costs frames; the phone or the microphone costs less.
+* **The ufoscene Pi image** is built in ufoscene-pi and may not support ARMv6 yet; the player
+  only needs a 32-bit Raspberry Pi OS with KMS (the default since Bookworm) and PipeWire or
+  PulseAudio for `parec`.
+* **Faster later.** The Pi's display hardware can scale a 384×216 buffer to the whole screen
+  for free (a DRM plane), which would leave the CPU only the demo to draw; `drm.rs` does not
+  do that yet.
 
 ## Not (yet) in the native player
 

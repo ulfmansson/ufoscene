@@ -227,10 +227,11 @@ fn mode_name(m: &ModeInfo) -> String {
     format!("{}x{}@{}", m.hdisplay, m.vdisplay, m.vrefresh)
 }
 
-/// The mode to use: `want` ("1280x720" or "1280x720@50") if the screen has it; otherwise
-/// 1920×1080 at 60 Hz (or 50), which every TV has and which scales 384×216 by exactly 5;
-/// otherwise what the screen prefers.
-pub fn choose_mode(modes: &[ModeInfo], want: Option<&str>) -> Option<ModeInfo> {
+/// The mode to use: `want` ("1280x720" or "1280x720@50") if the screen has it; otherwise the
+/// first of `sizes` it has, at 60 Hz (or 50): 1920×1080, which every TV has and which scales
+/// 384×216 by exactly 5, or smaller ones on a slow Pi (`scale::preferred_sizes`); otherwise
+/// what the screen prefers.
+pub fn choose_mode(modes: &[ModeInfo], want: Option<&str>, sizes: &[(usize, usize)]) -> Option<ModeInfo> {
     let is = |m: &ModeInfo, w: u16, h: u16| m.hdisplay == w && m.vdisplay == h;
     if let Some(want) = want {
         let (size, hz) = want.split_once('@').map_or((want, None), |(s, hz)| (s, hz.parse::<u32>().ok()));
@@ -242,9 +243,12 @@ pub fn choose_mode(modes: &[ModeInfo], want: Option<&str>) -> Option<ModeInfo> {
         }
         eprintln!("ufo-native: the screen has no mode {want}; using the default");
     }
-    for hz in [60, 50] {
-        if let Some(m) = modes.iter().find(|m| is(m, 1920, 1080) && m.vrefresh == hz) {
-            return Some(*m);
+    for &(w, h) in sizes {
+        let (Ok(w), Ok(h)) = (u16::try_from(w), u16::try_from(h)) else { continue };
+        for hz in [60, 50] {
+            if let Some(m) = modes.iter().find(|m| is(m, w, h) && m.vrefresh == hz) {
+                return Some(*m);
+            }
         }
     }
     modes.iter().find(|m| m.type_ & MODE_TYPE_PREFERRED != 0).or(modes.first()).copied()
@@ -253,7 +257,7 @@ pub fn choose_mode(modes: &[ModeInfo], want: Option<&str>) -> Option<ModeInfo> {
 impl Screen {
     /// Open the first card with a connected screen (on a Pi 5 the display is card1; card0 is
     /// the 3D engine and has no connectors).
-    pub fn open(card: Option<&str>, want_mode: Option<&str>) -> io::Result<Screen> {
+    pub fn open(card: Option<&str>, want_mode: Option<&str>, sizes: &[(usize, usize)]) -> io::Result<Screen> {
         let paths: Vec<String> = match card {
             Some(c) => vec![c.to_string()],
             None => (0..4).map(|i| format!("/dev/dri/card{i}")).collect(),
@@ -269,7 +273,7 @@ impl Screen {
                     continue;
                 }
             };
-            match Self::on_card(f, &path, want_mode) {
+            match Self::on_card(f, &path, want_mode, sizes) {
                 Ok(s) => return Ok(s),
                 Err(e) => last = io::Error::new(e.kind(), format!("{path}: {e}")),
             }
@@ -277,7 +281,7 @@ impl Screen {
         Err(last)
     }
 
-    fn on_card(card: File, path: &str, want_mode: Option<&str>) -> io::Result<Screen> {
+    fn on_card(card: File, path: &str, want_mode: Option<&str>, sizes: &[(usize, usize)]) -> io::Result<Screen> {
         // master is ours already if nobody else has the card open; asking again does no harm
         let _ = ctl(&card, SET_MASTER, &mut 0u32);
         let mut res = CardRes::default();
@@ -314,7 +318,7 @@ impl Screen {
             ctl(&card, GET_CONNECTOR, &mut c)?;
             modes.truncate(c.count_modes as usize);
             cencs.truncate(c.count_encoders as usize);
-            let Some(mode) = choose_mode(&modes, want_mode) else { continue };
+            let Some(mode) = choose_mode(&modes, want_mode, sizes) else { continue };
 
             // the CRTC the encoder drives now, or the first one any of its encoders can use
             let mut crtc = 0;
@@ -483,12 +487,20 @@ mod tests {
     #[test]
     fn mode_choice() {
         let tv4k = [m(3840, 2160, 30, true), m(1920, 1080, 50, false), m(1920, 1080, 60, false), m(1280, 720, 60, false)];
-        assert_eq!(mode_name(&choose_mode(&tv4k, None).unwrap()), "1920x1080@60");
-        assert_eq!(mode_name(&choose_mode(&tv4k, Some("1280x720")).unwrap()), "1280x720@60");
-        assert_eq!(mode_name(&choose_mode(&tv4k, Some("1920x1080@50")).unwrap()), "1920x1080@50");
-        assert_eq!(mode_name(&choose_mode(&tv4k, Some("800x600")).unwrap()), "1920x1080@60");
+        let tv = &[(1920, 1080)];
+        // what a Pi 1 or Zero looks for (scale::preferred_sizes)
+        let slow = &[(800, 600), (1024, 768), (1280, 720), (1920, 1080)];
+        let tv4k = [m(3840, 2160, 30, true), m(1920, 1080, 50, false), m(1920, 1080, 60, false), m(1280, 720, 60, false)];
+        assert_eq!(mode_name(&choose_mode(&tv4k, None, tv).unwrap()), "1920x1080@60");
+        assert_eq!(mode_name(&choose_mode(&tv4k, Some("1280x720"), tv).unwrap()), "1280x720@60");
+        assert_eq!(mode_name(&choose_mode(&tv4k, Some("1920x1080@50"), tv).unwrap()), "1920x1080@50");
+        assert_eq!(mode_name(&choose_mode(&tv4k, Some("800x600"), tv).unwrap()), "1920x1080@60");
+        assert_eq!(mode_name(&choose_mode(&tv4k, None, slow).unwrap()), "1280x720@60");
         let monitor = [m(1024, 768, 60, false), m(1280, 1024, 60, true)];
-        assert_eq!(mode_name(&choose_mode(&monitor, None).unwrap()), "1280x1024@60");
-        assert!(choose_mode(&[], None).is_none());
+        assert_eq!(mode_name(&choose_mode(&monitor, None, tv).unwrap()), "1280x1024@60");
+        assert_eq!(mode_name(&choose_mode(&monitor, None, slow).unwrap()), "1024x768@60");
+        let pal_tv = [m(1920, 1080, 50, true), m(800, 600, 60, false), m(720, 576, 50, false)];
+        assert_eq!(mode_name(&choose_mode(&pal_tv, None, slow).unwrap()), "800x600@60");
+        assert!(choose_mode(&[], None, tv).is_none());
     }
 }

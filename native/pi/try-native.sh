@@ -23,7 +23,10 @@ id "$KIOSK_USER" >/dev/null 2>&1 || die "no user $KIOSK_USER: is this a ufoscene
 case "$(uname -m)" in
   aarch64) BIN=ufo-native-arm64 ;;
   armv7l | armv8l) BIN=ufo-native-armhf ;;
-  *) die "no ufo-native for $(uname -m) (a Pi 1 or Zero is too slow anyway)" ;;
+  # the Pi 1 and Zero (W): one slow core, so the player picks a small mode (800x600, 1024x768
+  # or 1280x720) and probably manages 10 to 20 fps rather than 60 (bench tells)
+  armv6l) BIN=ufo-native-armv6 ;;
+  *) die "no ufo-native for $(uname -m)" ;;
 esac
 
 install_player() {
@@ -43,7 +46,8 @@ install_player() {
 case "${1:-}" in
   bench)
     [[ -f $BIN ]] || die "$BIN is not next to this script"
-    echo "Timing the demos for 60 s on this Pi, at 1920x1080 (the TV keeps showing what it shows)"
+    if [[ $BIN == ufo-native-armv6 ]]; then size=800x600; else size=1920x1080; fi
+    echo "Timing the demos for 60 s on this Pi, at $size (the TV keeps showing what it shows)"
     nice -n 5 "./$BIN" --bench 60
     ;;
   on)
