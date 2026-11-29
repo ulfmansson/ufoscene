@@ -1,5 +1,5 @@
 // The setup guide, in two views in one overlay:
-//  · the wizard, on the first visit (and "Walk me through it"): a welcome, then one decision at
+//  · the wizard, from the demo's top button or G until it has been seen (and "Walk me through it"): a welcome, then one decision at
 //    a time with a step bar: 1 the music (radio, a shared tab, an app's sound, BlackHole or the
 //    microphone), 2 song names (Last.fm, or Spotify with your own free developer app),
 //    3 showtime. Each choice is a card; the picked card's how-to opens below the cards.
@@ -311,7 +311,7 @@ export function createGuide(api) {
     <p><b>On the TV:</b> Chrome ⋮ → <i>Cast, save and share</i> → <i>Cast…</i> → Sources → <b>Cast tab</b>.
        Press <kbd>T</kbd> for the smoother TV mode and <kbd>F</kbd> for fullscreen.
        HDMI, AirPlay and a Raspberry Pi: <a href="guides.html#tv" target="_blank" rel="noopener">guides</a>.</p>
-    <p>Keys: <kbd>Space</kbd> next song or station · <kbd>←</kbd><kbd>→</kbd> demo (in a show: act) · <kbd>N</kbd> next part ·
+    <p>Keys: <kbd>Space</kbd> next song or station · <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>N</kbd> next part ·
        <kbd>R</kbd> random demo · <kbd>H</kbd> info · <kbd>P</kbd> settings (pauses) · <kbd>G</kbd> checks your setup.</p>
     <div class="nav"><button data-act="close">Close</button><span class="spacer"></span>
       <button data-act="back">← Song names</button><span class="where">Step 3 of 3</span>
@@ -421,7 +421,7 @@ export function createGuide(api) {
         <h2>Ready?</h2>
         <p>Each line checks itself while this is open. Fix the orange ones, then start. Nothing here needs doing twice.</p>
         <button class="primary go" data-act="start">▶ Start</button>
-        <p class="note">Keys: <kbd>Space</kbd> next song · <kbd>←</kbd><kbd>→</kbd> demo (in a show: act) · <kbd>P</kbd> settings · <kbd>F</kbd> fullscreen</p>
+        <p class="note">Keys: <kbd>Space</kbd> next song · <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> with the next song) · <kbd>P</kbd> settings · <kbd>F</kbd> fullscreen</p>
         <p><button data-act="walk">Walk me through it again</button></p>
         <p class="note"><a href="guides.html" target="_blank" rel="noopener">Step-by-step guides</a> for every computer, phone and TV.</p>
       </aside>
@@ -597,8 +597,8 @@ export function createGuide(api) {
 
   // ---------------------------------------------------------------- first visit
 
-  /** `welcome: false` (a show's own address) skips opening the guide on a first visit. */
-  async function init({ welcome = true } = {}) {
+  /** Opens nothing by itself, except after the Spotify login: the demo runs and its top button opens the guide. */
+  async function init() {
     showStatus();
     if (LS.get('guide.resume')) {
       // back from the Spotify login: ufo.js has finished it by now; show the last step
@@ -607,8 +607,6 @@ export function createGuide(api) {
       api.songsChanged();
       showStatus();
       open(spotify.connected() ? 3 : 2);
-    } else if (!LS.get('guided') && welcome) {
-      open(0);
     }
   }
 

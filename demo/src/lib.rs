@@ -177,6 +177,13 @@ pub extern "C" fn ufo_set_track(d: *mut Demo, len: u32) {
     unsafe { (*d).set_track(len as usize) }
 }
 
+/// The song that → asked for, in `ufo_text_buf` like `ufo_set_track`: its name shows, but
+/// a show does not move on for it, since → already moved it on.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_set_skipped_track(d: *mut Demo, len: u32) {
+    unsafe { (*d).set_skipped_track(len as usize) }
+}
+
 /// One UTF-8 line in `ufo_text_buf` for the concert stage's LED wall (the secret show's
 /// dedication); length 0 removes it. Set it before `ufo_concert`.
 #[unsafe(no_mangle)]

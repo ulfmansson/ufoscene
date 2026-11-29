@@ -10,7 +10,7 @@ Keys: ←/→ change demo, R a random demo, P opens the panel (and pauses), G th
 
 ## Pages
 
-- [The demos](https://ufoscene.net/): the app itself; opens a setup guide on the first visit
+- [The demos](https://ufoscene.net/): the app itself; starts a demo at once; its Add music button opens a setup guide
 - [Guides](https://ufoscene.net/guides.html): step by step for the browser, Mac, Windows, Linux, a phone, the TV or a Raspberry Pi, and how to host your own copy
 
 ## Source and projects
