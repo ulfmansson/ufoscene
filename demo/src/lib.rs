@@ -52,6 +52,14 @@ pub extern "C" fn ufo_frame(d: *mut Demo, t_ms: f64, has_audio: u32) {
     unsafe { (*d).frame((t_ms / 1000.0) as f32, has_audio != 0) }
 }
 
+/// The autopilot's tempo, for a song the page knows but cannot hear: `bpm` beats a minute
+/// (0: back to 125) and `beat_ms`, a moment on the demo clock (as `ufo_frame` gets it) that a
+/// beat of the song falls on, or NaN when that is not known.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_set_tempo(d: *mut Demo, bpm: f32, beat_ms: f64) {
+    unsafe { (*d).set_tempo(bpm, (beat_ms / 1000.0) as f32) }
+}
+
 /// Next part of the current demo.
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_next_scene(d: *mut Demo) {

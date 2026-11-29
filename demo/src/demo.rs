@@ -440,6 +440,12 @@ impl Demo {
         self.image_due = true;
     }
 
+    /// The autopilot's tempo (see `Audio::set_tempo`); `beat` is NaN when no beat is known.
+    pub fn set_tempo(&mut self, bpm: f32, beat: f32) {
+        let t = self.t;
+        self.audio.set_tempo(bpm, Some(beat), t);
+    }
+
     /// Render one frame. `t` is in seconds; `has_audio` says whether `audio.bins` holds live data.
     pub fn frame(&mut self, t: f32, has_audio: bool) {
         let dt = self.last.map_or(0.0, |l| (t - l).clamp(0.0, 0.1));
