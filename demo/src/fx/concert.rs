@@ -117,6 +117,10 @@ pub const SHOWS: [(&str, f32); 6] = [
     ("SVENSK FEST", PARTY_SECONDS),
     ("UNPLUGGED LIVE", UNPLUGGED_SECONDS),
 ];
+/// Every show starts from this seed and plays in this palette, so the crowd, the camera's
+/// cuts and the light colours are the same each time it is put on.
+pub const SEED: u32 = 1;
+pub const PALETTE: usize = 3;
 /// The dedication shows on the LED wall this long, every `NOTE_EVERY` seconds.
 const NOTE_FOR: f32 = 8.0;
 const NOTE_EVERY: f32 = 30.0;
@@ -1217,8 +1221,17 @@ impl Concert {
         let solo = act == Some(Act::Solo);
         let ballad = act == Some(Act::Ballad) && !goodbye;
         let s_in = smoothstep(age / 2.0);
+        // the band walks a little up and down the stage, toward the crowd and back, each on a
+        // slow wave of their own (no randomness: the same steps every show). They settle on
+        // their marks before the bow.
+        let roam = smoothstep((plan.length - GOODBYE - t) / 3.0);
+        let depth = |speed: f32, ph: f32, reach: f32| reach * (t * speed + ph).sin() * roam;
+        let g_feet0 = 133.0 + depth(0.31, 1.0, 3.0);
+        let b_feet = 133.0 + depth(0.27, 2.6, 3.0);
         let gx = if solo { lerp(118.0, 192.0, s_in) } else { 118.0 };
-        let g_feet = if solo { lerp(133.0, 139.0, s_in) } else { 133.0 };
+        let g_feet = if solo { lerp(g_feet0, 139.0, s_in) } else { g_feet0 };
+        // the singer has the front of the stage: never past its edge
+        let s_feet = 137.5 + depth(0.37, 0.0, 2.5);
         let fx = if ballad {
             196.0
         } else if tree {
@@ -1376,8 +1389,8 @@ impl Concert {
         // bassist
         if !wild && !tree {
             let p = Pose { bob: 0.0, lean: if goodbye { 3.0 } else { (t * 2.0).sin() * 1.2 }, spread: 3.0, sit: false };
-            let sh = body(fb, 266.0, 133.0, &BASSIST, p, k);
-            let (strum, fret) = guitar(fb, 266.0, 119.0, rgb(30, 90, 200), true, 0.0, k);
+            let sh = body(fb, 266.0, b_feet, &BASSIST, p, k);
+            let (strum, fret) = guitar(fb, 266.0, b_feet - 14.0, rgb(30, 90, 200), true, 0.0, k);
             let s = (t * TAU / a.period).sin() * 1.5;
             arms(fb, sh, (fret, (strum.0, strum.1 + s)), &BASSIST, k);
         }
@@ -1401,8 +1414,7 @@ impl Concert {
             let kk = if solo { 0.6 } else { k.max(0.85) };
             let walk = 2.0 + 1.5 * (t * 5.0).sin();
             let p = Pose { bob: -a.pulse * 2.0 * loud as u8 as f32, lean: if goodbye { 3.0 } else { 0.0 }, spread: walk, sit: false };
-            let feet = 139.0;
-            let sh = body(fb, fx, feet, &SINGER, p, kk);
+            let sh = body(fb, fx, s_feet, &SINGER, p, kk);
             let (l, r) = sh;
             let pole = scale(rgb(200, 200, 210), kk);
             let hands = if goodbye {
@@ -1537,8 +1549,8 @@ impl Concert {
         } else if act.is_some() && age < 0.25 && t > DOORS + 1.0 {
             fb.flash((0.25 - age) * 2.0);
         }
-        let singer_feet = if ballad { 136.0 } else { 139.0 };
-        Spots { singer: (fx, singer_feet), guitar: (gx, g_feet), bass: (266.0, 133.0), ufo }
+        let singer_feet = if ballad { 136.0 } else if tree { 139.0 } else { s_feet };
+        Spots { singer: (fx, singer_feet), guitar: (gx, g_feet), bass: (266.0, b_feet), ufo }
     }
 
     /// What stays put whatever the camera does: the bow's thank-you, the Ukraine show's
@@ -1632,6 +1644,35 @@ mod tests {
         let skips = fx.skips.unwrap_or(0);
         let c = Ctx { t, time: t, dt: 1.0 / 30.0, a, pal: &pal, beats: a.beats, phase: 0.3, name: "", text: "", image: None, song, skips };
         fx.draw(fb, &c);
+    }
+
+    #[test]
+    fn the_band_walks_up_and_down_the_stage_and_lines_up_for_the_bow() {
+        let (mut fx, mut stage, mut a) = (Concert::new(SEED, Show::Rock), Fb::new(), Audio::new());
+        let pal = palette(PALETTE);
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        let mut t = DOORS + 1.0;
+        while t < DOORS + 60.0 {
+            a.update(t, 1.0 / 30.0, false);
+            let c = Ctx { t, time: t, dt: 1.0 / 30.0, a: &a, pal: &pal, beats: a.beats, phase: 0.3, name: "", text: "", image: None, song: 0, skips: 0 };
+            let s = fx.scene(&mut stage, &c);
+            for (i, feet) in [s.singer.1, s.guitar.1, s.bass.1].into_iter().enumerate() {
+                lo[i] = lo[i].min(feet);
+                hi[i] = hi[i].max(feet);
+            }
+            t += 1.0 / 30.0;
+        }
+        for i in 0..3 {
+            assert!(hi[i] - lo[i] >= 4.0, "player {i} moves toward the crowd and back: {}..{}", lo[i], hi[i]);
+            assert!(hi[i] < FLOOR_EDGE as f32, "player {i} stays on the stage: {}", hi[i]);
+            assert!(lo[i] >= FLOOR_TOP as f32 + 12.0, "player {i} stays in front of the drums: {}", lo[i]);
+        }
+        // on their marks for the bow
+        let t = SECONDS - GOODBYE / 2.0;
+        a.update(t, 1.0 / 30.0, false);
+        let c = Ctx { t, time: t, dt: 1.0 / 30.0, a: &a, pal: &pal, beats: a.beats, phase: 0.3, name: "", text: "", image: None, song: 0, skips: 0 };
+        let s = fx.scene(&mut stage, &c);
+        assert_eq!((s.singer.1, s.guitar.1, s.bass.1), (137.5, 133.0, 133.0));
     }
 
     #[test]

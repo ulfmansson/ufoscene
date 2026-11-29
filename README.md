@@ -20,7 +20,8 @@ treble of whatever is playing. Cast it to the TV and put on a playlist.
   12-bit Amiga colour, compiled to WebAssembly without any crates. A little JavaScript feeds
   it audio and puts the frames on a canvas.
 - **Music from anywhere.** Share the sound of a browser tab, use a loopback device such as
-  BlackHole on a Mac, or just the microphone. With no sound it runs on a 125 BPM autopilot.
+  BlackHole on a Mac, or just the microphone. With no sound it runs on a 125 BPM autopilot,
+  or at the song's own tempo once you tap the beat (**D**).
 - **Optional Spotify connection:** a new demo for every song, the artist and song in dancing
   letters, photos of the artist (Spotify and Wikimedia Commons) worked into the graphics,
   playlists made from a text file, and Space to skip a song.
@@ -114,10 +115,11 @@ cd ufoscene && ./run.sh
 ```
 
 `run.sh` installs the `wasm32-unknown-unknown` target if needed, builds `web/ufo.wasm` and
-serves `web/` on <http://127.0.0.1:8100/>. Open that: on the first visit a short **setup
-guide** asks where the music comes from and whether you want song names and artist photos.
-**Just play** starts 80s and 90s radio straight away, with nothing to set up. The guide comes
-back with **G**.
+serves `web/` on <http://127.0.0.1:8100/>. Open that: the demo starts at once on its 125 BPM
+autopilot, with **♪ Add music** at the top. That button opens a short **setup guide** that asks
+where the music comes from and whether you want song names and artist photos. **Just play** in
+the guide, or **Space** on the demo, starts 80s and 90s radio straight away, with nothing to set
+up. The guide comes back with **G**.
 
 **Step-by-step guides** for every setup (the browser, Mac, Windows, Linux and ChromeOS, phones,
 the TV, a Raspberry Pi party box, running from the source and hosting your own copy) are at
@@ -149,9 +151,10 @@ back into BlackHole, which would loop the sound.
 | Key | |
 |-----|-|
 | **Space** | start; while running: next song in Spotify or next radio station (**B** previous) |
-| **← →** | previous / next demo; in a show, the previous / next act |
+| **← →** | previous / next demo; in a show, the previous / next act. With Spotify connected (Premium), **→** also skips to the next song |
 | **N** | next part |
 | **R** | random demo |
+| **D** | tap along with the beat, 4 times or more: for music the demo cannot hear, it dances at the song's tempo (remembered for the song) |
 | **J** | after a demo: play the next, repeat it, or shuffle |
 | **T** | TV mode |
 | **H** | info overlay (demo, part, palette, BPM, levels) |
@@ -163,10 +166,11 @@ back into BlackHole, which would loop the sound.
 | **A** | MTV Unplugged, Nirvana's acoustic night in New York, 54 minutes, as long as the record (below); **A** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
-| **G** | setup checklist: checks song names, Spotify and the sound live (the wizard on a first visit) |
+| **G** | setup checklist: checks song names, Spotify and the sound live (the wizard until it has been seen once) |
 
 On a phone or tablet there are no keys: tap the running demo to pause it and open the settings,
-and **Start** carries on.
+and **Start** carries on. **🥁 Tap the beat** in the settings does what **D** does: the next taps
+on the screen are the beat.
 
 `http://127.0.0.1:8100/#42` opens demo 42. Each show has an address of its own that goes
 straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite` and
@@ -183,8 +187,8 @@ The show runs in acts: the doors open in the dark, then a clap-along, a light sh
 disco with a mirror ball, a stadium wave, a guitar solo, a piano ballad and a finale with
 fireworks and confetti, before the band takes a bow. With song names (Spotify, Last.fm or the
 radio) every new song starts the next act, and the artist's photo shows on the LED wall;
-without them the acts change every few minutes. **N** or **→** skips to the next act, **←** goes
-back one.
+without them the acts change every few minutes. **N** or **→** skips to the next act (**→** takes
+Spotify on to the next song with it), **←** goes back one.
 
 The show is filmed like a concert broadcast: the camera cuts on the beat between the singer,
 the guitarist, the drums, the LED wall and the crowd, flies over the stage between shots
@@ -348,6 +352,51 @@ Spotify's current rules, as of November 2026: the owner of a development-mode ap
 can log in. Skipping songs and *Play it now* also need Premium. Port 8100 is fixed because the
 redirect URI names it: if it is taken, use `PORT=8200 ./run.sh` and register that port's
 redirect URI too.
+
+### Spotify on a phone
+
+Typing a Client ID on a phone is no fun, so connect on a computer first and press
+**📱 On your phone** next to Spotify in the panel. A QR code to `ufoscene.net/#spotify=<Client ID>`
+stays on the screen for 30 seconds. The phone that scans it gets the Client ID (it only names
+the app, the login uses PKCE and no secret) and offers **Connect Spotify**: one tap and a
+Spotify login. The phone logs in on ufoscene.net, so the Spotify app also needs the redirect URI
+`https://ufoscene.net/callback`. The link leaves the address bar at once.
+
+Then open <https://ufoscene.net/kite> on the phone. A login started from a show's address comes
+back to it, and the show starts. If no Spotify app is open, an **Open Spotify** button opens the
+record in the Spotify app; back on the page, the record starts by itself. The screen stays on
+while a demo or a show runs (Screen Wake Lock, iOS 16.4 and newer), not while the panel pauses
+it. For the lights to move with the music, the phone's microphone has to hear it: play Spotify
+on a speaker or a TV (iOS may turn Spotify down or over to the earpiece while the microphone is
+on). Without the microphone the show still moves on to the next act with each song, and the demo
+keeps time with it (next section).
+
+### The beat without the microphone
+
+When the demo hears nothing it runs on its autopilot, which is 125 BPM. For a song it knows, it
+runs at the song's own tempo instead:
+
+- **Tap the beat**: **D** on a keyboard, or **🥁 Tap the beat** in the settings and then the
+  screen, 4 times or more in time with the music. Two seconds after the last tap the tempo is set
+  and this browser remembers it for that song (up to 500 songs). With Spotify connected it also
+  remembers where the beats fall in the song, so the next time the song plays the demo is on the
+  beat from the start, even after a skip or a seek: Spotify says how far into the song it is.
+- **Spotify's tempo**: Spotify apps made before November 2024 still get a song's tempo from
+  Spotify, and the demo uses it for songs nobody has tapped. Spotify does not say where the
+  beats are, so the song's start is taken as one; a tap puts it right. Newer apps don't get the
+  tempo, and then it is tapping or 125 BPM.
+
+Live sound always wins: when the microphone (or a tab, or BlackHole) hears the music, the demo
+follows what it hears. In the console, `ufo.tempo(120)` tries a tempo and `ufo.tempo(0)` goes
+back to 125.
+
+### As an app on the home screen
+
+ufoscene.net installs like an app: an icon on the home screen, and the demo on the whole
+screen without the browser's bars. In Chrome on Android (and Chrome or Edge on a computer)
+press **📲 Install the app** in the settings. In Safari on an iPhone or iPad: Share → **Add to
+Home Screen** (the same button says how). On an iPhone the app keeps its own logins, apart from
+Safari's, so connect Spotify again inside the app.
 
 ## Ready-made playlists
 

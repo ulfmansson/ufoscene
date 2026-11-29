@@ -1,7 +1,8 @@
 //! Turns 512 FFT bins from the browser's AnalyserNode into a handful of
 //! musical control signals: bass / mid / treble levels, beats and tempo.
 //! When there is no signal it switches to an "autopilot" at 125 BPM so the
-//! demo keeps moving.
+//! demo keeps moving. The page can set the autopilot to the song's own tempo, on
+//! the song's own beat (`set_tempo`), for music it knows but cannot hear.
 
 pub const BINS: usize = 512;
 const AUTOPILOT_BPM: f32 = 125.0;
@@ -20,6 +21,9 @@ pub struct Audio {
     /// Estimated seconds between beats.
     pub period: f32,
     pub autopilot: bool,
+    /// The autopilot's seconds between beats, and a moment one of its beats falls on.
+    auto_period: f32,
+    anchor: Option<f32>,
     avg_bass: f32,
     peak: [f32; 3],
     last_beat: f32,
@@ -45,6 +49,8 @@ impl Audio {
             beats: 0,
             period: 60.0 / AUTOPILOT_BPM,
             autopilot: true,
+            auto_period: 60.0 / AUTOPILOT_BPM,
+            anchor: None,
             avg_bass: 0.0,
             peak: [0.2; 3],
             last_beat: -10.0,
@@ -63,6 +69,28 @@ impl Audio {
         ((t - self.last_beat) / self.period).clamp(0.0, 1.0)
     }
 
+    /// The autopilot's tempo: `bpm` beats a minute (0 or less: back to 125), with its beats on
+    /// the grid through `anchor` (a moment on the demo clock, in seconds, that a beat falls on),
+    /// or running freely with `None`. `t` is the time now. A tempo outside 60–200 BPM is halved
+    /// or doubled into it. Live sound, when there is some, still wins over the autopilot.
+    pub fn set_tempo(&mut self, bpm: f32, anchor: Option<f32>, t: f32) {
+        let mut bpm = if bpm.is_finite() && bpm > 0.0 { bpm } else { AUTOPILOT_BPM };
+        while bpm > 200.0 {
+            bpm /= 2.0;
+        }
+        while bpm < 60.0 {
+            bpm *= 2.0;
+        }
+        self.auto_period = 60.0 / bpm;
+        self.anchor = anchor.filter(|a| a.is_finite());
+        if let Some(a) = self.anchor {
+            // the next beat on the new grid, but never a second one right after the last beat:
+            // the page re-anchors every few seconds, and the grid can shift a little each time
+            let from = t.max(self.last_beat + 0.5 * self.auto_period);
+            self.auto_next = grid_after(a, self.auto_period, from);
+        }
+    }
+
     pub fn update(&mut self, t: f32, dt: f32, has_audio: bool) {
         self.beat = false;
         // With fftSize 1024 at 44.1/48 kHz each bin is ~45 Hz wide.
@@ -73,9 +101,13 @@ impl Audio {
         self.autopilot = t - self.last_signal > 1.5;
 
         let target = if self.autopilot {
-            let p = 60.0 / AUTOPILOT_BPM;
+            let p = self.auto_period;
             if t >= self.auto_next {
-                self.auto_next = if t - self.auto_next > p { t + p } else { self.auto_next + p };
+                self.auto_next = match self.anchor {
+                    Some(a) => grid_after(a, p, t),
+                    None if t - self.auto_next > p => t + p,
+                    None => self.auto_next + p,
+                };
                 self.beat = true;
             }
             let ph = (1.0 - (self.auto_next - t) / p).clamp(0.0, 1.0);
@@ -121,9 +153,81 @@ impl Audio {
             self.last_beat = t;
         }
         if self.autopilot {
-            self.period = 60.0 / AUTOPILOT_BPM;
+            self.period = self.auto_period;
         }
         self.period = self.period.clamp(0.3, 1.0);
         self.pulse *= (-dt * 5.0).exp();
+    }
+}
+
+/// The first beat after `t` on the grid of `period` seconds through `anchor`.
+fn grid_after(anchor: f32, period: f32, t: f32) -> f32 {
+    anchor + (((t - anchor) / period).floor() + 1.0) * period
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Runs the autopilot (no sound) at 60 fps from `from` to `to` seconds, returning beat times.
+    fn beats(a: &mut Audio, from: f32, to: f32) -> Vec<f32> {
+        let dt = 1.0 / 60.0;
+        let mut out = vec![];
+        let mut t = from;
+        while t < to {
+            a.update(t, dt, false);
+            if a.beat {
+                out.push(t);
+            }
+            t += dt;
+        }
+        out
+    }
+
+    #[test]
+    fn autopilot_runs_at_125_bpm() {
+        let mut a = Audio::new();
+        let b = beats(&mut a, 0.0, 10.0);
+        let gap = (b[b.len() - 1] - b[1]) / (b.len() - 2) as f32;
+        assert!((gap - 0.48).abs() < 0.01, "gap {gap}");
+    }
+
+    #[test]
+    fn song_tempo_lands_on_the_song_beat() {
+        let mut a = Audio::new();
+        beats(&mut a, 0.0, 2.0);
+        // 100 BPM, a beat at 2.3 s
+        a.set_tempo(100.0, Some(2.3), 2.0);
+        let b = beats(&mut a, 2.0, 8.0);
+        assert!((b[0] - 2.3).abs() < 0.02, "first beat {}", b[0]);
+        for (i, t) in b.iter().enumerate() {
+            let want = 2.3 + 0.6 * i as f32;
+            assert!((t - want).abs() < 0.02, "beat {i} at {t}, want {want}");
+        }
+        assert!((a.period - 0.6).abs() < 1e-4);
+    }
+
+    #[test]
+    fn re_anchoring_does_not_double_a_beat() {
+        let mut a = Audio::new();
+        a.set_tempo(120.0, Some(0.0), 0.0);
+        let first = beats(&mut a, 0.0, 1.01);
+        // the page re-anchors a little later than the beat that just played
+        a.set_tempo(120.0, Some(1.03), 1.01);
+        let next = beats(&mut a, 1.01, 2.0);
+        let last = *first.last().unwrap();
+        assert!(next[0] - last > 0.25, "beats at {last} and {}", next[0]);
+    }
+
+    #[test]
+    fn tempo_is_folded_into_range_and_zero_goes_back_to_125() {
+        let mut a = Audio::new();
+        a.set_tempo(400.0, None, 0.0);
+        assert!((a.auto_period - 0.3).abs() < 1e-4);
+        a.set_tempo(45.0, None, 0.0);
+        assert!((a.auto_period - 60.0 / 90.0).abs() < 1e-4);
+        a.set_tempo(0.0, None, 0.0);
+        assert!((a.auto_period - 0.48).abs() < 1e-4);
+        assert!(a.anchor.is_none());
     }
 }

@@ -21,7 +21,24 @@ const store = {
   del: (k) => localStorage.removeItem('ufo.spotify.' + k),
 };
 
-export const redirectUri = () => new URL('callback', location.href).href;
+// The page's own folder, whichever address it was opened on: ufoscene.net/ also for
+// ufoscene.net/kite, /kite/ and /callback, so the redirect URI is the one registered.
+const PAGE_WORDS = /(^|\/)(callback|kite|queen|concert|ukraine|party|unplugged)\/?$/i;
+export const pageBase = () => new URL(location.pathname.replace(PAGE_WORDS, '$1'), location.origin).href;
+export const redirectUri = () => new URL('callback', pageBase()).href;
+
+// Back from the Spotify login on …/callback: take Spotify's answer out of the address at once
+// and put back the address the login started from (ufoscene.net/kite, say). This runs when
+// the module loads, before ufo.js reads the address to pick a show or a demo, so a login
+// started from a show's address lands back in the show. handleCallback() finishes the login.
+// (site/publish-playlists.mjs imports this file in Node, where there is no address.)
+let answer = null;
+if (globalThis.location && /\/callback\/?$/.test(location.pathname)) {
+  answer = new URLSearchParams(location.search);
+  const back = store.get('return');
+  store.del('return');
+  history.replaceState(null, '', back?.startsWith('/') && !back.startsWith('//') ? back : pageBase());
+}
 export const clientId = () => store.get('client') || '';
 export const setClientId = (id) => store.set('client', id.trim());
 export const connected = () => !!store.get('refresh');
@@ -40,6 +57,7 @@ export async function login() {
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   store.set('verifier', verifier);
   store.set('state', state);
+  store.set('return', location.pathname + location.hash); // the address to come back to (see above)
   const q = new URLSearchParams({
     response_type: 'code',
     client_id: clientId(),
@@ -71,9 +89,9 @@ async function tokenRequest(params) {
 
 /** Finish the login if Spotify just sent us back here. Returns a message or null. */
 export async function handleCallback() {
-  if (!location.pathname.endsWith('/callback')) return null;
-  const q = new URLSearchParams(location.search);
-  history.replaceState(null, '', './');
+  if (!answer) return null;
+  const q = answer;
+  answer = null;
   if (q.get('error')) return `Spotify login cancelled (${q.get('error')})`;
   if (!q.get('code') || q.get('state') !== store.get('state')) return 'Spotify login failed: bad state';
   await tokenRequest({
@@ -132,17 +150,23 @@ function pick(images, min = 256) {
  * Poll what is playing. Calls `onTrack({ artist, title, artistImage, albumImage, context })`
  * when the song changes; `context` is what it plays from (`{ type: 'playlist', uri }`, or an
  * album, an artist…), null for songs started one by one (a concert's setlist).
+ * `onPlayback({ id, progressMs, at })` hears on every poll where the playing song is:
+ * `progressMs` into song `id` at `performance.now()` time `at` (null when nothing plays).
  * Returns a stop function.
  */
-export function watch(onTrack, onError, every = 5000) {
+export function watch(onTrack, onError, { every = 5000, onPlayback = null } = {}) {
   let last = null;
   let stopped = false;
   async function tick() {
     if (stopped) return;
     try {
+      const asked = performance.now();
       const now = await api('/me/player/currently-playing');
       // a song that is only loaded (paused, or a playlist that ended) is not announced yet
       const item = now?.is_playing ? now.item : null;
+      // the answer left Spotify somewhere between the question and its arrival
+      const at = (asked + performance.now()) / 2;
+      onPlayback?.(item && Number.isFinite(now.progress_ms) ? { id: item.id, progressMs: now.progress_ms, at } : null);
       if (item && item.id !== last) {
         last = item.id;
         const artist = item.artists?.[0] || {};
@@ -159,6 +183,7 @@ export function watch(onTrack, onError, every = 5000) {
           artist: (item.artists || []).map((a) => a.name).join(', '),
           mainArtist: artist.name || '',
           title: item.name,
+          id: item.id,
           artistImage: artistImage || albumImage,
           albumImage,
           context: now.context?.uri ? { type: now.context.type, uri: now.context.uri } : null,
@@ -171,6 +196,21 @@ export function watch(onTrack, onError, every = 5000) {
   }
   tick();
   return () => (stopped = true);
+}
+
+// Spotify stopped giving new apps a song's tempo (audio features) in November 2024; apps
+// made before that still get it. Asked once: a refusal is remembered for this visit.
+let tempoRefused = false;
+/** The tempo of song `id` in beats a minute, or 0 when Spotify does not say. */
+export async function tempo(id) {
+  if (tempoRefused || !id) return 0;
+  try {
+    const f = await api(`/audio-features/${id}`);
+    return f?.tempo > 0 ? f.tempo : 0;
+  } catch (e) {
+    if (e.status === 403) tempoRefused = true; // 404: no tempo for this one song
+    return 0;
+  }
 }
 
 /** Load a picture URL into 256×256 RGBA pixels (centre-cropped square). */

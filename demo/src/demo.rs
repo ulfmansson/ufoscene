@@ -25,6 +25,10 @@ pub const SITE_URL: &str = "https://ufoscene.net";
 pub const SITE: &str = "UFOSCENE.NET";
 /// How long the QR code stays up after Q (seconds).
 const QR_SECONDS: f32 = 10.0;
+/// A link's QR code (`show_link_qr`) stays up longer: time to find the phone and its camera.
+const LINK_QR_SECONDS: f32 = 30.0;
+/// Under a link's QR code, instead of the share lines.
+const LINK_QR_LINES: [&str; 2] = ["SCAN WITH YOUR PHONE", "IT OPENS UFOSCENE WITH YOUR SPOTIFY APP"];
 /// How often the "share UFO" band shows (seconds), and for how long.
 const PROMO_EVERY: f32 = 420.0;
 const PROMO_LEN: f32 = 8.0;
@@ -112,6 +116,8 @@ pub struct Demo {
     list: Vec<u8>,
     qr: Option<crate::qr::Qr>,
     qr_since: Option<f32>,
+    /// The link the page asked for (`show_link_qr`), shown instead of `qr` until it is gone.
+    link_qr: Option<crate::qr::Qr>,
     /// Easter eggs: snow, a UFO flying by, fireworks and so on.
     pub eggs: Eggs,
 }
@@ -195,6 +201,7 @@ impl Demo {
             list,
             qr: crate::qr::encode(SITE_URL.as_bytes()),
             qr_since: None,
+            link_qr: None,
             eggs: Eggs::new(),
         };
         d.set_demo(0);
@@ -245,8 +252,8 @@ impl Demo {
         let (name, len) = fx::concert::SHOWS[show % fx::concert::SHOWS.len()];
         let Some(idx) = self.defs.iter().position(|d| d.name == name) else { return };
         self.concert_len = len;
-        let seed = self.rng.u32();
-        self.begin(idx, seed, self.pal_idx);
+        // the same show every time: one seed and one palette, whatever played before
+        self.begin(idx, fx::concert::SEED, fx::concert::PALETTE);
         self.in_concert = true;
         self.intro = false;
         self.in_image_part = false;
@@ -360,7 +367,22 @@ impl Demo {
 
     /// Show the QR code to the website for 10 seconds (Q); Q again hides it.
     pub fn toggle_qr(&mut self) {
-        self.qr_since = if self.qr_since.is_some() { None } else { Some(self.t) };
+        let showing = self.qr_since.is_some();
+        self.link_qr = None;
+        self.qr_since = if showing { None } else { Some(self.t) };
+    }
+
+    /// Show a QR code for the link the page wrote into `text_buf` (UTF-8, `len` bytes) for 30
+    /// seconds: Spotify for the phone (the panel's "On your phone"). False, and nothing shown,
+    /// if the link is too long for a code. Q hides it; the next Q shows the site's own code.
+    pub fn show_link_qr(&mut self, len: usize) -> bool {
+        self.link_qr = crate::qr::encode(&self.text_buf[..len.min(TEXT_BUF)]);
+        self.qr_since = self.link_qr.as_ref().map(|_| self.t);
+        self.link_qr.is_some()
+    }
+
+    fn qr_seconds(&self) -> f32 {
+        if self.link_qr.is_some() { LINK_QR_SECONDS } else { QR_SECONDS }
     }
 
     pub fn toggle_hud(&mut self) {
@@ -370,13 +392,23 @@ impl Demo {
 
     /// The page wrote "artist\ntrack" (UTF-8, `len` bytes) into `text_buf`.
     pub fn set_track(&mut self, len: usize) {
+        self.show_track(len);
+        self.songs += 1;
+    }
+
+    /// The song that → asked for (`set_track` otherwise): its name shows, but it is not a new
+    /// song for a show, since → already moved the show on to the next act.
+    pub fn set_skipped_track(&mut self, len: usize) {
+        self.show_track(len);
+    }
+
+    fn show_track(&mut self, len: usize) {
         let s = String::from_utf8_lossy(&self.text_buf[..len.min(TEXT_BUF)]).to_string();
         let mut it = s.splitn(2, '\n');
         let artist = font::clean(it.next().unwrap_or(""), 40);
         let track = font::clean(it.next().unwrap_or(""), 48);
         self.track = Some((artist, track));
         self.track_t = self.t;
-        self.songs += 1;
     }
 
     /// The page wrote a new 256×256 picture into `image_buf`.
@@ -407,6 +439,12 @@ impl Demo {
         let credit = font::clean(&String::from_utf8_lossy(&self.text_buf[..credit_len.min(TEXT_BUF)]), 62);
         self.image = Some(Image { px: self.image_buf.clone(), id, caption, credit });
         self.image_due = true;
+    }
+
+    /// The autopilot's tempo (see `Audio::set_tempo`); `beat` is NaN when no beat is known.
+    pub fn set_tempo(&mut self, bpm: f32, beat: f32) {
+        let t = self.t;
+        self.audio.set_tempo(bpm, Some(beat), t);
     }
 
     /// Render one frame. `t` is in seconds; `has_audio` says whether `audio.bins` holds live data.
@@ -478,10 +516,11 @@ impl Demo {
         }
         self.eggs.draw(&mut self.fb, t, dt, &self.audio, &self.pals[self.pal_idx]);
         if let Some(t0) = self.qr_since {
-            if t - t0 < QR_SECONDS && t >= t0 {
+            if t - t0 < self.qr_seconds() && t >= t0 {
                 self.draw_qr(t - t0);
             } else {
                 self.qr_since = None;
+                self.link_qr = None;
             }
         }
         let since_start = t - self.start.unwrap_or(t);
@@ -590,15 +629,19 @@ impl Demo {
     }
 
     /// The QR code to the site on a white card, "#UFOSCENE" dancing under it.
+    /// A link's code (`show_link_qr`) instead, with what to do with it under it.
     fn draw_qr(&mut self, dt: f32) {
-        let Some(qr) = &self.qr else { return };
-        let k = smoothstep(dt / 0.4).min(smoothstep((QR_SECONDS - dt) / 0.4));
+        let secs = self.qr_seconds();
+        let link = self.link_qr.is_some();
+        let Some(qr) = self.link_qr.as_ref().or(self.qr.as_ref()) else { return };
+        let k = smoothstep(dt / 0.4).min(smoothstep((secs - dt) / 0.4));
         self.fb.darken(1.0 - 0.82 * k);
         if k < 0.05 {
             return;
         }
         let quiet = 3; // light border around the code, in modules
-        let m = 4i32; // pixels per module
+        // pixels per module: 4, or 3 for a longer link's bigger code, so the lines under it fit
+        let m = if (qr.size as i32 + quiet * 2) * 4 <= 124 { 4 } else { 3 };
         let side = (qr.size as i32 + quiet * 2) * m;
         let x0 = (WI - side) / 2;
         let y0 = 10 + ((1.0 - k) * -40.0) as i32;
@@ -615,11 +658,12 @@ impl Demo {
         let tag = "#UFOSCENE";
         let w = tag.len() as f32 * 7.0 * 3.0;
         fx::dancing_text(&mut self.fb, tag, (W as f32 - w) / 2.0, ty, 3.0, self.t, &self.audio, self.audio.beats, &self.pals[self.pal_idx]);
-        let line = format!("SCAN ME - {SITE} - SHARE WITH #UFOSCENE");
-        let lw = font::text_width(&line, 1, false);
-        font::text(&mut self.fb, &line, (WI - lw) / 2, ty as i32 + 28, 1, false, rgb(230, 230, 230));
-        let pw = font::text_width(PHOTO_LINE, 1, true);
-        font::text(&mut self.fb, PHOTO_LINE, (WI - pw) / 2, ty as i32 + 39, 1, true, self.pals[self.pal_idx].hi);
+        let share = format!("SCAN ME - {SITE} - SHARE WITH #UFOSCENE");
+        let (line, second) = if link { (LINK_QR_LINES[0], LINK_QR_LINES[1]) } else { (share.as_str(), PHOTO_LINE) };
+        let lw = font::text_width(line, 1, false);
+        font::text(&mut self.fb, line, (WI - lw) / 2, ty as i32 + 28, 1, false, rgb(230, 230, 230));
+        let pw = font::text_width(second, 1, true);
+        font::text(&mut self.fb, second, (WI - pw) / 2, ty as i32 + 39, 1, true, self.pals[self.pal_idx].hi);
     }
 
     fn transition(&mut self, p: f32) {
@@ -781,6 +825,41 @@ mod tests {
         assert_eq!(d.skips, skips.wrapping_add(1));
         assert_eq!(d.state().2, "LIVE CONCERT", "the arrows keep the show on");
         assert_eq!(d.state().0, 7);
+    }
+
+    #[test]
+    fn the_song_that_the_arrow_asked_for_shows_without_counting_as_a_new_song() {
+        let mut d = Demo::new();
+        let mut t = 10.0;
+        d.concert(0);
+        run(&mut d, &mut t, 1.0);
+        let (songs, skips) = (d.songs, d.skips);
+        d.forward();
+        let len = "QUEEN\nSONG".len();
+        d.text_buf[..len].copy_from_slice(b"QUEEN\nSONG");
+        d.set_skipped_track(len);
+        run(&mut d, &mut t, 1.0);
+        assert_eq!(d.track, Some(("QUEEN".to_string(), "SONG".to_string())), "its name shows");
+        assert_eq!(d.songs, songs, "the show moves on once, for the arrow");
+        assert_eq!(d.skips, skips.wrapping_add(1));
+        d.set_track(len);
+        assert_eq!(d.songs, songs + 1, "any other song still counts");
+    }
+
+    #[test]
+    fn a_concert_is_the_same_show_every_time() {
+        // whatever the page seeded and whichever demo played before, the show looks the same
+        let show = |seed: u32| {
+            let mut d = Demo::new();
+            d.seed(seed);
+            d.random_demo();
+            let mut t = 10.0;
+            run(&mut d, &mut t, 2.0);
+            d.concert(0);
+            run(&mut d, &mut t, 20.0);
+            d.fb.px.clone()
+        };
+        assert!(show(1) == show(0xBEEF), "two starts of the rock concert drew different frames");
     }
 
     #[test]
@@ -947,6 +1026,40 @@ mod tests {
         assert_eq!(d.fb.px[(14 * W) + W / 2] & 0x00FF_FFFF, 0x00FF_FFFF);
         run(&mut d, &mut t, 9.0);
         assert!(d.qr_since.is_none(), "gone after 10 s");
+    }
+
+    #[test]
+    fn a_link_qr_shows_for_half_a_minute_then_q_shows_the_site_again() {
+        let mut d = Demo::new();
+        let mut t = 10.0;
+        run(&mut d, &mut t, 0.5);
+        let link = b"https://ufoscene.net/#spotify=0123456789abcdef0123456789abcdef";
+        d.text_buf[..link.len()].copy_from_slice(link);
+        assert!(d.show_link_qr(link.len()));
+        let size = d.link_qr.as_ref().map(|q| q.size).unwrap();
+        assert!(size > 25, "a bigger code than the site's: {size}");
+        // the card and the two lines under it fit on the screen at 3 pixels a module
+        assert!(10 + (size as i32 + 6) * 3 + 8 + 39 + 8 <= HI, "{size} modules do not fit");
+        for l in LINK_QR_LINES {
+            assert!(font::text_width(l, 1, true) <= WI - 8, "{l} fits");
+        }
+        run(&mut d, &mut t, 2.0);
+        assert_eq!(d.fb.px[(14 * W) + W / 2] & 0x00FF_FFFF, 0x00FF_FFFF, "the white card is up");
+        run(&mut d, &mut t, 20.0);
+        assert!(d.qr_since.is_some(), "still up after 22 s");
+        run(&mut d, &mut t, 10.0);
+        assert!(d.qr_since.is_none() && d.link_qr.is_none(), "gone after 30 s");
+        d.toggle_qr();
+        assert!(d.qr_since.is_some() && d.link_qr.is_none(), "Q brings the site's own code");
+    }
+
+    #[test]
+    fn a_link_too_long_for_a_qr_code_shows_nothing() {
+        let mut d = Demo::new();
+        let link = [b'a'; 200];
+        d.text_buf[..200].copy_from_slice(&link);
+        assert!(!d.show_link_qr(200));
+        assert!(d.qr_since.is_none());
     }
 
     #[test]

@@ -34,6 +34,11 @@
   p { margin: 6px 0; }
   .meta { font-size: 13px; color: #cfe0ff; margin: -2px 0 8px; }
   .meta b { color: #fff; }
+  /* one line under each method: which browsers, whether Cast tab gets the music, what to install */
+  .works { font-size: 13px; color: #cfe0ff; margin: 0 0 4px; }
+  .works b { color: #fff; }
+  .works .y { color: #9f9; }
+  .works .n { color: #ffb0a0; }
   ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 8px 0; }
   ol.steps > li {
     counter-increment: step; position: relative; padding: 6px 0 6px 44px; border-top: 1px dashed #3377cc;
@@ -96,7 +101,7 @@
   <div class="box" id="pick">
     <h2>Pick your setup</h2>
     <p>Every guide starts from nothing and ends with demos dancing to music. The quickest is the first one:
-       open the site and press <i>Just play</i>.</p>
+       open the site, press <i>Add music</i> at the top and then <i>Just play</i>.</p>
     <nav class="pick" aria-label="Guides">
       <a href="#browser" data-env="any"><b>In the browser</b><span>Any computer, nothing to install, 1 minute</span></a>
       <a href="#mac" data-env="mac"><b>Mac</b><span>Your own music: a tab, the Spotify app, BlackHole</span></a>
@@ -132,7 +137,8 @@
     <h2>In the browser, nothing to install</h2>
     <p class="meta"><b>Takes:</b> 1 minute · <b>Needs:</b> any computer with a browser (Chrome or Edge is best) and speakers</p>
     <ol class="steps">
-      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a>. On the first visit a short <b>setup guide</b> opens.</li>
+      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a>. The demo starts at once, without sound. Press <b>♪ Add music</b> at the top
+          for the short <b>setup guide</b>, or <kbd>Space</kbd> for the radio straight away.</li>
       <li>Pick a <b>decade</b> and a <b>genre</b> if you like (80s &amp; 90s is the default), then press <b>Just play</b>.
           Internet radio starts and the first demo comes on.</li>
       <li>Press <kbd>F</kbd> (or double-click) for fullscreen. <kbd>Space</kbd> changes the station, <kbd>B</kbd> goes back one,
@@ -149,9 +155,11 @@
   <section class="box" id="mac">
     <a class="totop" href="#pick">↑ all guides</a>
     <h2>Mac</h2>
-    <p class="meta"><b>Needs:</b> Chrome or Edge (Safari only offers the radio and the microphone)</p>
+    <p class="meta"><b>Needs:</b> Chrome or Edge for A and B. BlackHole (C) also runs in Safari and Firefox; the radio
+      and the microphone run in any browser.</p>
 
     <h3>A · Music from a browser tab — no install (easiest)</h3>
+    <p class="works"><b>Browser:</b> Chrome or Edge · <b>Cast tab:</b> <span class="y">✓ with the music</span> · <b>Install:</b> nothing</p>
     <ol class="steps">
       <li>In Chrome, open the music in one tab: <a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>,
           YouTube or SoundCloud. Start a song.</li>
@@ -165,6 +173,7 @@
     </ol>
 
     <h3>B · The Spotify app or any other app — Entire screen</h3>
+    <p class="works"><b>Browser:</b> Chrome or Edge, macOS 14.2 or newer · <b>Cast tab:</b> <span class="n">✗ the demo, not the music</span> · <b>Install:</b> nothing</p>
     <ol class="steps">
       <li>Check that macOS is <b>14.2 or newer</b> (Apple menu → About This Mac) and Chrome is up to date.</li>
       <li>In the setup guide choose <b>Your music in an app</b>, then press <b>Start</b>.</li>
@@ -176,6 +185,8 @@
       demo but not the music. Use A or C for casting, or connect the TV with HDMI or AirPlay.</div>
 
     <h3>C · BlackHole loopback — any app, and it casts</h3>
+    <p class="works"><b>Browser:</b> Chrome or Edge (in Safari and Firefox the demos dance, but only Chrome and Edge
+      let you pick where you hear it) · <b>Cast tab:</b> <span class="y">✓ with the music</span> · <b>Install:</b> BlackHole</p>
     <ol class="steps">
       <li>Install BlackHole once (with <a href="https://brew.sh" target="_blank" rel="noopener">Homebrew</a>, or the installer from
           <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener">existential.audio</a>):
@@ -199,6 +210,7 @@
     <p class="meta"><b>Needs:</b> Chrome or Edge</p>
 
     <h3>A · Music from a browser tab — no install (easiest)</h3>
+    <p class="works"><b>Browser:</b> Chrome or Edge · <b>Cast tab:</b> <span class="y">✓ with the music</span> · <b>Install:</b> nothing</p>
     <ol class="steps">
       <li>Open the music in one tab (<a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>, YouTube, SoundCloud) and start a song.</li>
       <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> in another tab and choose <b>Your music in a Chrome tab</b>
@@ -208,6 +220,7 @@
     </ol>
 
     <h3>B · The Spotify app or any other app — Entire screen</h3>
+    <p class="works"><b>Browser:</b> Chrome or Edge · <b>Cast tab:</b> <span class="n">✗ the demo, not the music</span> · <b>Install:</b> nothing</p>
     <ol class="steps">
       <li>In the setup guide choose <b>Your music in an app</b>, then press <b>Start</b>.</li>
       <li>Pick <b>Entire screen</b> and switch on <b>Also share system audio</b>. Press <b>Share</b>.</li>
@@ -215,6 +228,8 @@
     </ol>
 
     <h3>C · Stereo Mix — what the speakers play, as a microphone</h3>
+    <p class="works"><b>Browser:</b> Chrome, Edge or Firefox · <b>Cast tab:</b> <span class="n">✗ the demo, not the music</span> ·
+      <b>Install:</b> nothing, if the sound driver offers Stereo Mix</p>
     <ol class="steps">
       <li>Press <kbd>Win</kbd>+<kbd>R</kbd>, type <code>mmsys.cpl</code>, press Enter, open the <b>Recording</b> tab.</li>
       <li>Right-click the list → <b>Show Disabled Devices</b>. Right-click <b>Stereo Mix</b> → <b>Enable</b>.
@@ -232,6 +247,7 @@
     <p class="meta"><b>Needs:</b> Chrome, Chromium or Edge</p>
 
     <h3>A · Music from a browser tab — no install (Linux and ChromeOS)</h3>
+    <p class="works"><b>Browser:</b> Chrome, Chromium or Edge · <b>Cast tab:</b> <span class="y">✓ with the music</span> · <b>Install:</b> nothing</p>
     <ol class="steps">
       <li>Open the music in one tab and start a song.</li>
       <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> in another tab, choose <b>Your music in a Chrome tab</b>
@@ -240,6 +256,8 @@
     </ol>
 
     <h3>B · Any app — the speakers' monitor (Linux with PulseAudio or PipeWire)</h3>
+    <p class="works"><b>Browser:</b> Chrome, Chromium, Edge or Firefox · <b>Cast tab:</b> <span class="n">✗ the demo, not the music</span> ·
+      <b>Install:</b> pavucontrol</p>
     <ol class="steps">
       <li>Install the volume control once (Debian, Ubuntu, Raspberry Pi OS; other distributions have the same package):
         <div class="cmd"><pre>sudo apt install pavucontrol</pre><button type="button">Copy</button></div></li>
@@ -254,14 +272,31 @@
   <section class="box" id="phone">
     <a class="totop" href="#pick">↑ all guides</a>
     <h2>Phone &amp; tablet</h2>
-    <p class="meta"><b>Works with:</b> the radio and the microphone · <b>Best for:</b> trying it out, or as a remote screen at a party</p>
+    <p class="meta"><b>Works with:</b> the radio, the microphone and Spotify · <b>Best for:</b> trying it out, a show in your hand, or as a remote screen at a party</p>
     <ol class="steps">
-      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> and turn the phone sideways.</li>
+      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> , turn the phone sideways and tap <b>♪ Add music</b> at the top.</li>
       <li>Tap <b>Just play</b> for the radio. Or tap <b>Set it up</b>, choose <b>The microphone</b>, tap <b>Next</b> until
           <b>Start</b> and allow the microphone: the demos listen to the music in the room.</li>
       <li>Tap the running demo for the settings (they pause everything; <b>Start</b> carries on). Double-tap for
           fullscreen where the phone allows it.</li>
+      <li>As an app: tap <b>📲 Install the app</b> in the settings (Chrome on Android), or in Safari tap Share and
+          <b>Add to Home Screen</b>. It opens from its own icon, on the whole screen.</li>
     </ol>
+    <h3>Spotify and Kite at Dalhalla on the phone</h3>
+    <ol class="steps">
+      <li>On a computer, connect your own Spotify app (see <a href="#songs">Song names</a>). Add
+          <code>https://ufoscene.net/callback</code> to its redirect URIs if it was made for <code>./run.sh</code>.</li>
+      <li>Press <kbd>P</kbd> and <b>📱 On your phone</b> next to Spotify, and scan the QR code with the phone.</li>
+      <li>On the phone, tap <b>Connect Spotify</b> and agree in Spotify. Then open
+          <a href="https://ufoscene.net/kite">ufoscene.net/kite</a>.</li>
+      <li>No Spotify app open? Tap <b>Open Spotify</b>, then come back: the record starts by itself. The screen stays on
+          through the show.</li>
+    </ol>
+    <p>The lights follow the music itself only if the microphone hears it, so play Spotify on a speaker or a TV. Without
+       the microphone the show still moves on with each song, and you can give it the beat: tap <b>🥁 Tap the beat</b> in
+       the settings, then tap the screen 4 times or more in time with the song. The demo dances at that tempo, on the
+       beat, and remembers it for the song. On an iPhone the home-screen app keeps its own Spotify login: connect again
+       inside it.</p>
     <div class="tip"><b>At a party:</b> press <kbd>Q</kbd> on the big screen. A QR code to ufoscene.net fills it for ten
       seconds, so guests can open it on their phones.</div>
   </section>

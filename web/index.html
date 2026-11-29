@@ -6,8 +6,13 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ufoscene">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101848">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body.running { cursor: none; }
@@ -82,6 +87,22 @@
     background: rgba(0,0,0,.75); color: #fff; padding: 8px 14px;
     font: 14px ui-monospace, Menlo, monospace; transition: opacity 1s; opacity: 0; pointer-events: none;
   }
+  /* the button at the top of the running demo until the sound starts (ufo.js) */
+  #guide-cta {
+    position: fixed; top: 3vh; left: 50%; transform: translateX(-50%); z-index: 5; display: none;
+    font: bold 15px ui-monospace, Menlo, monospace; color: #000; background: #ff8800;
+    border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 8px 16px; cursor: pointer; white-space: nowrap;
+  }
+  body.running #guide-cta:not([hidden]) { display: block; }
+  #guide-cta:hover, #guide-cta:focus-visible { background: #ffdd88; outline: none; }
+  /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()) */
+  #act {
+    position: fixed; bottom: 12vh; left: 50%; transform: translateX(-50%); z-index: 11;
+    font: bold 16px ui-monospace, Menlo, monospace; color: #000; background: #ff8800; text-decoration: none;
+    border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 10px 18px; white-space: nowrap;
+  }
+  #act[hidden] { display: none; }
+  #act:hover, #act:focus-visible { background: #ffdd88; outline: none; }
   /* setup guide (guide.js) and the panel's setup row */
   #setup-status { opacity: .85; font-size: 13px; }
   #guide {
@@ -212,8 +233,9 @@
   <div id="explain-keys" class="explain" hidden>
     <ul>
       <li><kbd>Space</kbd> start, then the next song or station (<kbd>B</kbd> the one before) · <kbd>P</kbd> or <kbd>Esc</kbd> this panel</li>
-      <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act) · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act); with Spotify <kbd>→</kbd> also plays the next song · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
       <li><kbd>C</kbd> <kbd>U</kbd> <kbd>K</kbd> the shows · <kbd>F</kbd> fullscreen · <kbd>T</kbd> TV mode · <kbd>Q</kbd> QR code to share · <kbd>G</kbd> setup guide</li>
+      <li><kbd>D</kbd> tap along with the beat, 4 times or more: the demo dances at the song's tempo when it cannot hear the music (remembered for the song)</li>
     </ul>
   </div>
   <div id="intro">Amiga-style demos that dance to music. This panel pauses everything; Start or <kbd>P</kbd> carries on.</div>
@@ -240,6 +262,7 @@
     <button id="unplugged-go" title="Nirvana's MTV Unplugged in New York, 18 November 1993: candles, lilies and a chandelier, the band seated, close-ups of the singer. As long as the record; with Spotify connected, the record starts from here. Also at ufoscene.net/unplugged">🕯️ MTV Unplugged, 54 min (A)</button>
     <span id="setup-status"></span>
     <button id="guide-open">Setup guide (G)</button>
+    <button id="tap-go" title="For music the demo cannot hear (Spotify on the phone, no microphone): tap along with the beat and the demo dances at the song's tempo. Remembered for every song">🥁 Tap the beat (D)</button>
   </div>
   <div id="demos"></div>
   <details id="more">
@@ -255,6 +278,8 @@
     </div>
     <div class="row">
       Spotify: <button id="connect">Connect</button><span id="spstate"></span>
+      <button id="sp-phone" hidden title="A QR code for your phone to scan: it opens ufoscene.net with this Spotify app, so the phone only has to log in">📱 On your phone</button>
+      <small id="sp-phone-note" hidden>(the phone logs in on ufoscene.net: add <code>https://ufoscene.net/callback</code> to your Spotify app's redirect URIs too)</small>
     </div>
     <div class="row">
       Make a Spotify playlist from a text file (one "Artist - Title" per line):
@@ -262,16 +287,19 @@
       <button id="builtin">Use the built-in list</button>
     </div>
     <div id="result"></div>
-    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits · <kbd>A</kbd> MTV Unplugged, 54 minutes (the same key again ends a show; ufoscene.net/kite, /queen, /ukraine and /unplugged open a show directly) · <kbd>G</kbd> setup guide</div>
+    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>D</kbd> tap the beat · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits · <kbd>A</kbd> MTV Unplugged, 54 minutes (the same key again ends a show; ufoscene.net/kite, /queen, /ukraine and /unplugged open a show directly) · <kbd>G</kbd> setup guide</div>
   </details>
   <div class="row">
+    <button id="install" hidden title="ufoscene.net as an app on your home screen: one tap, the whole screen, no browser bars">📲 Install the app</button>
     <button id="share-ufo">Share ufoscene.net</button> <button id="show-qr" title="Q">QR code (Q)</button>
     <span>📸 Party photos? Post them with <b>#ufoscene</b></span>
     <a href="https://github.com/ulfmansson/ufoscene" target="_blank" rel="noopener">Source on GitHub</a>
     <span>— free and open source, made with love for the demo scene</span>
   </div>
 </div>
+<button id="guide-cta" type="button">♪ Add music — open the setup guide</button>
 <div id="toast"></div>
+<a id="act" hidden rel="noopener"></a>
 <script type="module" src="ufo.js"></script>
 </body>
 </html>

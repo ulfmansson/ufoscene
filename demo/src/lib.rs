@@ -52,6 +52,14 @@ pub extern "C" fn ufo_frame(d: *mut Demo, t_ms: f64, has_audio: u32) {
     unsafe { (*d).frame((t_ms / 1000.0) as f32, has_audio != 0) }
 }
 
+/// The autopilot's tempo, for a song the page knows but cannot hear: `bpm` beats a minute
+/// (0: back to 125) and `beat_ms`, a moment on the demo clock (as `ufo_frame` gets it) that a
+/// beat of the song falls on, or NaN when that is not known.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_set_tempo(d: *mut Demo, bpm: f32, beat_ms: f64) {
+    unsafe { (*d).set_tempo(bpm, (beat_ms / 1000.0) as f32) }
+}
+
 /// Next part of the current demo.
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_next_scene(d: *mut Demo) {
@@ -62,6 +70,13 @@ pub extern "C" fn ufo_next_scene(d: *mut Demo) {
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_show_qr(d: *mut Demo) {
     unsafe { (*d).toggle_qr() }
+}
+
+/// Show a QR code for the link in `ufo_text_buf` (UTF-8, `len` bytes) for 30 seconds: 1, or 0
+/// if it is too long for a code.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_show_link_qr(d: *mut Demo, len: u32) -> u32 {
+    unsafe { (*d).show_link_qr(len as usize) as u32 }
 }
 
 /// Start an easter egg (see `eggs.rs` for the kinds); `arg` is the year for fireworks.
@@ -175,6 +190,13 @@ pub extern "C" fn ufo_text_buf(d: *mut Demo) -> *mut u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_set_track(d: *mut Demo, len: u32) {
     unsafe { (*d).set_track(len as usize) }
+}
+
+/// The song that → asked for, in `ufo_text_buf` like `ufo_set_track`: its name shows, but
+/// a show does not move on for it, since → already moved it on.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_set_skipped_track(d: *mut Demo, len: u32) {
+    unsafe { (*d).set_skipped_track(len as usize) }
 }
 
 /// One UTF-8 line in `ufo_text_buf` for the concert stage's LED wall (the secret show's
