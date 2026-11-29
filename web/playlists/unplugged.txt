@@ -1,0 +1,37 @@
+# name: ufoscene.net · MTV Unplugged in New York
+# description: The setlist for the acoustic show on ufoscene.net (press A, or open ufoscene.net/unplugged): Nirvana's MTV Unplugged taping at Sony Music Studios, New York, 18 November 1993, as on the record MTV Unplugged in New York (1994). 53:50.
+# album: MTV Unplugged In New York
+# One song per line: "Artist - Title", or a Spotify track link. Lines starting with # are comments.
+# The show (A) plays the album "MTV Unplugged In New York" in order on Spotify when it finds it,
+# else these songs one by one. Every new song starts the next act; without Spotify the acts
+# follow the record's own track lengths (kept in demo/src/fx/concert.rs, UNPLUGGED_SONGS), so
+# the show is as long as the record.
+
+# 1. About a Girl, 3:37: the candles are lit, the band sits down
+Nirvana - About A Girl - Live On MTV Unplugged
+# 2. Come as You Are, 4:13
+Nirvana - Come As You Are - Live On MTV Unplugged
+# 3. Jesus Doesn't Want Me for a Sunbeam, 4:37: the bass player on the accordion
+Nirvana - Jesus Doesn't Want Me For A Sunbeam - Live On MTV Unplugged
+# 4. The Man Who Sold the World, 4:20
+Nirvana - The Man Who Sold The World - Live On MTV Unplugged
+# 5. Pennyroyal Tea, 3:40: the singer alone in one spot
+Nirvana - Pennyroyal Tea - Live On MTV Unplugged
+# 6. Dumb, 2:52: the cello
+Nirvana - Dumb - Live On MTV Unplugged
+# 7. Polly, 3:16
+Nirvana - Polly - Live On MTV Unplugged
+# 8. On a Plain, 3:44
+Nirvana - On A Plain - Live On MTV Unplugged
+# 9. Something in the Way, 4:01: the lights down to blue, only the candles warm
+Nirvana - Something In The Way - Live On MTV Unplugged
+# 10. Plateau, 3:38: two guests sit in with guitars
+Nirvana - Plateau - Live On MTV Unplugged
+# 11. Oh Me, 3:26: the guests
+Nirvana - Oh Me - Live On MTV Unplugged
+# 12. Lake of Fire, 2:55: the guests
+Nirvana - Lake Of Fire - Live On MTV Unplugged
+# 13. All Apologies, 4:23
+Nirvana - All Apologies - Live On MTV Unplugged
+# 14. Where Did You Sleep Last Night, 5:08: red light, the long last cry on the close-up
+Nirvana - Where Did You Sleep Last Night - Live On MTV Unplugged

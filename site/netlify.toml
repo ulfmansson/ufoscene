@@ -9,7 +9,7 @@
   to = "/index.html"
   status = 200
 
-# A show's own address (ufoscene.net/kite, /queen, /concert, /ukraine) is the page too.
+# A show's own address (ufoscene.net/kite, /queen, /concert, /ukraine, /unplugged) is the page too.
 [[redirects]]
   from = "/kite"
   to = "/index.html"
@@ -27,5 +27,10 @@
 
 [[redirects]]
   from = "/ukraine"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/unplugged"
   to = "/index.html"
   status = 200

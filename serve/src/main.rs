@@ -26,7 +26,7 @@ fn content_type(path: &str) -> &'static str {
 }
 
 /// Addresses that are the page itself: Spotify's way back, and the shows' own addresses.
-const PAGES: [&str; 5] = ["/callback", "/kite", "/queen", "/concert", "/ukraine"];
+const PAGES: [&str; 6] = ["/callback", "/kite", "/queen", "/concert", "/ukraine", "/unplugged"];
 
 fn respond(s: &mut TcpStream, status: &str, ctype: &str, body: &[u8], head_only: bool) -> std::io::Result<()> {
     write!(
@@ -55,7 +55,7 @@ fn handle(mut s: TcpStream, root: &Path) -> std::io::Result<()> {
     let target = parts.next().unwrap_or("/");
     let path = target.split(['?', '#']).next().unwrap_or("/");
     // `/callback` is where Spotify sends the browser back after login, and a show's own address
-    // (`/kite`, `/queen`, `/concert`, `/ukraine`) starts that show: all are the page itself
+    // (`/kite`, `/queen`, `/concert`, `/ukraine`, `/unplugged`) starts that show: all are the page itself
     let page = path.len() > 1 && PAGES.contains(&path.trim_end_matches('/').to_ascii_lowercase().as_str());
     if page && path.ends_with('/') && path != "/callback/" {
         // with the slash the page would look for its files one folder down

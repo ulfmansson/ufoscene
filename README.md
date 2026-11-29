@@ -160,6 +160,7 @@ back into BlackHole, which would loop the sound.
 | **U** | Ukraine at Eurovision, a 10-minute pixel show (below); **U** again ends it |
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
 | **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
+| **A** | MTV Unplugged, Nirvana's acoustic night in New York, 54 minutes, as long as the record (below); **A** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
 | **G** | setup checklist: checks song names, Spotify and the sound live (the wizard on a first visit) |
@@ -168,8 +169,9 @@ On a phone or tablet there are no keys: tap the running demo to pause it and ope
 and **Start** carries on.
 
 `http://127.0.0.1:8100/#42` opens demo 42. Each show has an address of its own that goes
-straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine` and `/kite`, such as
-<https://ufoscene.net/kite>; `#queen`, `#ukraine` and `#kite` do the same.
+straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite` and
+`/unplugged`, such as <https://ufoscene.net/kite>; `#queen`, `#ukraine`, `#kite`, `#party` and
+`#unplugged` do the same.
 
 ## The 30-minute concert
 
@@ -243,6 +245,32 @@ With Spotify connected, **K** plays the album *Live At Dalhalla* itself, in orde
 `# album:`, and falls back to its songs one by one). Every new song starts the next act;
 without song names the acts follow the record's own track lengths, so starting the record and
 the show together keeps them in step.
+
+### MTV Unplugged
+
+Press **A** (or **🕯️ MTV Unplugged**, or <https://ufoscene.net/unplugged>) for a show staged
+after Nirvana's MTV Unplugged taping at Sony Music Studios in New York on 18 November 1993,
+exactly as long as the record of that night, *MTV Unplugged in New York* (1994): 53:50, 14
+songs. It has a stage of its own: dark drapes, a crystal chandelier over the band, white and
+black candles everywhere and stargazer lilies, the way the band wanted it. The band sits down to
+play, with acoustic guitars, a cello, an acoustic bass and drums played with brushes, and a
+small audience sits close in the dark.
+
+It is filmed like the broadcast, in long, slow shots, and now and then the camera cuts to a
+close-up of the singer at the microphone, drawn large: the blond hair over his eyes, the olive
+cardigan, the left-handed guitar, the mouth opening with the song and, once in a while, the eyes
+too. Each song is an act of its own, named in the corner as it starts: the bass player on the
+accordion for *Jesus Doesn't Want Me for a Sunbeam*, the singer alone in one spot for
+*Pennyroyal Tea*, the lights down to blue for *Something in the Way*, and two guests with
+guitars for *Plateau*, *Oh Me* and *Lake of Fire*. *Where Did You Sleep Last Night* ends in red
+on the close-up, the long last cry, then the eyes open, before *THANK YOU, GOOD NIGHT, NEW
+YORK*.
+
+With Spotify connected, **A** plays the album *MTV Unplugged In New York* itself, in order
+(the setlist [`web/playlists/unplugged.txt`](web/playlists/unplugged.txt) names it with
+`# album:`, and falls back to its songs one by one). Without song names the acts follow the
+record's own track lengths. As in the other shows, the players are pixel people rather than
+portraits; only the staging nods to the original.
 
 ### Svensk fest
 

@@ -238,8 +238,9 @@ impl Demo {
 
     /// Start a concert now: show 0 is the half-hour rock concert (C on the page), show 1 the
     /// ten-minute Ukraine show (U), show 2 the secret show, show 3 Kite at Dalhalla (K), show 4
-    /// the hour-long Swedish party (S). When it is over, the current demo starts again from its title card. Any other demo or part
-    /// change ends it early.
+    /// the hour-long Swedish party (S), show 5 the acoustic MTV Unplugged show (A). When it is
+    /// over, the current demo starts again from its title card. Any other demo or part change
+    /// ends it early.
     pub fn concert(&mut self, show: usize) {
         let (name, len) = fx::concert::SHOWS[show % fx::concert::SHOWS.len()];
         let Some(idx) = self.defs.iter().position(|d| d.name == name) else { return };
@@ -853,6 +854,23 @@ mod tests {
         assert_eq!(d.concert_left(), 0.0);
         assert_eq!(d.state().0, 5);
         assert!(d.recipes.iter().all(|r| r.parts.iter().all(|p| d.defs[p.0].name != "KITE LIVE")), "never inside a demo");
+    }
+
+    #[test]
+    fn the_unplugged_show_plays_as_long_as_the_record() {
+        let mut d = Demo::new();
+        let mut t = 10.0;
+        d.set_demo(5);
+        d.concert(5);
+        run(&mut d, &mut t, 1.0);
+        assert_eq!(d.state().2, "UNPLUGGED LIVE");
+        t += 3220.0;
+        run(&mut d, &mut t, 1.0);
+        assert!(d.concert_left() > 0.0 && d.concert_left() < 15.0, "{} s left", d.concert_left());
+        run(&mut d, &mut t, 15.0);
+        assert_eq!(d.concert_left(), 0.0);
+        assert_eq!(d.state().0, 5);
+        assert!(d.recipes.iter().all(|r| r.parts.iter().all(|p| d.defs[p.0].name != "UNPLUGGED LIVE")), "never inside a demo");
     }
 
     #[test]
