@@ -244,8 +244,8 @@ impl Demo {
         let (name, len) = fx::concert::SHOWS[show % fx::concert::SHOWS.len()];
         let Some(idx) = self.defs.iter().position(|d| d.name == name) else { return };
         self.concert_len = len;
-        let seed = self.rng.u32();
-        self.begin(idx, seed, self.pal_idx);
+        // the same show every time: one seed and one palette, whatever played before
+        self.begin(idx, fx::concert::SEED, fx::concert::PALETTE);
         self.in_concert = true;
         self.intro = false;
         self.in_image_part = false;
@@ -780,6 +780,22 @@ mod tests {
         assert_eq!(d.skips, skips.wrapping_add(1));
         assert_eq!(d.state().2, "LIVE CONCERT", "the arrows keep the show on");
         assert_eq!(d.state().0, 7);
+    }
+
+    #[test]
+    fn a_concert_is_the_same_show_every_time() {
+        // whatever the page seeded and whichever demo played before, the show looks the same
+        let show = |seed: u32| {
+            let mut d = Demo::new();
+            d.seed(seed);
+            d.random_demo();
+            let mut t = 10.0;
+            run(&mut d, &mut t, 2.0);
+            d.concert(0);
+            run(&mut d, &mut t, 20.0);
+            d.fb.px.clone()
+        };
+        assert!(show(1) == show(0xBEEF), "two starts of the rock concert drew different frames");
     }
 
     #[test]
