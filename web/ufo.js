@@ -7,7 +7,7 @@ import { artistPhotos } from './pictures.js';
 import { Radio, DECADES, GENRES, DEFAULT_DECADE, DEFAULT_GENRE } from './radio.js';
 import * as lastfm from './lastfm.js';
 import { createGuide, audioKind, setAudioKind, canShare, songs } from './guide.js';
-import { initPlaylists } from './playlists.js';
+import { initPlaylists, setlistLink } from './playlists.js';
 import { initEggs, christmasWeek } from './eggs.js';
 import { initConcerts, secretFromHash, SCHEDULE_URL } from './concerts.js';
 
@@ -37,21 +37,26 @@ function say(text, ms = 6000) {
 
 // One button over the demo for the one thing to do next, where keys and the panel are a long
 // way off on a phone: "Connect Spotify" (a link from the computer brought the Client ID) or
-// "Open Spotify" (a show's setlist found no Spotify app to play on). `href` makes it a link,
-// opened in a new tab so this page stays; `run` makes it a button. offer('') takes it away.
+// "Open Spotify" (a show's setlist found no Spotify app to play on), "Play … in Spotify" (a
+// show's music, without a connection). `href` makes it a link, opened in a new tab so this
+// page stays, and `then` runs as it opens; `run` makes it a button. offer('') takes it away.
 const act = $('act');
 let actRun = null;
-function offer(label, { href = '', run = null } = {}) {
+let actThen = null;
+function offer(label, { href = '', run = null, then = null } = {}) {
   act.textContent = label;
   act.hidden = !label;
   actRun = run;
+  actThen = href ? then : null;
   act.href = href || '#';
   act.target = href ? '_blank' : '';
 }
 act.addEventListener('click', (e) => {
   const run = actRun;
   if (!run) {
+    const then = actThen;
     setTimeout(() => (act.hidden = true), 0); // after the click, so the link still opens
+    then?.();
     return;
   }
   e.preventDefault();
@@ -438,6 +443,11 @@ const inConcert = () => ex.ufo_concert_left(demo) > 0;
 
 /** End the show that is on and carry on with the demos. */
 function endShow(why) {
+  musicOpened = null;
+  if (showOffer) {
+    showOffer = false;
+    offer('');
+  }
   if (setlistWaiting) {
     setlistWaiting = null;
     offer('');
@@ -483,6 +493,55 @@ async function setlistBack() {
 document.addEventListener('visibilitychange', setlistBack);
 window.addEventListener('focus', setlistBack); // a desktop app leaves the tab visible
 
+// Without a Spotify connection, one tap opens the show's music in the Spotify app: a public
+// playlist or record (web/playlists/index.json, group "show"), which anyone can open, Free or
+// Premium. The show starts again in the same tap, so its acts keep time with the music: Kite
+// at Dalhalla follows the record's own song lengths, the others change acts on the clock (and
+// with the songs, when Last.fm names them). Back on the page, one more tap lets the
+// microphone hear the music, so the lights follow its beat.
+let musicOpened = null; // the show whose music was just opened in Spotify
+let showOffer = false; // the button is the show's (Play in Spotify, or the microphone)
+/** A Spotify search for a setlist's record (# album:), until its link is in index.json. */
+async function recordSearch(setlist) {
+  const { songs, album } = spotify.parsePlaylist(await (await fetch(setlist)).text(), '');
+  const artist = album && songs[0]?.split(/\s+[-–—]\s+/)[0];
+  return artist ? `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}` : '';
+}
+async function offerShowMusic(show) {
+  const { setlist, name, id } = SHOWS[show];
+  const link = (await setlistLink(setlist.split('/').pop())) || (await recordSearch(setlist).catch(() => ''));
+  if (!link || currentShow !== show || !inConcert()) return false;
+  showOffer = true;
+  offer('▶ Play it in Spotify', {
+    href: link,
+    then: () => {
+      if (currentShow !== show || !inConcert()) return;
+      ex.ufo_concert(demo, id); // from the top, with the music
+      musicOpened = show;
+    },
+  });
+  const tap = touchScreen ? 'Tap' : 'Press';
+  say(`${name} on! ${tap} Play in Spotify, start the music there and come back: the show starts again with it.`, 12000);
+  return true;
+}
+function musicBack() {
+  const show = musicOpened;
+  if (!show || document.visibilityState !== 'visible') return;
+  musicOpened = null; // focus and visibilitychange both come: one offer
+  if (!inConcert() || currentShow !== show || analyser || !navigator.mediaDevices?.getUserMedia) return;
+  showOffer = true;
+  offer('🎤 Let the lights hear it', {
+    run: () => {
+      setAudioKind('mic');
+      showSound();
+      start(); // inside the tap, so the browser may ask for the microphone
+    },
+  });
+  say('For lights on the beat, let the microphone hear the music. Without it the show keeps time by itself.', 10000);
+}
+document.addEventListener('visibilitychange', musicBack);
+window.addEventListener('focus', musicBack);
+
 async function playSetlist(show) {
   const { setlist, name } = SHOWS[show];
   if (!setlist) {
@@ -490,6 +549,7 @@ async function playSetlist(show) {
     return;
   }
   if (!spotify.connected()) {
+    if (await offerShowMusic(show)) return;
     const where = touchScreen ? 'in the settings (tap the screen)' : '(G)';
     say(`${name} on! Put the music on, or connect Spotify ${where} to start the setlist from here.`, 9000);
     return;

@@ -117,5 +117,33 @@
     "title": "Computer music, 00s–",
     "file": "computer-00s.txt",
     "spotify": "https://open.spotify.com/playlist/6Fhx8bEPYzTMqOCeqpXhwg"
+  },
+  {
+    "id": "show-concert",
+    "group": "show",
+    "title": "The concert: Queen",
+    "file": "concert.txt",
+    "spotify": "https://open.spotify.com/playlist/7lHbTDVziUFFPGjd1jEn92"
+  },
+  {
+    "id": "show-ukraine",
+    "group": "show",
+    "title": "Ukraine at Eurovision",
+    "file": "ukraine.txt",
+    "spotify": "https://open.spotify.com/playlist/7fvz5U6G7TBknsx1vMDwil"
+  },
+  {
+    "id": "show-kite",
+    "group": "show",
+    "title": "Kite at Dalhalla",
+    "file": "kite-dalhalla.txt",
+    "spotify": "https://open.spotify.com/album/77headDOOYxirhMlh0oDAk"
+  },
+  {
+    "id": "show-party",
+    "group": "show",
+    "title": "Svensk fest",
+    "file": "party.txt",
+    "spotify": "https://open.spotify.com/playlist/7GjVXOSrVAC4b6cmu6rBjU"
   }
 ]
