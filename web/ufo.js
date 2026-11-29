@@ -661,7 +661,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'r') ex.ufo_random_demo(demo);
   else if (k === 'escape' && explainers.some((b) => b.getAttribute('aria-expanded') === 'true')) explain(null);
   else if (k === 'p' || k === 'escape') togglePanel();
-  else if (k === 'g') guide?.open(0);
+  else if (k === 'g') guide?.openG();
   else if (k === 'j') {
     juke.value = String((Number(juke.value) + 1) % 3);
     juke.onchange();
@@ -841,6 +841,15 @@ guide = createGuide({
   lastfmKey,
   radioChanged,
   audioChanged: showSound,
+  // the checklist's meter: how loud the running source is, 0…1 (null before Start)
+  listening: () => {
+    if (!analyser || !activeKind) return null;
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(bins);
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += bins[i];
+    return { kind: activeKind, level: sum / (256 * 255) };
+  },
   songsChanged: () => {
     startLastfm();
     showSpotifyState();
