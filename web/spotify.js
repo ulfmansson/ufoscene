@@ -319,6 +319,12 @@ async function pickDevice() {
   return d || null;
 }
 
+/** The Spotify app the user has open: `{ playing, device }`, or null when none is open. */
+export async function player() {
+  const s = await api('/me/player');
+  return s ? { playing: !!s.is_playing, device: s.device?.name || 'a device' } : null;
+}
+
 /** Is the given device (or any device) playing right now? */
 async function isPlaying(deviceId) {
   const s = await api('/me/player').catch(() => null);

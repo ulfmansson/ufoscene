@@ -161,7 +161,7 @@ back into BlackHole, which would loop the sound.
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
-| **G** | setup guide |
+| **G** | setup checklist: checks song names, Spotify and the sound live (the wizard on a first visit) |
 
 On a phone or tablet there are no keys: tap the running demo to pause it and open the settings,
 and **Start** carries on.
@@ -377,7 +377,7 @@ the effect looks different in different demos. See the top of `demo/src/fx/mod.r
 | `demo/src/lib.rs` | the C ABI that `ufo.wasm` exports to the page |
 | `serve/` | std-only static file server on 127.0.0.1 and ::1 |
 | `native/` | `ufo-native`, the demos on a Raspberry Pi with no browser: DRM/KMS to the TV, PipeWire sound, the phone remote (std only, experimental): see [`native/README.md`](native/README.md) |
-| `web/` | `index.html`, `ufo.js` (glue, audio, keys), `guide.js` (setup guide), `guides.html` (step-by-step guides per environment), `radio.js` (internet radio), `eggs.js` (when the easter eggs come; they are drawn in `demo/src/eggs.rs`), `concerts.js` (the secret show's link and the public concerts booked on pi.ufoscene.net), `spotify.js`, `lastfm.js`, `pictures.js` (Wikidata/Commons photos), `playlist.txt` |
+| `web/` | `index.html`, `ufo.js` (glue, audio, keys), `guide.js` (setup wizard and the G checklist), `guides.html` (step-by-step guides per environment), `radio.js` (internet radio), `eggs.js` (when the easter eggs come; they are drawn in `demo/src/eggs.rs`), `concerts.js` (the secret show's link and the public concerts booked on pi.ufoscene.net), `spotify.js`, `lastfm.js`, `pictures.js` (Wikidata/Commons photos), `playlist.txt` |
 | `site/` | building and hosting it as a public website (AWS S3 + CloudFront with Pulumi, or Cloudflare): see [`site/README.md`](site/README.md) |
 
 ## Contributing
