@@ -123,6 +123,19 @@ const FACTS: [&str; 10] = [
     "DID YOU KNOW? DESERT RATS (1985) LET YOU REFIGHT THE NORTH AFRICA CAMPAIGN OF THE SECOND WORLD WAR, HEX BY HEX, ON A ZX SPECTRUM.",
 ];
 
+/// Old-school Z80 machine code, the way it was typed in on a ZX Spectrum. Shown seldom:
+/// one in about every seventh demo's scroll text, each one in turn.
+#[rustfmt::skip]
+const Z80_LINES: [&str; 6] = [
+    "Z80 FLASHBACK: POKE 32768,62: POKE 32769,255: POKE 32770,201: RANDOMIZE USR 32768 ... \
+THREE BYTES, 3E FF C9 = LD A,255 : RET - AND THE A REGISTER IS FULL TO THE BRIM!",
+    "Z80 FLASHBACK: XOR A (AF) SETS A TO 0 IN ONE BYTE AND 4 T-STATES - LD A,0 (3E 00) NEEDS TWO BYTES AND 7.",
+    "Z80 FLASHBACK: LD A,2 : OUT (254),A ... AND THE SPECTRUM BORDER TURNS RED.",
+    "Z80 FLASHBACK: LD HL,16384 : LD DE,16385 : LD BC,6143 : LD (HL),0 : LDIR ... THE WHOLE SPECTRUM SCREEN WIPED IN ONE GO.",
+    "Z80 FLASHBACK: LD B,0 ... LOOP: DJNZ LOOP ... 256 TURNS ROUND THE TIGHTEST LOOP A Z80 HAS.",
+    "Z80 FLASHBACK: DI : HALT ... THE CLASSIC WAY TO FREEZE A SPECTRUM FOR GOOD.",
+];
+
 /// All 100 demos for the effect list `defs` (from `fx::all()`).
 pub fn build(defs: &[Def]) -> Vec<Recipe> {
     let by_name = |n: &str| defs.iter().position(|d| d.name == n).expect("classic effect");
@@ -188,6 +201,11 @@ pub fn build(defs: &[Def]) -> Vec<Recipe> {
         if k % 4 == 1 {
             text += "   ...   ";
             text += FACTS[(k / 4) % FACTS.len()];
+        }
+        // seldom: a bit of Z80 machine code, POKEd in from BASIC
+        if k % 7 == 3 {
+            text += "   ...   ";
+            text += Z80_LINES[(k / 7) % Z80_LINES.len()];
         }
         // now and then: ask to share, and (more seldom) where the code is
         if k % 3 == 0 {
