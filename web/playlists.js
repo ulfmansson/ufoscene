@@ -26,6 +26,15 @@ function countPlay(id, how) {
   } catch {}
 }
 
+/**
+ * The public Spotify link (a playlist, or a record) of a show's setlist file, such as
+ * 'kite-dalhalla.txt', or '' before site/publish-playlists.mjs has made it.
+ */
+export async function setlistLink(file) {
+  const entry = (await loadIndex().catch(() => [])).find((p) => p.group === 'show' && p.file === file);
+  return /^https:\/\/open\.spotify\.com\/(playlist|album)\/[A-Za-z0-9]{22}$/.test(entry?.spotify || '') ? entry.spotify : '';
+}
+
 /** Load playlists/index.json: [{ id, group, title, file, spotify, tidal }]. */
 export async function loadIndex() {
   const r = await fetch('playlists/index.json');
@@ -137,7 +146,7 @@ export function initPlaylists({ spotify, say, container, onStart }) {
 
   loadIndex()
     .then((list) => {
-      index = list;
+      index = list.filter((p) => p.group in GROUPS); // the shows' setlists (group "show") open from the show
       render();
     })
     .catch((e) => {
