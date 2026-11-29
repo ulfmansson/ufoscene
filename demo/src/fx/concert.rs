@@ -28,7 +28,11 @@
 //! from dusk to night, and one act per song, among them the eight red signal flares lit on
 //! the rock face before Glassy Eyes.
 //!
-//! The three shows on the rock stage are filmed rather than shown from one seat: the stage
+//! A fifth, SVENSK FEST (S on the page, `#party`), is an hour-long Swedish party: the rock
+//! concert's acts, going round again, to a setlist of Swedish party hits from the 80s and 90s,
+//! one song per artist (`web/playlists/party.txt`), ending with a TACK! bow.
+//!
+//! The four shows on the rock stage are filmed rather than shown from one seat: the stage
 //! is drawn whole and a camera crew (`camera`) cuts between the band, the LED wall and the
 //! crowd on the beat, flies over the stage between shots and sways a little like a hand-held
 //! camera. Kite's quarry is shown whole, as it was.
@@ -74,12 +78,15 @@ pub const KITE_SONGS: [(&str, f32); 17] = [
 ];
 /// How long the Kite show lasts: the whole record, 1:27:10.
 pub const KITE_SECONDS: f32 = 5230.0;
+/// How long the Swedish party lasts: an hour of 80s and 90s hits.
+pub const PARTY_SECONDS: f32 = 60.0 * 60.0;
 /// The shows the page can start (`Demo::concert`): the scene's name and its length.
-pub const SHOWS: [(&str, f32); 4] = [
+pub const SHOWS: [(&str, f32); 5] = [
     ("LIVE CONCERT", SECONDS),
     ("UKRAINE LIVE", UKRAINE_SECONDS),
     ("SECRET SHOW", SECRET_SECONDS),
     ("KITE LIVE", KITE_SECONDS),
+    ("SVENSK FEST", PARTY_SECONDS),
 ];
 /// The dedication shows on the LED wall this long, every `NOTE_EVERY` seconds.
 const NOTE_FOR: f32 = 8.0;
@@ -107,6 +114,10 @@ pub fn kite_def() -> Def {
     Def { name: SHOWS[3].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Kite)) }
 }
 
+pub fn party_def() -> Def {
+    Def { name: SHOWS[4].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Party)) }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Show {
     Rock,
@@ -114,6 +125,8 @@ enum Show {
     /// The donors' easter egg: the rock stage, shorter, with a UFO and a dedication.
     Secret,
     Kite,
+    /// Svensk fest: Swedish party hits of the 80s and 90s, an hour of the rock acts.
+    Party,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -153,12 +166,14 @@ enum Act {
 }
 
 /// How a show runs: its acts (the finale last), how long it lasts, how long an act lasts
-/// without song names, and when the finale starts whatever plays. A show with `songs` has
-/// one act per song, played once and in order, each as long as its song.
+/// without song names, until when the acts go round again, and when the finale starts
+/// whatever plays. A show with `songs` has one act per song, played once and in order, each
+/// as long as its song.
 struct Plan {
     acts: &'static [Act],
     length: f32,
     slot: f32,
+    round_until: f32,
     finale_from: f32,
     songs: &'static [(&'static str, f32)],
 }
@@ -174,6 +189,7 @@ const ROCK: Plan = Plan {
     acts: &[Act::Clap, Act::Lights, Act::Pyro, Act::Disco, Act::Stadium, Act::Solo, Act::Ballad, Act::Finale],
     length: SECONDS,
     slot: 224.0,
+    round_until: SECONDS - 600.0,
     finale_from: SECONDS - 150.0,
     songs: &[],
 };
@@ -182,6 +198,7 @@ const UKRAINE: Plan = Plan {
     acts: &[Act::WildDances, Act::Tree, Act::Stefania, Act::Finale],
     length: UKRAINE_SECONDS,
     slot: 184.0,
+    round_until: UKRAINE_SECONDS - 600.0,
     finale_from: UKRAINE_SECONDS - 40.0,
     songs: &[],
 };
@@ -209,6 +226,7 @@ const KITE: Plan = Plan {
     ],
     length: KITE_SECONDS,
     slot: 300.0,
+    round_until: KITE_SECONDS - 600.0,
     finale_from: KITE_SECONDS - 247.4,
     songs: &KITE_SONGS,
 };
@@ -217,7 +235,19 @@ const SECRET: Plan = Plan {
     acts: &[Act::Lights, Act::Disco, Act::Pyro, Act::Stadium, Act::Solo, Act::Finale],
     length: SECRET_SECONDS,
     slot: 80.0,
+    round_until: SECRET_SECONDS - 600.0,
     finale_from: SECRET_SECONDS - 60.0,
+    songs: &[],
+};
+
+/// The rock concert's acts for a whole hour: after the ballad they go round again from the
+/// light show right up to the finale, which comes with the last song.
+const PARTY: Plan = Plan {
+    acts: ROCK.acts,
+    length: PARTY_SECONDS,
+    slot: 224.0,
+    round_until: PARTY_SECONDS - 150.0,
+    finale_from: PARTY_SECONDS - 150.0,
     songs: &[],
 };
 
@@ -228,6 +258,7 @@ impl Show {
             Show::Ukraine => &UKRAINE,
             Show::Secret => &SECRET,
             Show::Kite => &KITE,
+            Show::Party => &PARTY,
         }
     }
 }
@@ -392,7 +423,7 @@ impl Concert {
         // but a show with an act per song plays them once
         let p = self.show.plan();
         let finale = p.acts.len() - 1;
-        let again = p.songs.is_empty() && self.act + 1 >= finale && t < p.length - 600.0;
+        let again = p.songs.is_empty() && self.act + 1 >= finale && t < p.round_until;
         self.act = if again { 1 } else { (self.act + 1).min(finale) };
         self.act_t0 = t;
     }
@@ -996,6 +1027,7 @@ impl Concert {
                 Show::Ukraine => "UKRAINE",
                 Show::Secret => "SECRET",
                 Show::Kite => "KITE", // its own stage (`dalhalla`) draws the wall
+                Show::Party => "SVERIGE",
                 Show::Rock => "TONIGHT",
             };
             let w = font::text_width(line, 2, true);
@@ -1421,8 +1453,12 @@ impl Concert {
         let ukraine = self.show == Show::Ukraine;
         let age = t - self.act_t0;
         if goodbye {
-            // "thank you" in Ukrainian (the font has no Cyrillic), then in English
-            let (big, small) = if ukraine { ("DYAKUYU!", "THANK YOU!") } else { ("THANK YOU!", "GOOD NIGHT") };
+            // "thank you" in Ukrainian (the font has no Cyrillic), then in English; the party says it in Swedish
+            let (big, small) = match self.show {
+                Show::Ukraine => ("DYAKUYU!", "THANK YOU!"),
+                Show::Party => ("TACK!", "GOD NATT"),
+                _ => ("THANK YOU!", "GOOD NIGHT"),
+            };
             let w = 7.0 * big.len() as f32 * 3.0;
             let pal = if ukraine { &self.gold } else { c.pal };
             dancing_text(fb, big, (W as f32 - w) / 2.0, 16.0, 3.0, t, a, c.beats, pal);
@@ -1496,6 +1532,30 @@ mod tests {
         let skips = fx.skips.unwrap_or(0);
         let c = Ctx { t, time: t, dt: 1.0 / 30.0, a, pal: &pal, beats: a.beats, phase: 0.3, name: "", text: "", image: None, song, skips };
         fx.draw(fb, &c);
+    }
+
+    #[test]
+    fn the_party_goes_round_the_acts_for_an_hour_and_ends_with_the_finale() {
+        // fifteen songs of about four minutes: the acts go round, the finale comes last
+        let (mut fx, mut fb, mut a) = (Concert::new(5, Show::Party), Fb::new(), Audio::new());
+        let mut seen = Vec::new();
+        let mut t = 0.0;
+        let mut song = 1;
+        while t < PARTY_SECONDS {
+            if t > 0.0 && (t as u32).is_multiple_of(232) {
+                song += 1;
+            }
+            frame(&mut fx, &mut fb, &mut a, t, song);
+            if seen.last() != Some(&fx.act) {
+                seen.push(fx.act);
+            }
+            t += 1.0;
+        }
+        assert_eq!(&seen[..9], &[0, 1, 2, 3, 4, 5, 6, 1, 2], "the opener once, then round again from the light show");
+        assert_eq!(seen.last(), Some(&7), "the finale last");
+        assert_eq!(seen.iter().filter(|&&a| a == 7).count(), 1, "and only once");
+        assert_eq!(seen.iter().filter(|&&a| a == 0).count(), 1, "the clap-along opens it, once");
+        assert!(fx.act_t0 >= PARTY.finale_from, "the finale waits for the last song, not the last ten minutes");
     }
 
     #[test]

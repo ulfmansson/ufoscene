@@ -73,8 +73,9 @@ if (eggHash) history.replaceState(null, '', location.pathname + location.search)
 const fromHash = parseInt(location.hash.slice(1), 10);
 if (fromHash >= 1 && fromHash <= demos.length) ex.ufo_set_demo(demo, fromHash - 1);
 // A show's own address starts it as soon as the page is ready (see the end of this file):
-// ufoscene.net/kite, /queen (or /concert) and /ukraine, or #kite, #queen, #concert, #ukraine.
-const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine' };
+// ufoscene.net/kite, /queen (or /concert) and /ukraine, or #kite, #queen, #concert, #ukraine,
+// #party.
+const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party' };
 const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
 let showOnStart = Object.hasOwn(SHOW_LINKS, linkWord) ? SHOW_LINKS[linkWord] : null;
 const showFromLink = showOnStart;
@@ -334,6 +335,7 @@ $('go').addEventListener('click', start);
 // C: half an hour of rock concert, Queen's songs (the setlist in playlists/concert.txt).
 // U: ten minutes of Ukraine's three Eurovision winners (playlists/ukraine.txt).
 // K: Kite at Dalhalla, as long as the record Live At Dalhalla (playlists/kite-dalhalla.txt).
+// S: Svensk fest, an hour of Swedish 80s and 90s party hits, one per artist (playlists/party.txt).
 // Also the panel's buttons, the shows' addresses (ufoscene.net/kite, /queen, /ukraine, or
 // #kite …), or ufo.concert('kite'). The secret show has no key: a donor's secret link or a
 // booked public concert opens it (concerts.js), with a dedication on the LED wall.
@@ -344,6 +346,7 @@ const SHOWS = {
   ukraine: { id: 1, setlist: 'playlists/ukraine.txt', key: 'U', name: 'Ukraine at Eurovision' },
   secret: { id: 2, setlist: null, key: '', name: 'Secret show' },
   kite: { id: 3, setlist: 'playlists/kite-dalhalla.txt', key: 'K', name: 'Kite at Dalhalla' },
+  party: { id: 4, setlist: 'playlists/party.txt', key: 'S', name: 'Svensk fest' },
 };
 let secretOpen = false; // a right secret link, or a public concert, opened it on this page
 let showNote = ''; // the dedication for the next show's LED wall
@@ -463,6 +466,7 @@ if (eggHash) {
 $('concert-go').addEventListener('click', () => concert('rock'));
 $('ukraine-go').addEventListener('click', () => concert('ukraine'));
 $('kite-go').addEventListener('click', () => concert('kite'));
+$('party-go').addEventListener('click', () => concert('party'));
 
 // Share: the system share sheet where there is one, otherwise copy the link. A page on this
 // computer (127.0.0.1) shares https://ufoscene.net instead, since nobody else can open it.
@@ -651,6 +655,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'c') concert('rock');
   else if (k === 'u') concert('ukraine'); // U-F-O also starts the flyby egg
   else if (k === 'k') concert('kite');
+  else if (k === 's') concert('party');
   else if (k === 't') {
     setTv(!tvmode.checked);
     say(tvmode.checked ? 'TV mode on: steady 30 fps, no scanlines' : 'TV mode off: 60 fps with scanlines', 2500);
