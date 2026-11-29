@@ -305,6 +305,19 @@ function start() {
   const ownMusic = show && SHOWS[show].setlist;
   if (!(ownMusic && kind === 'radio') && !(show && needsClick)) startAudio();
 }
+// The panel's menu row: each explainer button opens its box under the row (one at a time)
+// and closes it again.
+const explainers = [...document.querySelectorAll('#menu [data-explain]')];
+function explain(btn) {
+  const open = btn?.getAttribute('aria-expanded') !== 'true';
+  for (const b of explainers) {
+    const on = open && b === btn;
+    b.setAttribute('aria-expanded', String(on));
+    $(b.dataset.explain).hidden = !on;
+  }
+}
+for (const b of explainers) b.addEventListener('click', () => explain(b));
+
 function togglePanel() {
   const show = panel.style.display === 'none';
   panel.style.display = show ? '' : 'none';
@@ -645,6 +658,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'arrowright') ex.ufo_next_demo(demo);
   else if (k === 'arrowleft') ex.ufo_prev_demo(demo);
   else if (k === 'r') ex.ufo_random_demo(demo);
+  else if (k === 'escape' && explainers.some((b) => b.getAttribute('aria-expanded') === 'true')) explain(null);
   else if (k === 'p' || k === 'escape') togglePanel();
   else if (k === 'g') guide?.open(0);
   else if (k === 'j') {
