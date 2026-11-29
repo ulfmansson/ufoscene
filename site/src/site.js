@@ -25,7 +25,7 @@ fetch('news.txt')
     line.id = 'news-line';
     line.innerHTML = '<b>New:</b> ';
     line.append(latest);
-    panel?.querySelector('h1')?.nextElementSibling?.after(line);
+    (panel?.querySelector('#intro') ?? panel?.querySelector('h1')?.nextElementSibling)?.after(line);
     if (panel && getComputedStyle(panel).display !== 'none') return;
     const el = document.createElement('div');
     el.id = 'news';

@@ -44,6 +44,18 @@
   #panel a { color: #ffdd88; }
   #panel a#help-ukraine { color: #ffd500; background: #0057b7; padding: 4px 12px; text-decoration: none; font-weight: bold; }
   #panel a#help-ukraine:hover { text-decoration: underline; }
+  /* the menu row under the title: explainers that open below it, then links out */
+  #menu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 10px; padding: 6px 0; border-top: 2px solid #3377cc; border-bottom: 2px solid #3377cc; }
+  #panel #menu button { background: transparent; color: #fff; padding: 4px 10px; border: 2px solid transparent; }
+  #panel #menu button:hover, #panel #menu a:not(#help-ukraine):hover { border-color: #fff; }
+  #panel #menu button[aria-expanded=true] { background: #fff; color: #0055aa; }
+  #panel #menu a:not(#help-ukraine) { color: #ffdd88; padding: 4px 10px; border: 2px solid transparent; text-decoration: none; }
+  #panel #menu button:focus-visible, #panel #menu a:focus-visible { outline: 2px solid #ff8800; outline-offset: 2px; }
+  #menu .sep { flex: 0 0 2px; align-self: stretch; background: #3377cc; margin: 0 6px; }
+  #panel .explain { background: #003a77; border: 2px solid #3377cc; padding: 10px 14px; margin: 0 0 10px; }
+  #panel .explain p { margin: 4px 0; }
+  #panel .explain ul { margin: 4px 0; padding-left: 1.4em; }
+  #panel .explain li { margin: 3px 0; }
   #demos {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px;
     max-height: 30vh; overflow: auto; background: #003a77; padding: 4px; margin: 6px 0;
@@ -124,7 +136,38 @@
 </div>
 <div id="panel">
   <h1>UFOSCENE.NET <small>· 100 DEMOS · A HYMN TO THE SWEDISH DEMO SCENE</small></h1>
-  <div>Amiga-style demos that dance to music. This panel pauses everything; Start or <kbd>P</kbd> carries on.</div>
+  <nav id="menu" aria-label="ufoscene.net">
+    <button type="button" data-explain="explain-what" aria-expanded="false" aria-controls="explain-what">What is this?</button>
+    <button type="button" data-explain="explain-shows" aria-expanded="false" aria-controls="explain-shows">Shows</button>
+    <button type="button" data-explain="explain-keys" aria-expanded="false" aria-controls="explain-keys">Keys</button>
+    <a id="guides-link" href="guides.html" target="_blank" rel="noopener" title="Mac, Windows, Linux, phone, TV, Raspberry Pi, your own copy">Guides</a>
+    <span class="sep" aria-hidden="true"></span>
+    <a id="help-ukraine" href="https://ukraine.ufoscene.net/" target="_blank" rel="noopener" title="Donate to the defence of Ukraine and get a Raspberry Pi running ufoscene">Help Ukraine 🇺🇦</a>
+    <a href="https://ukraine.ufoscene.net/pis" target="_blank" rel="noopener" title="Raspberry Pis with ufoscene, given for donations to Ukraine's defence">Get a Pi</a>
+    <a href="https://ukraine.ufoscene.net/how" target="_blank" rel="noopener" title="How a donation becomes a Pi on your TV">How it works</a>
+    <a href="https://ukraine.ufoscene.net/funds" target="_blank" rel="noopener" title="What has been raised, and where it went">Funds</a>
+  </nav>
+  <div id="explain-what" class="explain" hidden>
+    <p><b>ufoscene.net</b> is 100 Amiga-style demos in the spirit of the Swedish demo scene. They dance to whatever plays: the built-in radio, music in another tab, or your microphone.</p>
+    <p>With Spotify or Last.fm they also know the song: every new song brings a new demo and the artist's photos. It runs in the browser, on a TV and on a Raspberry Pi, and it is free and open source.</p>
+    <p>The Raspberry Pi version raises money for Ukraine's defence: donate at <a href="https://ukraine.ufoscene.net/" target="_blank" rel="noopener">ukraine.ufoscene.net</a> and get a Pi that runs ufoscene.</p>
+  </div>
+  <div id="explain-shows" class="explain" hidden>
+    <ul>
+      <li>🎸 <b>Concert</b>, 30 minutes (<kbd>C</kbd>, or ufoscene.net/queen): a band, a light show, pyro, a guitar solo and a finale, filmed like a broadcast.</li>
+      <li>💙💛 <b>Ukraine at Eurovision</b>, 10 minutes (<kbd>U</kbd>, or ufoscene.net/ukraine): Ukraine's three Eurovision winners, one act each.</li>
+      <li>🪁 <b>Kite at Dalhalla</b>, 87 minutes (<kbd>K</kbd>, or ufoscene.net/kite): Kite's homecoming concert in the Dalhalla quarry, one act per song of the record.</li>
+    </ul>
+    <p>With Spotify connected the setlist starts by itself, and every new song brings the next act. In a show <kbd>←</kbd> <kbd>→</kbd> step through the acts; the same key again, or switching to a playlist, ends it.</p>
+  </div>
+  <div id="explain-keys" class="explain" hidden>
+    <ul>
+      <li><kbd>Space</kbd> start, then the next song or station (<kbd>B</kbd> the one before) · <kbd>P</kbd> or <kbd>Esc</kbd> this panel</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act) · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
+      <li><kbd>C</kbd> <kbd>U</kbd> <kbd>K</kbd> the shows · <kbd>F</kbd> fullscreen · <kbd>T</kbd> TV mode · <kbd>Q</kbd> QR code to share · <kbd>G</kbd> setup guide</li>
+    </ul>
+  </div>
+  <div id="intro">Amiga-style demos that dance to music. This panel pauses everything; Start or <kbd>P</kbd> carries on.</div>
   <div class="row" id="sound" role="radiogroup" aria-label="Sound">
     Sound
     <label class="seg"><input type="radio" name="sound" value="radio"> Radio</label>
@@ -146,8 +189,6 @@
     <button id="kite-go" title="Kite's homecoming concert in the Dalhalla quarry, as long as the record Live At Dalhalla. With Spotify connected, the record starts from here. Also at ufoscene.net/kite">🪁 Kite at Dalhalla, 87 min (K)</button>
     <span id="setup-status"></span>
     <button id="guide-open">Setup guide (G)</button>
-    <a id="guides-link" href="guides.html" target="_blank" rel="noopener" title="Mac, Windows, Linux, phone, TV, Raspberry Pi, your own copy">Step-by-step guides</a>
-    <a id="help-ukraine" href="https://ukraine.ufoscene.net/" target="_blank" rel="noopener" title="Donate to the defence of Ukraine and get a Raspberry Pi running ufoscene">Help Ukraine 🇺🇦</a>
   </div>
   <div id="demos"></div>
   <details id="more">
