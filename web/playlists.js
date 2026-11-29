@@ -7,11 +7,24 @@
 // writes the links into index.json; the page itself never creates playlists. The same lists
 // on TIDAL (site/publish-tidal-playlists.mjs, the "tidal" link) get an "Open in TIDAL" link:
 // TIDAL's API cannot start music from a web page, so there is no Play button for it.
+//
+// Pressing Play or Open also fetches stats/play/<id>/<play|open>, an empty answer that the
+// CloudFront function counts (no cookie, no visitor ID; see site/playlist-stats.mjs for the
+// top list). Only over https, so a local ./run.sh counts nothing.
 
 const GROUPS = { decade: 'Decades', genre: 'Genres', artist: 'Artists', computer: 'Computer music' };
 const playlistId = (link) => link?.match(/playlist[/:]([A-Za-z0-9]{22})/)?.[1] || null;
 const tidalLink = (link) => (/^https:\/\/([a-z]+\.)?tidal\.com\//.test(link || '') ? link : null);
 const published = (p) => !!(playlistId(p.spotify) || tidalLink(p.tidal));
+
+/** Count one Play or Open of playlist `id` (`how`: 'play' or 'open'). Never throws. */
+function countPlay(id, how) {
+  if (location.protocol !== 'https:' || !/^[a-z0-9-]{1,40}$/.test(id || '')) return;
+  try {
+    // keepalive: "Open in Spotify" (or TIDAL) opens a new tab, and the ping must not be cut off by it
+    fetch(`/stats/play/${id}/${how}`, { keepalive: true, cache: 'no-store', credentials: 'omit' }).catch(() => {});
+  } catch {}
+}
 
 /** Load playlists/index.json: [{ id, group, title, file, spotify, tidal }]. */
 export async function loadIndex() {
@@ -78,16 +91,20 @@ export function initPlaylists({ spotify, say, container, onStart }) {
       playBtn.title = spotify.connected() ? 'Plays on your Spotify app (Premium)' : 'Connect Spotify first';
       playBtn.onclick = () => {
         onStart?.();
+        countPlay(current()?.id, 'play');
         play(current());
       };
       const open = document.createElement('a');
       open.target = '_blank';
       open.rel = 'noopener';
       open.textContent = 'Open in Spotify';
+      open.onclick = () => countPlay(current()?.id, 'open');
       const openTidal = document.createElement('a');
       openTidal.target = '_blank';
       openTidal.rel = 'noopener';
       openTidal.textContent = 'Open in TIDAL';
+      // counted as an open; the stats counter only knows play and open
+      openTidal.onclick = () => countPlay(current()?.id, 'open');
       const update = () => {
         const p = current();
         const onSpotify = !!playlistId(p?.spotify);

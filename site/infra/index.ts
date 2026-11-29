@@ -32,6 +32,8 @@ if (createZone && (givenZoneId || lookUpZone)) {
 const fixNameServers = domain !== "" && (config.getBoolean("fixNameServers") ?? false);
 const maxAge = config.getNumber("maxAge") ?? 60;
 const priceClass = config.get("priceClass") || "PriceClass_100";
+// How long the playlist play counts (CloudWatch Logs, see the CloudFront function) are kept.
+const statsRetentionDays = config.getNumber("statsRetentionDays") ?? 731;
 // ufo:googleSiteVerification: the token Google Search Console gives for a "Domain" property
 // (the part after google-site-verification=). Needs the Route 53 zone; adds the TXT record.
 const googleSiteVerification = (config.get("googleSiteVerification") || "").trim().replace(/^google-site-verification=/, "");
@@ -219,12 +221,26 @@ const wwwRedirect =
     return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: target } } };
   }`
         : "";
+//
+// /stats/play/<playlist>/<play|open> is the playlist picker's play counter: the function logs
+// one line (playlist and button, nothing about the visitor) and answers 204 itself, so the
+// request never reaches S3 or the cache. CloudFront sends console.log output to CloudWatch
+// Logs in us-east-1 (log group below); ../playlist-stats.mjs turns it into the top list.
 const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
     runtime: "cloudfront-js-2.0",
-    comment: "UFO: /callback and /callback/ are the page itself (Spotify login); www -> bare domain",
+    comment: "UFO: /callback is the page (Spotify login); www -> bare domain; /stats/play counter",
     publish: true,
     code: `function handler(event) {
-  var request = event.request;${wwwRedirect}
+  var request = event.request;
+  if (request.uri.indexOf('/stats/play/') === 0) {
+    var parts = request.uri.split('/');
+    var id = parts[3] || '';
+    var how = parts[4] || '';
+    if (/^[a-z0-9-]{1,40}$/.test(id) && (how === 'play' || how === 'open')) {
+      console.log('ufo-play ' + id + ' ' + how);
+    }
+    return { statusCode: 204, statusDescription: 'No Content', headers: { 'cache-control': { value: 'no-store' } } };
+  }${wwwRedirect}
   if (request.uri === '/callback' || request.uri === '/callback/') {
     request.uri = '/index.html';
   }
@@ -241,6 +257,18 @@ const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
 }
 `,
 });
+
+// The function's log group, made here so it has a retention period (CloudFront would otherwise
+// create it on the first log line, kept forever). Its name is fixed by CloudFront.
+const playStats = new aws.cloudwatch.LogGroup(
+    "play-stats",
+    {
+        name: pulumi.interpolate`/aws/cloudfront/function/${callbackRewrite.name}`,
+        retentionInDays: statsRetentionDays,
+        tags,
+    },
+    { provider: useEast1 },
+);
 
 const cachePolicy = new aws.cloudfront.CachePolicy("site", {
     comment: "UFO: short caching, files are not hashed (the objects send max-age)",
@@ -374,6 +402,7 @@ export const url = pulumi.interpolate`https://${host}/`;
 export const spotifyRedirectUri = pulumi.interpolate`https://${host}/callback`;
 export const cloudfrontUrl = pulumi.interpolate`https://${distribution.domainName}/`;
 export const distributionId = distribution.id;
+export const playStatsLogGroup = playStats.name;
 export const bucketName = bucket.bucket;
 export const fileCount = objects.length;
 export const hostedZoneId = zoneId;
