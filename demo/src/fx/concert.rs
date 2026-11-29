@@ -32,6 +32,13 @@
 //! concert's acts, going round again, to a setlist of Swedish party hits from the 80s and 90s,
 //! one song per artist (`web/playlists/party.txt`), ending with a TACK! bow.
 //!
+//! A sixth, UNPLUGGED LIVE (A on the page, `#unplugged`), is staged after Nirvana's MTV
+//! Unplugged taping in New York on 18 November 1993, and lasts as long as the record of it,
+//! *MTV Unplugged in New York* (53:50, 14 songs). It has a stage of its own (`unplugged`):
+//! dark drapes, a crystal chandelier, candles and stargazer lilies, the band seated with
+//! acoustic guitars, a cello and brushes, filmed in slow shots with a close-up of the
+//! singer now and then.
+//!
 //! The four shows on the rock stage are filmed rather than shown from one seat: the stage
 //! is drawn whole and a camera crew (`camera`) cuts between the band, the LED wall and the
 //! crowd on the beat, flies over the stage between shots and sways a little like a hand-held
@@ -48,6 +55,7 @@ use crate::font;
 use camera::{Camera, Cue, Spots};
 
 mod dalhalla;
+mod unplugged;
 
 /// How long the rock concert lasts, in seconds.
 pub const SECONDS: f32 = 30.0 * 60.0;
@@ -80,13 +88,34 @@ pub const KITE_SONGS: [(&str, f32); 17] = [
 pub const KITE_SECONDS: f32 = 5230.0;
 /// How long the Swedish party lasts: an hour of 80s and 90s hits.
 pub const PARTY_SECONDS: f32 = 60.0 * 60.0;
+/// Nirvana's MTV Unplugged: the songs of the record *MTV Unplugged in New York* (1994), in
+/// the order they were played on 18 November 1993, with their lengths in seconds.
+pub const UNPLUGGED_SONGS: [(&str, f32); 14] = [
+    ("ABOUT A GIRL", 217.0),
+    ("COME AS YOU ARE", 253.0),
+    ("JESUS DOESN'T WANT ME FOR A SUNBEAM", 277.0),
+    ("THE MAN WHO SOLD THE WORLD", 260.0),
+    ("PENNYROYAL TEA", 220.0),
+    ("DUMB", 172.0),
+    ("POLLY", 196.0),
+    ("ON A PLAIN", 224.0),
+    ("SOMETHING IN THE WAY", 241.0),
+    ("PLATEAU", 218.0),
+    ("OH ME", 206.0),
+    ("LAKE OF FIRE", 175.0),
+    ("ALL APOLOGIES", 263.0),
+    ("WHERE DID YOU SLEEP LAST NIGHT", 308.0),
+];
+/// How long the acoustic show lasts: the whole record, 53:50.
+pub const UNPLUGGED_SECONDS: f32 = 3230.0;
 /// The shows the page can start (`Demo::concert`): the scene's name and its length.
-pub const SHOWS: [(&str, f32); 5] = [
+pub const SHOWS: [(&str, f32); 6] = [
     ("LIVE CONCERT", SECONDS),
     ("UKRAINE LIVE", UKRAINE_SECONDS),
     ("SECRET SHOW", SECRET_SECONDS),
     ("KITE LIVE", KITE_SECONDS),
     ("SVENSK FEST", PARTY_SECONDS),
+    ("UNPLUGGED LIVE", UNPLUGGED_SECONDS),
 ];
 /// Every show starts from this seed and plays in this palette, so the crowd, the camera's
 /// cuts and the light colours are the same each time it is put on.
@@ -122,6 +151,10 @@ pub fn party_def() -> Def {
     Def { name: SHOWS[4].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Party)) }
 }
 
+pub fn unplugged_def() -> Def {
+    Def { name: SHOWS[5].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Unplugged)) }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Show {
     Rock,
@@ -131,6 +164,8 @@ enum Show {
     Kite,
     /// Svensk fest: Swedish party hits of the 80s and 90s, an hour of the rock acts.
     Party,
+    /// MTV Unplugged in New York: candles, lilies and a chandelier, the band seated.
+    Unplugged,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -167,6 +202,18 @@ enum Act {
     Flares,
     /// Kite, Nocturne: fireworks over the quarry rim, mirrored in the lake.
     Fireworks,
+    /// Unplugged: the band in the candle light.
+    Candles,
+    /// Unplugged, Jesus Doesn't Want Me for a Sunbeam: the bass player on the accordion.
+    Accordion,
+    /// Unplugged, Pennyroyal Tea: the singer alone in one spot, the band in the dark.
+    Alone,
+    /// Unplugged, Something in the Way: the lights down to blue, only the candles warm.
+    Hush,
+    /// Unplugged: two guests sit in with guitars for three of their own songs.
+    Guests,
+    /// Unplugged, Where Did You Sleep Last Night: the last song, ending in the long cry.
+    Sleep,
 }
 
 /// How a show runs: its acts (the finale last), how long it lasts, how long an act lasts
@@ -235,6 +282,31 @@ const KITE: Plan = Plan {
     songs: &KITE_SONGS,
 };
 
+/// MTV Unplugged in New York: one act per song of `UNPLUGGED_SONGS`; the last is the finale.
+const UNPLUGGED: Plan = Plan {
+    acts: &[
+        Act::Candles,
+        Act::Candles,
+        Act::Accordion,
+        Act::Candles,
+        Act::Alone,
+        Act::Candles,
+        Act::Candles,
+        Act::Candles,
+        Act::Hush,
+        Act::Guests,
+        Act::Guests,
+        Act::Guests,
+        Act::Candles,
+        Act::Sleep,
+    ],
+    length: UNPLUGGED_SECONDS,
+    slot: 240.0,
+    round_until: UNPLUGGED_SECONDS - 600.0,
+    finale_from: UNPLUGGED_SECONDS - 308.0,
+    songs: &UNPLUGGED_SONGS,
+};
+
 const SECRET: Plan = Plan {
     acts: &[Act::Lights, Act::Disco, Act::Pyro, Act::Stadium, Act::Solo, Act::Finale],
     length: SECRET_SECONDS,
@@ -263,6 +335,7 @@ impl Show {
             Show::Secret => &SECRET,
             Show::Kite => &KITE,
             Show::Party => &PARTY,
+            Show::Unplugged => &UNPLUGGED,
         }
     }
 }
@@ -747,6 +820,9 @@ impl Concert {
             Some(Act::Tape) => mix(pal.at(i as f32 * 0.1 + t * 0.03), rgb(80, 120, 255), 0.4),
             Some(Act::Flares) => rgb(255, 40, 30),
             Some(Act::Fireworks) => rainbow(i as f32 / 8.0 + t * 0.2),
+            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests) => rgb(255, 190, 120),
+            Some(Act::Hush) => rgb(110, 130, 220),
+            Some(Act::Sleep) => rgb(230, 110, 70),
         }
     }
 
@@ -773,6 +849,9 @@ impl Concert {
             Some(Act::Tape) => pal.at(t * 0.03),
             Some(Act::Flares) => rgb(210, 30, 25),
             Some(Act::Fireworks) => rainbow(t * 0.1),
+            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests) => rgb(150, 90, 40),
+            Some(Act::Hush) => rgb(30, 40, 110),
+            Some(Act::Sleep) => rgb(140, 40, 30),
         }
     }
 
@@ -1032,6 +1111,7 @@ impl Concert {
                 Show::Secret => "SECRET",
                 Show::Kite => "KITE", // its own stage (`dalhalla`) draws the wall
                 Show::Party => "SVERIGE",
+                Show::Unplugged => "UNPLUGGED", // its own stage (`unplugged`) draws it
                 Show::Rock => "TONIGHT",
             };
             let w = font::text_width(line, 2, true);
@@ -1209,7 +1289,23 @@ impl Concert {
                 Some(Act::Stefania) => (192.0 + 150.0 * (t * 0.9 + fi * 0.8).sin(), 136.0, 14.0, flash),
                 Some(Act::Finale) => (192.0 + 170.0 * (t * 1.1 + fi * 0.9).sin(), 136.0, 14.0, flash),
                 // the Kite show's acts light their own stage (`dalhalla`)
-                Some(Act::Dusk | Act::Lasers | Act::Walls | Act::Sky | Act::Strobe | Act::Spot | Act::Tape | Act::Flares | Act::Fireworks) => {
+                Some(
+                    Act::Dusk
+                    | Act::Lasers
+                    | Act::Walls
+                    | Act::Sky
+                    | Act::Strobe
+                    | Act::Spot
+                    | Act::Tape
+                    | Act::Flares
+                    | Act::Fireworks
+                    | Act::Candles
+                    | Act::Accordion
+                    | Act::Alone
+                    | Act::Hush
+                    | Act::Guests
+                    | Act::Sleep,
+                ) => {
                     (0.0, 0.0, 0.0, 0.0)
                 }
             };
@@ -1494,6 +1590,10 @@ impl Effect for Concert {
             // a stage of its own: the quarry at Dalhalla, not filmed by the camera
             return self.dalhalla(fb, c);
         }
+        if self.show == Show::Unplugged {
+            // a stage of its own, filmed by a camera of its own: slow shots and close-ups
+            return self.unplugged(fb, c);
+        }
         // the stage goes into a frame of its own, then the camera films it into `fb`
         let mut stage = std::mem::replace(&mut self.stage, Fb { px: Vec::new() });
         let spots = self.scene(&mut stage, c);
@@ -1728,6 +1828,94 @@ mod tests {
     /// When each song of *Live At Dalhalla* starts on the record.
     fn kite_starts() -> Vec<f32> {
         KITE_SONGS.iter().scan(0.0, |at, s| Some(std::mem::replace(at, *at + s.1))).collect()
+    }
+
+    fn unplugged_starts() -> Vec<f32> {
+        UNPLUGGED_SONGS.iter().scan(0.0, |at, s| Some(std::mem::replace(at, *at + s.1))).collect()
+    }
+
+    #[test]
+    fn the_unplugged_show_is_as_long_as_the_record_with_an_act_per_song() {
+        assert_eq!(UNPLUGGED.acts.len(), UNPLUGGED_SONGS.len());
+        let record: f32 = UNPLUGGED_SONGS.iter().map(|s| s.1).sum();
+        assert!((record - UNPLUGGED_SECONDS).abs() < 1.0, "the record is {record} s");
+        assert_eq!(SHOWS[5], ("UNPLUGGED LIVE", UNPLUGGED_SECONDS));
+        assert_eq!(UNPLUGGED.acts[4], Act::Alone, "Pennyroyal Tea, alone");
+        assert_eq!(&UNPLUGGED.acts[9..12], &[Act::Guests; 3], "the guests' three songs");
+        assert_eq!(UNPLUGGED.acts.last(), Some(&Act::Sleep));
+        // without song names the acts change exactly as each song of the record ends
+        let (mut fx, mut fb, mut a) = (Concert::new(5, Show::Unplugged), Fb::new(), Audio::new());
+        let mut changes = vec![(0.0, 0)];
+        let mut t = 0.0;
+        while t < UNPLUGGED_SECONDS {
+            frame(&mut fx, &mut fb, &mut a, t, 0);
+            if changes.last().unwrap().1 != fx.act {
+                changes.push((fx.act_t0, fx.act));
+            }
+            t += 1.0;
+        }
+        assert_eq!(changes.len(), UNPLUGGED_SONGS.len());
+        for ((at, i), start) in changes.iter().zip(unplugged_starts()) {
+            assert!((at - start).abs() < 0.01, "song {i} starts at {at}, the record at {start}");
+        }
+    }
+
+    #[test]
+    fn every_unplugged_act_draws_and_the_singer_gets_close_ups_now_and_then() {
+        let (mut fx, mut fb, mut a) = (Concert::new(8, Show::Unplugged), Fb::new(), Audio::new());
+        for (i, start) in unplugged_starts().into_iter().enumerate() {
+            let mut close = 0;
+            let mut s = 0.0;
+            while s < UNPLUGGED_SONGS[i].1 - 1.0 {
+                frame(&mut fx, &mut fb, &mut a, start + 0.5 + s, 0);
+                let act = Some(UNPLUGGED.acts[fx.act]);
+                if fx.shot(start + 0.5 + s, act, start + 0.5 + s - fx.act_t0, false).0 == unplugged::Shot::Close {
+                    close += 1;
+                }
+                s += 1.0;
+            }
+            assert_eq!(fx.act, i);
+            let share = close as f32 / UNPLUGGED_SONGS[i].1;
+            assert!((0.1..0.5).contains(&share), "song {i}: close-ups {share:.2} of the time");
+            assert!(fb.px.iter().any(|&p| p & 0x00FF_FFFF > 0x0040_4040), "song {i} is not all dark");
+        }
+        // every song opens on the wide shot
+        let start = unplugged_starts()[3];
+        frame(&mut fx, &mut fb, &mut a, start + 2.0, 0);
+        assert_eq!(fx.shot(start + 2.0, Some(Act::Candles), 2.0, false).0, unplugged::Shot::Wide);
+    }
+
+    #[test]
+    fn the_last_song_ends_on_the_close_up_and_the_stare() {
+        let (mut fx, mut fb, mut a) = (Concert::new(9, Show::Unplugged), Fb::new(), Audio::new());
+        let last = *unplugged_starts().last().unwrap();
+        frame(&mut fx, &mut fb, &mut a, last + 1.0, 0);
+        assert_eq!(fx.act, 13);
+        let cry = last + 308.0 - 10.0;
+        assert_eq!(fx.shot(cry, Some(Act::Sleep), cry - fx.act_t0, false).0, unplugged::Shot::Close, "the last cry");
+        let g = UNPLUGGED_SECONDS - GOODBYE;
+        assert_eq!(fx.shot(g + 2.0, Some(Act::Sleep), 0.0, true).0, unplugged::Shot::Close, "the stare");
+        assert_eq!(fx.shot(g + 12.0, Some(Act::Sleep), 0.0, true).0, unplugged::Shot::Wide, "then good night");
+        for s in 0..90 {
+            frame(&mut fx, &mut fb, &mut a, g - 20.0 + s as f32 * 0.4, 0);
+        }
+        assert!(fb.px.iter().any(|&p| p & 0x00FF_FFFF > 0x0040_4040));
+    }
+
+    #[test]
+    fn unplugged_captions_fit_and_use_letters_the_font_has() {
+        for i in 0..UNPLUGGED_SONGS.len() {
+            let lines = unplugged::song_caption(i);
+            assert_eq!(lines.len(), if (4..=4).contains(&i) || (9..12).contains(&i) { 2 } else { 1 }, "{lines:?}");
+            for s in &lines {
+                assert_eq!(font::clean(s, 60), *s, "{s} has letters the font cannot draw");
+                assert!(8 + font::text_width(s, 1, true) + 2 < WI, "{s} is too wide");
+            }
+        }
+        assert_eq!(unplugged::song_caption(4), ["5/14 PENNYROYAL TEA", "SOLO"]);
+        for s in ["NIRVANA", "UNPLUGGED IN NEW YORK", "18 NOVEMBER 1993", "THANK YOU", "GOOD NIGHT, NEW YORK"] {
+            assert_eq!(font::clean(s, 40), s);
+        }
     }
 
     #[test]
