@@ -5,7 +5,8 @@
 # Keep it just under 60 minutes, so the last song ends before the band takes its bow.
 
 # Act 1, clap along: hej, hej!
-Gyllene Tider - Sommartider
+# Gyllene Tider - Sommartider (Spotify's search does not find it by name)
+https://open.spotify.com/track/1d1BeKPNgaQ36wcxGqnfU3
 # Act 2, the light show
 Roxette - The Look
 # Act 3, pyro
