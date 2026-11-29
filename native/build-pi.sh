@@ -2,13 +2,14 @@
 # Build ufo-native for the Raspberry Pi on this Mac (or any machine with rustup): static musl
 # binaries linked with Rust's own rust-lld, so no cross C toolchain, Docker or Pi is needed.
 #
-#   /Users/ulf.mansson/IdeaProjects/ufoscene/native/build-pi.sh [arm64|armhf|all]
+#   /Users/ulf.mansson/IdeaProjects/ufoscene/native/build-pi.sh [arm64|armhf|armv6|all]
 #
 #   arm64  Raspberry Pi 3, 4, 400, 5, 500, Zero 2 W running 64-bit Raspberry Pi OS
-#   armhf  Raspberry Pi 2, and any Pi running 32-bit Raspberry Pi OS
+#   armhf  Raspberry Pi 2, and any newer Pi running 32-bit Raspberry Pi OS (ARMv7)
+#   armv6  Raspberry Pi 1, Zero and Zero W (ARMv6, one core: slow, see native/README.md)
 #
-# Out: target/pi-native/ufo-native-arm64 and ufo-native-armhf. Needs the two Rust targets once:
-#   rustup target add aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf
+# Out: target/pi-native/ufo-native-arm64, -armhf and -armv6. Needs the three Rust targets once:
+#   rustup target add aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf arm-unknown-linux-musleabihf
 # (UFO_SYSROOT=<dir> uses a sysroot with those targets in it instead, for a rustup that cannot
 # install them.)
 set -euo pipefail
@@ -18,7 +19,7 @@ if [[ -n "${DEVELOPER_DIR:-}" && ! -d "$DEVELOPER_DIR" ]]; then unset DEVELOPER_
 export PATH="$HOME/.cargo/bin:$PATH"
 
 which=${1:-all}
-case "$which" in arm64|armhf|all) ;; *) echo "usage: $0 [arm64|armhf|all]" >&2; exit 2 ;; esac
+case "$which" in arm64|armhf|armv6|all) ;; *) echo "usage: $0 [arm64|armhf|armv6|all]" >&2; exit 2 ;; esac
 
 host=$(rustc -vV | sed -n 's/^host: //p')
 lld="$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld"
@@ -44,8 +45,10 @@ build() {
   cp "target/$triple/release/ufo-native" "target/pi-native/ufo-native-$arch"
   echo "target/pi-native/ufo-native-$arch: $(( $(wc -c < "target/pi-native/ufo-native-$arch") / 1024 )) KiB"
 }
-[[ $which == armhf ]] || build arm64 aarch64-unknown-linux-musl
-[[ $which == arm64 ]] || build armhf armv7-unknown-linux-musleabihf
+[[ $which == all || $which == arm64 ]] && build arm64 aarch64-unknown-linux-musl
+[[ $which == all || $which == armhf ]] && build armhf armv7-unknown-linux-musleabihf
+# the Pi 1 and Zero: ARMv6 with VFPv2 (arm1176jzf-s), which the armv7 binary does not run on
+[[ $which == all || $which == armv6 ]] && build armv6 arm-unknown-linux-musleabihf
 # with what the Pi needs to try it: copy the folder over and see try-native.sh
 install -m 644 native/pi/ufoscene-native.service target/pi-native/
 install -m 755 native/pi/try-native.sh target/pi-native/

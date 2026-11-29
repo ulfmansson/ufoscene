@@ -64,7 +64,8 @@ fn parse_args() -> Result<Args, String> {
         scanlines: true,
         bench: None,
         png: None,
-        size: (1920, 1080),
+        // what the TV would show: 1920×1080, or 800×600 on a Pi 1 or Zero
+        size: scale::preferred_sizes()[0],
     };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
@@ -669,7 +670,7 @@ fn bench(args: &Args, secs: f32) {
 
 #[cfg(target_os = "linux")]
 fn run(args: Args) -> std::io::Result<()> {
-    let mut screen = drm::Screen::open(args.card.as_deref(), args.mode.as_deref())?;
+    let mut screen = drm::Screen::open(args.card.as_deref(), args.mode.as_deref(), scale::preferred_sizes())?;
     eprintln!("ufo-native: {}", screen.describe());
     let mut crt_on = Crt::new(screen.width(), screen.height(), args.scanlines);
     let mut crt_tv = Crt::new(screen.width(), screen.height(), false);
