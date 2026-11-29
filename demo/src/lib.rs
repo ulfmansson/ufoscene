@@ -64,6 +64,13 @@ pub extern "C" fn ufo_show_qr(d: *mut Demo) {
     unsafe { (*d).toggle_qr() }
 }
 
+/// Show a QR code for the link in `ufo_text_buf` (UTF-8, `len` bytes) for 30 seconds: 1, or 0
+/// if it is too long for a code.
+#[unsafe(no_mangle)]
+pub extern "C" fn ufo_show_link_qr(d: *mut Demo, len: u32) -> u32 {
+    unsafe { (*d).show_link_qr(len as usize) as u32 }
+}
+
 /// Start an easter egg (see `eggs.rs` for the kinds); `arg` is the year for fireworks.
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_egg(d: *mut Demo, kind: u32, arg: u32) {
