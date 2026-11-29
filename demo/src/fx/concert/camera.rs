@@ -453,7 +453,7 @@ mod tests {
     fn filming_the_wide_shot_copies_the_stage() {
         let mut stage = Fb::new();
         for (i, p) in stage.px.iter_mut().enumerate() {
-            *p = 0xFF00_0000 | (i as u32 * 2_654_435_761 >> 8);
+            *p = 0xFF00_0000 | ((i as u32).wrapping_mul(2_654_435_761) >> 8);
         }
         let mut out = Fb::new();
         film(&stage, &mut out, View::WIDE);
