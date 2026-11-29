@@ -22,3 +22,5 @@ runtime:
 #   ufo:googleSiteVerification  token from Google Search Console (Domain property, DNS TXT
 #                         verification); creates the TXT record in the Route 53 zone
 #   ufo:priceClass        CloudFront price class (default PriceClass_100 = Europe + North America)
+#   ufo:statsRetentionDays  days the playlist play counts are kept in CloudWatch Logs (default 731;
+#                         must be a value CloudWatch accepts, such as 90, 365, 400 or 731)

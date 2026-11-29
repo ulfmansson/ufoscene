@@ -1,6 +1,8 @@
 {
   "lastfmApiKey": "",
   "spotifyClientId": "",
+  "tidalClientId": "",
+  "tidalCountry": "SE",
   "supportUrl": "",
   "supportText": "Support UFO ♥",
   "scrollLine": "",

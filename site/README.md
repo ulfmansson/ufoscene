@@ -21,6 +21,7 @@ All commands below start in the repository root.
 | Song names and covers via **Last.fm** | ✓ (the site needs a Last.fm API key) | |
 | The public **ufoscene.net playlists** (decades, genres, Kite, computer music): open in Spotify | ✓ anyone, via their open.spotify.com links | create them: `node site/publish-playlists.mjs`, which writes the links into `web/playlists/index.json` |
 | The same playlists: *Play in Spotify* from the page | with their own Spotify app (Premium) | ✓ (Premium) |
+| The same playlists on **TIDAL**: *Open in TIDAL* | ✓ anyone, via their tidal.com links | create them: `node site/publish-tidal-playlists.mjs` (TIDAL's API cannot play or skip, so there is no Play button) |
 | **Spotify** (song names, artist pictures, skip, playlists from a text file) | with their *own* free Spotify developer app; the guide walks them through it | ✓ with the owner's Client ID |
 
 ## Build and look at it locally
@@ -50,6 +51,7 @@ from Nix), run `unset DEVELOPER_DIR SDKROOT` first.
 | `src/news.txt` | newest feature first; its top line shows as "New: …" in the panel, and for a few seconds on screen while the panel is closed. Add a line on top when a feature lands |
 | `infra/` | **AWS**: Pulumi TypeScript project, S3 + CloudFront + optional domain |
 | `deploy.sh` | AWS: `build.sh`, `pulumi up` for a stack, CloudFront invalidation |
+| `playlist-stats.mjs` | AWS: the top list of playlists started from the panel (see *Playlist top list*) |
 | `register-domain.sh`, `domain-contact.example.json` | AWS: buy a domain in Route 53 Domains (asks first) |
 | `wrangler.jsonc`, `deploy-cloudflare.sh` | alternative: Cloudflare Workers static assets |
 | `netlify.toml` | alternative: Netlify |
@@ -67,6 +69,8 @@ cd site && cp config.example.json config.json
 |-----|------|
 | `lastfmApiKey` | a Last.fm API key, so visitors only type their username. Create one at <https://www.last.fm/api/account/create>. Only the *API key* goes here, never the shared secret. Empty: the guide asks each visitor for a key of their own. |
 | `spotifyClientId` | your Spotify app's Client ID, for the up to 5 people on its user list (the guide's "guest list" option). Empty: that option is hidden. |
+| `tidalClientId` | your TIDAL app's Client ID, read only by `site/publish-tidal-playlists.mjs`; the page does not use it. Never put the client secret here (use `TIDAL_CLIENT_SECRET` in the environment). |
+| `tidalCountry` | the TIDAL catalogue that script searches, default `SE` |
 | `supportUrl` | your tip page (Ko-fi, Buy Me a Coffee, GitHub Sponsors, …). Only `http(s)` links are shown, as a small link in the settings panel, never over a running demo. |
 | `supportText` | the link text, default `Support UFO ♥` |
 | `scrollLine` | one line added to every scroll text. It is used only if the wasm exports `ufo_set_scroll_extra`; otherwise it is ignored. |
@@ -299,6 +303,25 @@ To get into Google, prove you own the domain in **Google Search Console** and su
 
 The first pages usually show up within days. Bing Webmaster Tools can import the Search Console
 property in one click, which also covers DuckDuckGo and the AI assistants that search Bing.
+
+## Playlist top list
+
+Which ufoscene.net playlists do visitors start? When someone presses **Play in Spotify** or
+**Open in Spotify** in the panel (P), the page fetches `/stats/play/<playlist>/<play|open>`.
+On AWS the CloudFront function answers it with an empty 204 and logs one line, such as
+`ufo-play 80s open`, to CloudWatch Logs in us-east-1. No IP address, cookie or visitor ID is
+logged, and the request never reaches S3. The log group is the stack output `playStatsLogGroup`,
+kept for `ufo:statsRetentionDays` (default 731 days).
+
+```bash
+cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node playlist-stats.mjs prod --days 30
+```
+
+This prints the playlists ranked by starts, with Play and Open counted apart; `--json` gives the
+same as JSON. Counting starts with the deploy that adds the function code, and covers only the
+AWS host: the Cloudflare fallback answers the ping with the page and counts nothing, and a local
+`./run.sh` (http) sends no ping. A visitor who opens the playlist straight in Spotify, without
+the panel, is not counted.
 
 ## Deploy to Cloudflare (alternative)
 

@@ -266,7 +266,7 @@ Found one? Tell people with **#ufoscene**. Ideas for more are welcome (see
 
 ## Song names with Last.fm (optional, works for anyone)
 
-If you scrobble to [Last.fm](https://www.last.fm) (Spotify, Apple Music and most players can),
+If you scrobble to [Last.fm](https://www.last.fm) (Spotify, TIDAL, Apple Music and most players can),
 UFO can read what you are playing from your public Last.fm profile: the song name in dancing
 letters, a new demo per song, and artist photos and covers. The setup guide (**G**) asks for your
 Last.fm user name and a free API key. Unlike the Spotify connection below, this works for
@@ -316,6 +316,29 @@ deploy. Running it again only makes the lists that still have no link; `--dry-ru
 those are. It uses the same redirect URI as the page (`http://127.0.0.1:8100/callback`), so
 nothing new needs registering; with `--port <n>`, register `http://127.0.0.1:<n>/callback` too.
 The Client ID can also come from `SPOTIFY_CLIENT_ID` or `spotifyClientId` in `site/config.json`.
+
+### The same playlists on TIDAL
+
+TIDAL's API cannot tell what is playing or start, skip or pause music, so TIDAL gets no
+connection in the page. What it can do is hold the same playlists: once published, the panel
+shows **Open in TIDAL** beside them (and only that, for a list that is on TIDAL alone). For song
+names while you listen on TIDAL, connect Last.fm in the TIDAL app's settings and use Last.fm
+above; for the music, play [listen.tidal.com](https://listen.tidal.com) in a shared tab.
+
+To publish them, make an app at <https://developer.tidal.com/dashboard> with the redirect URI
+`http://127.0.0.1:8100/callback` and the `playlists.write` scope, stop `./run.sh`, and run:
+
+```bash
+node site/publish-tidal-playlists.mjs --client-id <your TIDAL Client ID> --country SE
+```
+
+It works like the Spotify script: a login link, then every list without a `tidal` link becomes a
+public TIDAL playlist, its link goes into `web/playlists/index.json`, and the songs TIDAL could
+not find are listed (Spotify song links in a list count as not found). `--country` picks the
+catalogue to search (default `SE`). TIDAL lists catalogue search under the app's own token: if
+the search is refused with your login, also set `TIDAL_CLIENT_SECRET` in the environment (never
+in a file here). The Client ID can also come from `TIDAL_CLIENT_ID` or `tidalClientId` in
+`site/config.json`.
 
 ## Playlists from a text file
 
@@ -392,5 +415,6 @@ Code contributions (pull requests) are not accepted; see [CONTRIBUTING.md](CONTR
   effects are classic demoscene *techniques*; no existing demo, game or logo is recreated.
 - Artist photos come from Spotify and from [Wikimedia Commons](https://commons.wikimedia.org);
   each is shown with its source, and Commons photos with their author and licence.
-- Not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.
+- Not affiliated with or endorsed by Spotify or TIDAL. Spotify is a trademark of Spotify AB;
+  TIDAL is a trademark of its owner.
 - Licence: [MIT](LICENSE).
