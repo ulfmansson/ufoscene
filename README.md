@@ -114,10 +114,11 @@ cd ufoscene && ./run.sh
 ```
 
 `run.sh` installs the `wasm32-unknown-unknown` target if needed, builds `web/ufo.wasm` and
-serves `web/` on <http://127.0.0.1:8100/>. Open that: on the first visit a short **setup
-guide** asks where the music comes from and whether you want song names and artist photos.
-**Just play** starts 80s and 90s radio straight away, with nothing to set up. The guide comes
-back with **G**.
+serves `web/` on <http://127.0.0.1:8100/>. Open that: the demo starts at once on its 125 BPM
+autopilot, with **♪ Add music** at the top. That button opens a short **setup guide** that asks
+where the music comes from and whether you want song names and artist photos. **Just play** in
+the guide, or **Space** on the demo, starts 80s and 90s radio straight away, with nothing to set
+up. The guide comes back with **G**.
 
 **Step-by-step guides** for every setup (the browser, Mac, Windows, Linux and ChromeOS, phones,
 the TV, a Raspberry Pi party box, running from the source and hosting your own copy) are at
@@ -149,7 +150,7 @@ back into BlackHole, which would loop the sound.
 | Key | |
 |-----|-|
 | **Space** | start; while running: next song in Spotify or next radio station (**B** previous) |
-| **← →** | previous / next demo; in a show, the previous / next act |
+| **← →** | previous / next demo; in a show, the previous / next act. With Spotify connected (Premium), **→** also skips to the next song |
 | **N** | next part |
 | **R** | random demo |
 | **J** | after a demo: play the next, repeat it, or shuffle |
@@ -162,7 +163,7 @@ back into BlackHole, which would loop the sound.
 | **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
-| **G** | setup checklist: checks song names, Spotify and the sound live (the wizard on a first visit) |
+| **G** | setup checklist: checks song names, Spotify and the sound live (the wizard until it has been seen once) |
 
 On a phone or tablet there are no keys: tap the running demo to pause it and open the settings,
 and **Start** carries on.
@@ -181,8 +182,8 @@ The show runs in acts: the doors open in the dark, then a clap-along, a light sh
 disco with a mirror ball, a stadium wave, a guitar solo, a piano ballad and a finale with
 fireworks and confetti, before the band takes a bow. With song names (Spotify, Last.fm or the
 radio) every new song starts the next act, and the artist's photo shows on the LED wall;
-without them the acts change every few minutes. **N** or **→** skips to the next act, **←** goes
-back one.
+without them the acts change every few minutes. **N** or **→** skips to the next act (**→** takes
+Spotify on to the next song with it), **←** goes back one.
 
 The show is filmed like a concert broadcast: the camera cuts on the beat between the singer,
 the guitarist, the drums, the LED wall and the crowd, flies over the stage between shots

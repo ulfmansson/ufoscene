@@ -342,13 +342,24 @@ function scheduleHint(ms) {
   hintTimer = setTimeout(() => {
     // never over another message (a station or song name): try again a little later
     if (toast.style.opacity === '1') return scheduleHint(10000);
-    if (panel.style.display === 'none' && !guide?.isOpen()) say(touchScreen ? 'Tap the screen for settings' : 'Press P for settings · G for the setup guide', 4000);
+    const keys = soundStarted ? 'Press P for settings · G for the setup guide' : 'Space for the radio · G for the setup guide · P for settings';
+    if (panel.style.display === 'none' && !guide?.isOpen()) say(touchScreen ? 'Tap the screen for settings' : keys, 4000);
     scheduleHint(4 * 60 * 1000);
   }, ms);
 }
 
 let christmasShown = false;
-function start() {
+// The page opens with the demo already running on its 125 BPM autopilot: a browser lets sound
+// start only inside a click or a key. Until then a button at the top opens the setup guide,
+// and Space or Enter starts the sound picked last time (the radio on a first visit).
+let soundStarted = false;
+const guideCta = $('guide-cta');
+function soundBegins() {
+  soundStarted = true;
+  guideCta.hidden = true;
+}
+/** `sound: false` runs the demo without asking for any sound (the page's first start). */
+function start({ sound = true } = {}) {
   // restart the chosen demo so its title card shows
   if (panel.style.display !== 'none' && !paused) ex.ufo_set_demo(demo, ex.ufo_current_demo(demo));
   // from 23 to 28 December, the first start of the evening opens with the Christmas scene
@@ -364,6 +375,8 @@ function start() {
   setPaused(false);
   keepAwake();
   scheduleHint(12000);
+  if (!sound) return;
+  soundBegins();
   // a show with a setlist brings its own music (on Spotify, or what the visitor puts on): the
   // tab's radio would play over it and its station messages would hide the show's. A shared
   // tab or screen can only be asked for in a click, so a show opened by its link leaves that
@@ -394,7 +407,7 @@ function togglePanel() {
   if (show) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
 }
 
-$('go').addEventListener('click', start);
+$('go').addEventListener('click', () => start());
 
 // ------------------------------------------------------------------ the concert
 
@@ -736,7 +749,7 @@ canvas.addEventListener('dblclick', () => {
   if (!touchTap) document.documentElement.requestFullscreen();
 });
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target === guideCta) return;
   const k = e.key.toLowerCase();
   if (guide?.isOpen()) {
     // the guide is on top: its buttons take Space and Enter, Escape closes it
@@ -744,7 +757,8 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const running = panel.style.display === 'none';
-  if (activeKind === 'radio' && radio && ((k === ' ' && running) || k === 'b')) (k === 'b' ? radio.prev() : radio.next()).catch(() => {});
+  if ((k === ' ' || k === 'enter') && running && !soundStarted) start();
+  else if (activeKind === 'radio' && radio && ((k === ' ' && running) || k === 'b')) (k === 'b' ? radio.prev() : radio.next()).catch(() => {});
   else if ((k === ' ' && running) || k === 'b') nextSong(k === 'b');
   else if (k === ' ' || k === 'enter') start();
   else if (k === 'f') {
@@ -762,7 +776,7 @@ window.addEventListener('keydown', (e) => {
     say(tvmode.checked ? 'TV mode on: steady 30 fps, no scanlines' : 'TV mode off: 60 fps with scanlines', 2500);
   }
   // in a show: the next or the previous act; otherwise the next or the previous demo
-  else if (k === 'arrowright') ex.ufo_forward(demo);
+  else if (k === 'arrowright') forward(running);
   else if (k === 'arrowleft') ex.ufo_back(demo);
   else if (k === 'r') ex.ufo_random_demo(demo);
   else if (k === 'escape' && explainers.some((b) => b.getAttribute('aria-expanded') === 'true')) explain(null);
@@ -839,11 +853,32 @@ async function nextSong(back) {
   }
 }
 
-function sendTrack(artist, title) {
+// → while a demo runs: the next demo (in a show: the next act) at once, and the next song in
+// Spotify with it. The song that → asked for then only shows its name: the demo or the act
+// already changed for it, so the "now playing" watcher must not change it a second time.
+// The radio has no songs to skip (Space changes station), and Last.fm can only listen.
+const SKIP_WAIT = 15000; // a song that comes later than this is not the one → asked for
+let skippedAt = -Infinity;
+let premiumSaid = false;
+function forward(running) {
+  ex.ufo_forward(demo);
+  if (!running || activeKind === 'radio' || !spotify.connected()) return;
+  skippedAt = performance.now();
+  spotify.skip().catch((e) => {
+    skippedAt = -Infinity;
+    // said once, not on every press: → still steps through the demos without Premium
+    if (e.status === 403 && !premiumSaid) say('The demo changed, but Spotify only allows skipping songs from other apps with Premium.', 7000);
+    premiumSaid ||= e.status === 403;
+  });
+}
+
+/** `skipped`: the song → asked for, which must not move a show on again. */
+function sendTrack(artist, title, skipped = false) {
   // (also used from the console to test: ufo.sendTrack('ARTIST', 'SONG'))
   const bytes = new TextEncoder().encode(`${artist}\n${title}`).slice(0, 1024);
   new Uint8Array(mem(), ex.ufo_text_buf(demo), 1024).set(bytes);
-  ex.ufo_set_track(demo, bytes.length);
+  if (skipped && ex.ufo_set_skipped_track) ex.ufo_set_skipped_track(demo, bytes.length);
+  else ex.ufo_set_track(demo, bytes.length);
 }
 
 window.ufo.sendTrack = (a, t) => sendTrack(a, t);
@@ -903,9 +938,11 @@ window.ufo.showArtist = (artist, title = '') => {
 // A new song (from Spotify or Last.fm): its name, a new demo, the artist's photos.
 let firstSong = true;
 async function songStarted(artist, title, mainArtist, first, album) {
-  sendTrack(artist, title);
+  const asked = performance.now() - skippedAt < SKIP_WAIT; // → already changed the demo for it
+  skippedAt = -Infinity;
+  sendTrack(artist, title, asked);
   // the first song keeps the demo that is already running; the concert keeps its stage
-  if (follow.checked && !firstSong && !inConcert()) {
+  if (follow.checked && !firstSong && !inConcert() && !asked) {
     if (juke.value === '2') ex.ufo_random_demo(demo);
     else ex.ufo_next_demo(demo);
   }
@@ -986,8 +1023,11 @@ startLastfm();
 // back from the Spotify login into a show's own address: the show starts, the guide's last
 // step can wait (it would hold the show back until it is closed)
 if (showFromLink && spotify.connected()) localStorage.removeItem('ufo.guide.resume');
-// a show's own address goes straight into the show, without the welcome
-guide.init({ welcome: !showFromLink && !sentClientId });
+guide.init();
+guideCta.addEventListener('click', () => {
+  guideCta.hidden = true;
+  guide.openG();
+});
 // the Client ID came from the computer's QR code: one tap logs in
 if (sentClientId && !spotify.connected()) {
   offer('♪ Connect Spotify', { run: () => guide.connectSpotify(sentClientId) });
@@ -1004,7 +1044,10 @@ refreshPlaylists = initPlaylists({
     start();
   },
 });
+// a show's own address goes straight into the show; otherwise the demo runs without sound
+// (back from the Spotify login, the guide is open on its last step instead)
 if (showOnStart && !guide.isOpen()) start();
+else if (!guide.isOpen()) start({ sound: false });
 
 async function playlistFrom(text, fallbackName) {
   if (!spotify.connected()) {

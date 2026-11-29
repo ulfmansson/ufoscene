@@ -391,13 +391,23 @@ impl Demo {
 
     /// The page wrote "artist\ntrack" (UTF-8, `len` bytes) into `text_buf`.
     pub fn set_track(&mut self, len: usize) {
+        self.show_track(len);
+        self.songs += 1;
+    }
+
+    /// The song that → asked for (`set_track` otherwise): its name shows, but it is not a new
+    /// song for a show, since → already moved the show on to the next act.
+    pub fn set_skipped_track(&mut self, len: usize) {
+        self.show_track(len);
+    }
+
+    fn show_track(&mut self, len: usize) {
         let s = String::from_utf8_lossy(&self.text_buf[..len.min(TEXT_BUF)]).to_string();
         let mut it = s.splitn(2, '\n');
         let artist = font::clean(it.next().unwrap_or(""), 40);
         let track = font::clean(it.next().unwrap_or(""), 48);
         self.track = Some((artist, track));
         self.track_t = self.t;
-        self.songs += 1;
     }
 
     /// The page wrote a new 256×256 picture into `image_buf`.
@@ -808,6 +818,25 @@ mod tests {
         assert_eq!(d.skips, skips.wrapping_add(1));
         assert_eq!(d.state().2, "LIVE CONCERT", "the arrows keep the show on");
         assert_eq!(d.state().0, 7);
+    }
+
+    #[test]
+    fn the_song_that_the_arrow_asked_for_shows_without_counting_as_a_new_song() {
+        let mut d = Demo::new();
+        let mut t = 10.0;
+        d.concert(0);
+        run(&mut d, &mut t, 1.0);
+        let (songs, skips) = (d.songs, d.skips);
+        d.forward();
+        let len = "QUEEN\nSONG".len();
+        d.text_buf[..len].copy_from_slice(b"QUEEN\nSONG");
+        d.set_skipped_track(len);
+        run(&mut d, &mut t, 1.0);
+        assert_eq!(d.track, Some(("QUEEN".to_string(), "SONG".to_string())), "its name shows");
+        assert_eq!(d.songs, songs, "the show moves on once, for the arrow");
+        assert_eq!(d.skips, skips.wrapping_add(1));
+        d.set_track(len);
+        assert_eq!(d.songs, songs + 1, "any other song still counts");
     }
 
     #[test]

@@ -82,6 +82,14 @@
     background: rgba(0,0,0,.75); color: #fff; padding: 8px 14px;
     font: 14px ui-monospace, Menlo, monospace; transition: opacity 1s; opacity: 0; pointer-events: none;
   }
+  /* the button at the top of the running demo until the sound starts (ufo.js) */
+  #guide-cta {
+    position: fixed; top: 3vh; left: 50%; transform: translateX(-50%); z-index: 5; display: none;
+    font: bold 15px ui-monospace, Menlo, monospace; color: #000; background: #ff8800;
+    border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 8px 16px; cursor: pointer; white-space: nowrap;
+  }
+  body.running #guide-cta:not([hidden]) { display: block; }
+  #guide-cta:hover, #guide-cta:focus-visible { background: #ffdd88; outline: none; }
   /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()) */
   #act {
     position: fixed; bottom: 12vh; left: 50%; transform: translateX(-50%); z-index: 11;
@@ -219,7 +227,7 @@
   <div id="explain-keys" class="explain" hidden>
     <ul>
       <li><kbd>Space</kbd> start, then the next song or station (<kbd>B</kbd> the one before) · <kbd>P</kbd> or <kbd>Esc</kbd> this panel</li>
-      <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act) · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> the demo before or after (in a show: the act); with Spotify <kbd>→</kbd> also plays the next song · <kbd>N</kbd> next part · <kbd>R</kbd> a random demo</li>
       <li><kbd>C</kbd> <kbd>U</kbd> <kbd>K</kbd> the shows · <kbd>F</kbd> fullscreen · <kbd>T</kbd> TV mode · <kbd>Q</kbd> QR code to share · <kbd>G</kbd> setup guide</li>
     </ul>
   </div>
@@ -270,7 +278,7 @@
       <button id="builtin">Use the built-in list</button>
     </div>
     <div id="result"></div>
-    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits (the same key again ends a show; ufoscene.net/kite, /queen and /ukraine open a show directly) · <kbd>G</kbd> setup guide</div>
+    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits (the same key again ends a show; ufoscene.net/kite, /queen and /ukraine open a show directly) · <kbd>G</kbd> setup guide</div>
   </details>
   <div class="row">
     <button id="share-ufo">Share ufoscene.net</button> <button id="show-qr" title="Q">QR code (Q)</button>
@@ -279,6 +287,7 @@
     <span>— free and open source, made with love for the demo scene</span>
   </div>
 </div>
+<button id="guide-cta" type="button">♪ Add music — open the setup guide</button>
 <div id="toast"></div>
 <a id="act" hidden rel="noopener"></a>
 <script type="module" src="ufo.js"></script>
