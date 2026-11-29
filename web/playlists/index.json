@@ -145,5 +145,12 @@
     "title": "Svensk fest",
     "file": "party.txt",
     "spotify": "https://open.spotify.com/playlist/7GjVXOSrVAC4b6cmu6rBjU"
+  },
+  {
+    "id": "show-unplugged",
+    "group": "show",
+    "title": "MTV Unplugged",
+    "file": "unplugged.txt",
+    "spotify": ""
   }
 ]

@@ -23,7 +23,7 @@ const store = {
 
 // The page's own folder, whichever address it was opened on: ufoscene.net/ also for
 // ufoscene.net/kite, /kite/ and /callback, so the redirect URI is the one registered.
-const PAGE_WORDS = /(^|\/)(callback|kite|queen|concert|ukraine|party)\/?$/i;
+const PAGE_WORDS = /(^|\/)(callback|kite|queen|concert|ukraine|party|unplugged)\/?$/i;
 export const pageBase = () => new URL(location.pathname.replace(PAGE_WORDS, '$1'), location.origin).href;
 export const redirectUri = () => new URL('callback', pageBase()).href;
 
