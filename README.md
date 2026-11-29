@@ -325,9 +325,25 @@ can log in. Skipping songs and *Play it now* also need Premium. Port 8100 is fix
 redirect URI names it: if it is taken, use `PORT=8200 ./run.sh` and register that port's
 redirect URI too.
 
-### Spotify on a phone
+### A show on a phone
 
-Typing a Client ID on a phone is no fun, so connect on a computer first and press
+The simplest way needs no account on the page: open a show's address on the phone, such as
+<https://ufoscene.net/kite>, and tap **▶ Play it in Spotify**. That opens the show's music in the
+Spotify app (a public playlist or record, Free or Premium) and starts the show again in the
+same tap, so the acts keep time with the music: Kite at Dalhalla follows the record's own song
+lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
+them). Press play in Spotify and come back: **🎤 Let the lights hear it** lets the microphone
+hear the music, so the lights follow its beat. Spotify Free plays most albums and playlists
+shuffled on a phone; with Premium the songs come in the show's order.
+
+The shows' links live in `web/playlists/index.json` (group `show`, not listed in the panel)
+once `site/publish-playlists.mjs` has made them (below). Until then Kite opens a Spotify search
+for its record, and the other shows say to put the music on.
+
+### Spotify connected on a phone
+
+With your own Spotify app connected (Premium), the show starts its music itself and skips with
+it. Typing a Client ID on a phone is no fun, so connect on a computer first and press
 **📱 On your phone** next to Spotify in the panel. A QR code to `ufoscene.net/#spotify=<Client ID>`
 stays on the screen for 30 seconds. The phone that scans it gets the Client ID (it only names
 the app, the login uses PKCE and no secret) and offers **Connect Spotify**: one tap and a
@@ -380,6 +396,10 @@ Spotify playlists, the panel offers them to everyone: **Open in Spotify** works 
 A playlist started from the page (**Play in Spotify** or **Play it now**) plays forever: it
 starts on a random song, shuffles, and starts over when it reaches the end. **Open in Spotify**
 leaves shuffle and repeat to the Spotify app.
+
+The shows' setlists are in the same index under the group `show`: the panel does not list
+them, a show opens its own (**▶ Play it in Spotify**). A setlist with `# album:` (Kite's) links
+the record itself instead of a playlist, so it plays as it was on the night.
 
 To publish them (the site owner, once), stop `./run.sh` and run:
 

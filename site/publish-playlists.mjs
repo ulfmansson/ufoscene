@@ -15,7 +15,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { parsePlaylist, makePlaylist } from '../web/spotify.js';
+import { parsePlaylist, makePlaylist, findAlbum } from '../web/spotify.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LISTS = join(ROOT, 'web', 'playlists');
@@ -23,6 +23,8 @@ const INDEX = join(LISTS, 'index.json');
 const API = 'https://api.spotify.com/v1';
 const SCOPES = 'playlist-modify-public playlist-modify-private';
 const playlistId = (link) => link?.match(/playlist[/:]([A-Za-z0-9]{22})/)?.[1] || null;
+// a show's setlist that is a whole record (# album:) links the record itself instead
+const linked = (link) => !!playlistId(link) || /^https:\/\/open\.spotify\.com\/album\/[A-Za-z0-9]{22}$/.test(link || '');
 
 // ---------------------------------------------------------------- arguments
 
@@ -42,7 +44,7 @@ const siteConfig = await readFile(join(ROOT, 'site', 'config.json'), 'utf8').the
 const clientId = opt('--client-id') || process.env.SPOTIFY_CLIENT_ID || siteConfig.spotifyClientId || '';
 
 const index = JSON.parse(await readFile(INDEX, 'utf8'));
-const todo = index.filter((p) => !playlistId(p.spotify));
+const todo = index.filter((p) => !linked(p.spotify));
 console.log(`${index.length} lists in web/playlists/index.json, ${todo.length} without a Spotify link.`);
 if (!todo.length) process.exit(0);
 for (const p of todo) console.log(`  - ${p.title} (${p.file})`);
@@ -134,6 +136,17 @@ const problems = [];
 for (const entry of todo) {
   try {
     const list = parsePlaylist(await readFile(join(LISTS, entry.file), 'utf8'), entry.title);
+    // "# album: Live At Dalhalla": the record plays the setlist, in order, as it was on the night
+    const artist = list.album && list.songs[0]?.split(/\s+[-–—]\s+/)[0];
+    const record = artist && (await findAlbum(artist, list.album, call).catch(() => null));
+    if (record) {
+      entry.spotify = `https://open.spotify.com/album/${record.uri.split(':').pop()}`;
+      made++;
+      await writeFile(INDEX, JSON.stringify(index, null, 2) + '\n');
+      console.log(`${entry.title}: the record ${record.label} (${record.tracks} songs) → ${entry.spotify}`);
+      continue;
+    }
+    if (list.album) problems.push(`${entry.title}: no record "${list.album}" on Spotify, made a playlist of its songs instead`);
     const pl = await makePlaylist(
       list.name,
       list.songs,
@@ -153,6 +166,6 @@ for (const entry of todo) {
   }
 }
 
-console.log(`\nMade ${made} of ${todo.length} playlists; their links are in web/playlists/index.json.`);
+console.log(`\nLinked ${made} of ${todo.length} lists (playlists made, or records found); the links are in web/playlists/index.json.`);
 if (problems.length) console.log(`\nNot found or failed:\n  ${problems.join('\n  ')}`);
 if (made) console.log('\nCommit web/playlists/index.json and deploy.');
