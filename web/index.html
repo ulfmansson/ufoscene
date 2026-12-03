@@ -31,9 +31,10 @@
     background-size: 100% 100%, 100% calc(100% / 216);
   }
   body.tv #crt { display: none; }
+  /* the panel spans almost the full height (3vh free top and bottom); the demo list takes the room left */
   #panel {
-    position: absolute; inset: 0; margin: auto; width: min(780px, 94vw); height: fit-content; max-height: 92vh;
-    overflow: auto; box-sizing: border-box;
+    position: absolute; inset: 0; margin: auto; width: min(780px, 94vw); height: 94vh; height: 94dvh;
+    overflow: auto; box-sizing: border-box; display: flex; flex-direction: column;
     background: #0055aa; color: #fff; border: 3px solid #fff; box-shadow: 8px 8px 0 #000;
     font: 15px/1.5 ui-monospace, Menlo, monospace; padding: 16px 20px;
   }
@@ -61,9 +62,10 @@
   #panel .explain p { margin: 4px 0; }
   #panel .explain ul { margin: 4px 0; padding-left: 1.4em; }
   #panel .explain li { margin: 3px 0; }
+  #panel > * { flex-shrink: 0; }
   #demos {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px;
-    max-height: 30vh; overflow: auto; background: #003a77; padding: 4px; margin: 6px 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: min-content; gap: 2px;
+    flex: 1 0 30vh; min-height: 30vh; overflow: auto; background: #003a77; padding: 4px; margin: 6px 0;
   }
   #demos div { padding: 2px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #demos div:hover { background: #ff8800; color: #000; }
