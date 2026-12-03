@@ -59,7 +59,7 @@ const GUESTS: [Look; 2] = [
 ];
 
 /// A number in 0..1 from `n`, the same every frame.
-fn noise(n: u32) -> f32 {
+pub(super) fn noise(n: u32) -> f32 {
     let mut h = n.wrapping_mul(0x9E37_79B1) ^ 0x5bd1_e995;
     h ^= h >> 15;
     h = h.wrapping_mul(0x85EB_CA77);
@@ -68,7 +68,7 @@ fn noise(n: u32) -> f32 {
 }
 
 /// How the candle at `i` flickers at `t`, about 0.75..1.
-fn flicker(t: f32, i: u32) -> f32 {
+pub(super) fn flicker(t: f32, i: u32) -> f32 {
     let p = noise(i) * 40.0;
     0.86 + 0.08 * (t * 11.0 + p).sin() + 0.06 * (t * 23.0 + p * 1.7).sin()
 }

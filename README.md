@@ -313,6 +313,7 @@ There are a few. No spoilers, only hints:
 - The calendar and the clock: some days and some nights are special, in a Swedish way.
 - The browser console has something to say to sceners.
 - And sometimes something just flies by on its own.
+- A quiet concert in a church, for a piano and a ståbas: two keys, one after the other.
 - A secret show that no key opens. Donate at least 500 kr to the defence of Ukraine on
   [pi.ufoscene.net/concert](https://pi.ufoscene.net/concert) and you get the link. With 5000 kr
   it plays for everyone on ufoscene.net at a time you pick, with your dedication on the stage
