@@ -429,7 +429,8 @@ $('tap-go').addEventListener('click', () => {
 // K: Kite at Dalhalla, as long as the record Live At Dalhalla (playlists/kite-dalhalla.txt).
 // S: Svensk fest, an hour of Swedish 80s and 90s party hits, one per artist (playlists/party.txt).
 // A: Nirvana's MTV Unplugged in New York, as long as the record (playlists/unplugged.txt).
-// P then B: PianoBasso, piano and ståbas, the record Tranquillo IV (playlists/pianobasso.txt).
+// P then B, an easter egg with no button: PianoBasso, piano and ståbas, the record Tranquillo IV
+// (playlists/pianobasso.txt, not in the playlists' index.json).
 // Also the panel's buttons, the shows' addresses (ufoscene.net/kite, /queen, /ukraine, or
 // #kite …), or ufo.concert('kite'). The secret show has no key: a donor's secret link or a
 // booked public concert opens it (concerts.js), with a dedication on the LED wall.
@@ -653,7 +654,6 @@ $('ukraine-go').addEventListener('click', () => concert('ukraine'));
 $('kite-go').addEventListener('click', () => concert('kite'));
 $('party-go').addEventListener('click', () => concert('party'));
 $('unplugged-go').addEventListener('click', () => concert('unplugged'));
-$('pianobasso-go').addEventListener('click', () => concert('pianobasso'));
 
 // Share: the system share sheet where there is one, otherwise copy the link. A page on this
 // computer (127.0.0.1) shares https://ufoscene.net instead, since nobody else can open it.

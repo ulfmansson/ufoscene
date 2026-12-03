@@ -164,7 +164,6 @@ back into BlackHole, which would loop the sound.
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
 | **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
 | **A** | MTV Unplugged, Nirvana's acoustic night in New York, 54 minutes, as long as the record (below); **A** again ends it |
-| **P** then **B** | PianoBasso, piano and ståbas in a candlelit church, 31 minutes, as long as the record *Tranquillo IV* (below); **P B** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
 | **G** | setup checklist: checks song names, Spotify and the sound live (the wizard until it has been seen once) |
@@ -174,9 +173,9 @@ and **Start** carries on. **🥁 Tap the beat** in the settings does what **D** 
 on the screen are the beat.
 
 `http://127.0.0.1:8100/#42` opens demo 42. Each show has an address of its own that goes
-straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite`, `/unplugged`
-and `/pianobasso`, such as <https://ufoscene.net/kite>; `#queen`, `#ukraine`, `#kite`, `#party`,
-`#unplugged` and `#pianobasso` do the same.
+straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite` and
+`/unplugged`, such as <https://ufoscene.net/kite>; `#queen`, `#ukraine`, `#kite`, `#party` and
+`#unplugged` do the same.
 
 ## The 30-minute concert
 
@@ -277,28 +276,6 @@ With Spotify connected, **A** plays the album *MTV Unplugged In New York* itself
 record's own track lengths. As in the other shows, the players are pixel people rather than
 portraits; only the staging nods to the original.
 
-### PianoBasso
-
-Press **P** and then **B** within a second and a half (or **🎹 PianoBasso**, or
-<https://ufoscene.net/pianobasso>) for the Swedish duo PianoBasso, piano and ståbas, both in
-black, playing their record *Tranquillo IV* (Naxos Sweden, 2026): 31:23, nine pieces, one act
-each. **P** opens the panel on the way, and **B** starts the show from it, as the panel's own
-button does. The stage is a stone church by candle light: whitewashed walls, three tall arched
-windows, iron candelabras, a black grand piano with its lid up and the bass player standing in
-its curve, bowing slowly or plucking.
-
-The windows follow the music: the moon for Satie's *Gnossienne No. 1*, rain running down the
-glass for Chopin's *Prelude in E minor*, a dawn with birds on the sills for *In a Monastery
-Garden*, and for the last piece, Bach's *Largo in F minor*, the church goes down to the
-candles before *TACK!*. The *Interlude* is the bass alone, the piano in the dark. The camera
-takes it slowly: every piece opens on the whole church, then the hands on the keys, the bow,
-the windows. Each piece is named in the corner with its composer as it starts.
-
-With Spotify connected, **P B** plays the album *Tranquillo IV* in order (the setlist
-[`web/playlists/pianobasso.txt`](web/playlists/pianobasso.txt) names it with `# album:`, and
-falls back to the pieces one by one). Without song names the acts follow the record's own track
-lengths. The players are pixel people rather than portraits, and the staging is made up.
-
 ### Svensk fest
 
 Press **S** (or **🇸🇪 Svensk fest**, or `#party`) for an hour-long Swedish party on the concert
@@ -336,6 +313,7 @@ There are a few. No spoilers, only hints:
 - The calendar and the clock: some days and some nights are special, in a Swedish way.
 - The browser console has something to say to sceners.
 - And sometimes something just flies by on its own.
+- A quiet concert in a church, for a piano and a ståbas: two keys, one after the other.
 - A secret show that no key opens. Donate at least 500 kr to the defence of Ukraine on
   [pi.ufoscene.net/concert](https://pi.ufoscene.net/concert) and you get the link. With 5000 kr
   it plays for everyone on ufoscene.net at a time you pick, with your dedication on the stage

@@ -152,12 +152,5 @@
     "title": "MTV Unplugged",
     "file": "unplugged.txt",
     "spotify": ""
-  },
-  {
-    "id": "show-pianobasso",
-    "group": "show",
-    "title": "PianoBasso",
-    "file": "pianobasso.txt",
-    "spotify": ""
   }
 ]
