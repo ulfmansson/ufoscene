@@ -59,6 +59,15 @@
     font: inherit; font-size: 13px; color: #0055aa; background: #fff; border: 0; padding: 2px 10px; cursor: pointer;
   }
   .cmd button.done { background: #ff8800; color: #000; }
+  /* copy symbol: on every command block and after the inline commands and addresses worth copying */
+  .cmd button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; }
+  button.cp {
+    font: inherit; font-size: 12px; color: #ffdd88; background: none; border: 1px solid transparent; cursor: pointer;
+    padding: 0 3px; margin-left: 2px; vertical-align: -2px; line-height: 1;
+  }
+  button.cp:hover, button.cp:focus-visible { border-color: #ffdd88; outline: none; }
+  button.cp.done { color: #9f9; }
+  .cmd svg, button.cp svg { width: 14px; height: 14px; display: block; }
   .tip, .warn { margin: 8px 0; padding: 6px 10px; font-size: 14px; }
   .tip { background: #004a99; border-left: 3px solid #88ccff; }
   .warn { background: #5a2a00; border-left: 3px solid #ff8800; }
@@ -233,12 +242,12 @@
     <p class="works"><b>Browser:</b> Chrome, Edge or Firefox · <b>Cast tab:</b> <span class="n">✗ the demo, not the music</span> ·
       <b>Install:</b> nothing, if the sound driver offers Stereo Mix</p>
     <ol class="steps">
-      <li>Press <kbd>Win</kbd>+<kbd>R</kbd>, type <code>mmsys.cpl</code>, press Enter, open the <b>Recording</b> tab.</li>
+      <li>Press <kbd>Win</kbd>+<kbd>R</kbd>, type <code class="cp">mmsys.cpl</code>, press Enter, open the <b>Recording</b> tab.</li>
       <li>Right-click the list → <b>Show Disabled Devices</b>. Right-click <b>Stereo Mix</b> → <b>Enable</b>.
           (Not there? Your sound driver does not offer it; use A or B.)</li>
       <li>In UFO press <kbd>G</kbd> → <b>Set it up</b>, choose <b>The microphone</b> and press <b>Start</b>. When Chrome asks, allow it.</li>
       <li>Tell Chrome to use Stereo Mix: click the icon left of the address → <b>Site settings</b> → Microphone, or open
-          <code>chrome://settings/content/microphone</code> and pick <b>Stereo Mix</b>. Reload UFO and press Start.</li>
+          <code class="cp">chrome://settings/content/microphone</code> and pick <b>Stereo Mix</b>. Reload UFO and press Start.</li>
     </ol>
   </section>
 
@@ -297,7 +306,7 @@
     <h3>Spotify connected (Premium): the show starts and skips the music itself</h3>
     <ol class="steps">
       <li>On a computer, connect your own Spotify app (see <a href="#songs">Song names</a>). Add
-          <code>https://ufoscene.net/callback</code> to its redirect URIs if it was made for <code>./run.sh</code>.</li>
+          <code class="cp">https://ufoscene.net/callback</code> to its redirect URIs if it was made for <code>./run.sh</code>.</li>
       <li>Press <kbd>P</kbd> and <b>📱 On your phone</b> next to Spotify, and scan the QR code with the phone.</li>
       <li>On the phone, tap <b>Connect Spotify</b> and agree in Spotify. Then open
           <a href="https://ufoscene.net/kite">ufoscene.net/kite</a>.</li>
@@ -398,7 +407,7 @@
       <li>Open <a href="http://127.0.0.1:8100/">http://127.0.0.1:8100/</a> in Chrome. Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
     </ol>
     <div class="tip"><b>Linker errors about <code>DEVELOPER_DIR</code> or <code>SDKROOT</code>?</b> A tool such as Nix left
-      them behind; <code>run.sh</code> clears them, but for plain <code>cargo</code> run <code>unset DEVELOPER_DIR SDKROOT</code> first.</div>
+      them behind; <code>run.sh</code> clears them, but for plain <code>cargo</code> run <code class="cp">unset DEVELOPER_DIR SDKROOT</code> first.</div>
 
     <h3>Linux (and Raspberry Pi)</h3>
     <ol class="steps">
@@ -422,11 +431,11 @@
 
     <h3>Good to know</h3>
     <ul>
-      <li>Port 8100 is taken? <code>PORT=8200 ./run.sh</code>.</li>
+      <li>Port 8100 is taken? <code class="cp">PORT=8200 ./run.sh</code>.</li>
       <li><code>http://127.0.0.1:8100/#42</code> opens demo 42.</li>
-      <li>Spotify on your own copy: register <code>http://127.0.0.1:8100/callback</code> as the redirect URI
+      <li>Spotify on your own copy: register <code class="cp">http://127.0.0.1:8100/callback</code> as the redirect URI
           (Spotify accepts <code>127.0.0.1</code>, not <code>localhost</code>). See <a href="#songs">Song names</a>.</li>
-      <li>Tests: <code>cargo test --release</code>. More in the
+      <li>Tests: <code class="cp">cargo test --release</code>. More in the
           <a href="https://github.com/ulfmansson/ufoscene#develop" target="_blank" rel="noopener">README</a>.</li>
     </ul>
   </section>
@@ -449,12 +458,12 @@
         and open <a href="http://127.0.0.1:8310/">http://127.0.0.1:8310/</a>.</li>
       <li>Publish <code>site/dist/</code> on one host:
         <ul>
-          <li><b>Cloudflare</b> (free): <code>cd ~/ufoscene/site && npx wrangler@4 login && ./deploy-cloudflare.sh</code></li>
-          <li><b>Netlify</b> (free plan): <code>cd ~/ufoscene/site && npx netlify-cli deploy --prod --dir dist</code></li>
+          <li><b>Cloudflare</b> (free): <code class="cp">cd ~/ufoscene/site && npx wrangler@4 login && ./deploy-cloudflare.sh</code></li>
+          <li><b>Netlify</b> (free plan): <code class="cp">cd ~/ufoscene/site && npx netlify-cli deploy --prod --dir dist</code></li>
           <li><b>GitHub Pages</b> (free for public repositories): publish the contents of <code>dist/</code> to a Pages branch.</li>
-          <li><b>AWS</b> S3 + CloudFront with Pulumi, custom domain included: <code>cd ~/ufoscene/site && AWS_PROFILE=&lt;your-profile&gt; ./deploy.sh dev</code></li>
+          <li><b>AWS</b> S3 + CloudFront with Pulumi, custom domain included: <code class="cp">cd ~/ufoscene/site && AWS_PROFILE=&lt;your-profile&gt; ./deploy.sh dev</code></li>
         </ul></li>
-      <li>Using Spotify? Add <code>https://your.domain/callback</code> as a redirect URI in your Spotify app.</li>
+      <li>Using Spotify? Add <code class="cp">https://your.domain/callback</code> as a redirect URI in your Spotify app.</li>
     </ol>
     <div class="tip"><b>All the details</b> (domains, DNS, costs, Spotify's rules for public sites) are in
       <a href="https://github.com/ulfmansson/ufoscene/blob/main/site/README.md" target="_blank" rel="noopener">site/README.md</a>.</div>
@@ -497,19 +506,32 @@
   </footer>
 </main>
 <script>
-  // Copy buttons next to commands.
-  for (const b of document.querySelectorAll('.cmd button')) {
+  // Copy symbols: the button beside each command block, and a small one after each <code class="cp">.
+  const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H3V3h12v2"/></svg>';
+  const ICON_DONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>';
+  const copyButton = (b, src, label) => {
+    const idle = () => { b.innerHTML = ICON_COPY + label; b.classList.remove('done'); };
+    b.type = 'button';
+    b.title = 'Copy';
+    b.setAttribute('aria-label', `Copy ${src.textContent}`);
+    idle();
     b.addEventListener('click', async () => {
-      const text = b.previousElementSibling.textContent;
       try {
-        await navigator.clipboard.writeText(text);
-        b.textContent = 'Copied';
+        await navigator.clipboard.writeText(src.textContent);
+        b.innerHTML = ICON_DONE + (label && 'Copied');
         b.classList.add('done');
-        setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1500);
+        setTimeout(idle, 1500);
       } catch {
-        getSelection().selectAllChildren(b.previousElementSibling); // select it for Cmd/Ctrl+C
+        getSelection().selectAllChildren(src); // select it for Cmd/Ctrl+C
       }
     });
+  };
+  for (const b of document.querySelectorAll('.cmd button')) copyButton(b, b.previousElementSibling, 'Copy');
+  for (const c of document.querySelectorAll('code.cp')) {
+    const b = document.createElement('button');
+    b.className = 'cp';
+    c.after(b);
+    copyButton(b, c, '');
   }
   // Mark the guide that matches this device.
   const ua = navigator.userAgent;
