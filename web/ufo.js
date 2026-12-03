@@ -115,10 +115,10 @@ if (eggHash) history.replaceState(null, '', location.pathname + location.search)
 const fromHash = parseInt(location.hash.slice(1), 10);
 if (fromHash >= 1 && fromHash <= demos.length) ex.ufo_set_demo(demo, fromHash - 1);
 // A show's own address starts it as soon as the page is ready (see the end of this file):
-// ufoscene.net/kite, /queen (or /concert), /ukraine and /unplugged, or #kite, #queen, #concert,
-// #ukraine, #party, #unplugged.
-const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged' };
-const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
+// ufoscene.net/kite, /queen (or /concert), /ukraine, /unplugged and /pianobasso, or #kite, #queen,
+// #concert, #ukraine, #party, #unplugged, #pianobasso.
+const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', pianobasso: 'pianobasso' };
+const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|pianobasso)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
 let showOnStart = Object.hasOwn(SHOW_LINKS, linkWord) ? SHOW_LINKS[linkWord] : null;
 const showFromLink = showOnStart;
 
@@ -429,6 +429,7 @@ $('tap-go').addEventListener('click', () => {
 // K: Kite at Dalhalla, as long as the record Live At Dalhalla (playlists/kite-dalhalla.txt).
 // S: Svensk fest, an hour of Swedish 80s and 90s party hits, one per artist (playlists/party.txt).
 // A: Nirvana's MTV Unplugged in New York, as long as the record (playlists/unplugged.txt).
+// P then B: PianoBasso, piano and ståbas, the record Tranquillo IV (playlists/pianobasso.txt).
 // Also the panel's buttons, the shows' addresses (ufoscene.net/kite, /queen, /ukraine, or
 // #kite …), or ufo.concert('kite'). The secret show has no key: a donor's secret link or a
 // booked public concert opens it (concerts.js), with a dedication on the LED wall.
@@ -441,6 +442,7 @@ const SHOWS = {
   kite: { id: 3, setlist: 'playlists/kite-dalhalla.txt', key: 'K', name: 'Kite at Dalhalla' },
   party: { id: 4, setlist: 'playlists/party.txt', key: 'S', name: 'Svensk fest' },
   unplugged: { id: 5, setlist: 'playlists/unplugged.txt', key: 'A', name: 'MTV Unplugged' },
+  pianobasso: { id: 6, setlist: 'playlists/pianobasso.txt', key: 'P B', name: 'PianoBasso' },
 };
 let secretOpen = false; // a right secret link, or a public concert, opened it on this page
 let showNote = ''; // the dedication for the next show's LED wall
@@ -614,7 +616,7 @@ function beginShow(show) {
   playSetlist(show);
 }
 
-/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', or 'secret' once unlocked); the same show again ends it. */
+/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', 'pianobasso', or 'secret' once unlocked); the same show again ends it. */
 function concert(show = 'rock') {
   if (!SHOWS[show] || (show === 'secret' && !secretOpen)) return;
   if (inConcert() && currentShow === show) {
@@ -651,6 +653,7 @@ $('ukraine-go').addEventListener('click', () => concert('ukraine'));
 $('kite-go').addEventListener('click', () => concert('kite'));
 $('party-go').addEventListener('click', () => concert('party'));
 $('unplugged-go').addEventListener('click', () => concert('unplugged'));
+$('pianobasso-go').addEventListener('click', () => concert('pianobasso'));
 
 // Share: the system share sheet where there is one, otherwise copy the link. A page on this
 // computer (127.0.0.1) shares https://ufoscene.net instead, since nobody else can open it.
@@ -825,6 +828,10 @@ window.addEventListener('pointerdown', (e) => {
   if (e.target instanceof Element && e.target.closest('button, a, #guide')) return;
   tap(e.timeStamp);
 });
+// P then B (within PB_GAP_MS) starts PianoBasso. P has opened the panel by then, so the show
+// starts the way the panel's own button does: Start closes the panel and begins it.
+const PB_GAP_MS = 1500;
+let pAt = -Infinity;
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target === guideCta) return;
   const k = e.key.toLowerCase();
@@ -833,6 +840,17 @@ window.addEventListener('keydown', (e) => {
     if (k === 'escape') guide.close();
     return;
   }
+  if (k === 'p' && e.repeat) {
+    e.preventDefault(); // holding P down must not flick the panel open and shut
+    return;
+  }
+  if (k === 'b' && e.timeStamp - pAt < PB_GAP_MS) {
+    pAt = -Infinity;
+    concert('pianobasso');
+    e.preventDefault();
+    return;
+  }
+  if (k === 'p') pAt = e.timeStamp;
   const running = panel.style.display === 'none';
   if ((k === ' ' || k === 'enter') && running && !soundStarted) start();
   else if (activeKind === 'radio' && radio && ((k === ' ' && running) || k === 'b')) (k === 'b' ? radio.prev() : radio.next()).catch(() => {});

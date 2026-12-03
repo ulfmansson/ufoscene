@@ -39,6 +39,11 @@
 //! acoustic guitars, a cello and brushes, filmed in slow shots with a close-up of the
 //! singer now and then.
 //!
+//! A seventh, PIANOBASSO (P then B on the page, `#pianobasso`), is the Swedish duo
+//! PianoBasso, piano and ståbas, playing their record *Tranquillo IV* (2026) in a stone church
+//! by candle light, one act per piece, as long as the record (31:23, 9 pieces). It has a stage
+//! of its own (`pianobasso`), filmed in slow shots of its own.
+//!
 //! The four shows on the rock stage are filmed rather than shown from one seat: the stage
 //! is drawn whole and a camera crew (`camera`) cuts between the band, the LED wall and the
 //! crowd on the beat, flies over the stage between shots and sways a little like a hand-held
@@ -55,6 +60,7 @@ use crate::font;
 use camera::{Camera, Cue, Spots};
 
 mod dalhalla;
+mod pianobasso;
 mod unplugged;
 
 /// How long the rock concert lasts, in seconds.
@@ -108,14 +114,30 @@ pub const UNPLUGGED_SONGS: [(&str, f32); 14] = [
 ];
 /// How long the acoustic show lasts: the whole record, 53:50.
 pub const UNPLUGGED_SECONDS: f32 = 3230.0;
+/// PianoBasso: the pieces of the record *Tranquillo IV* (2026), in order, with their lengths
+/// in seconds. Their composers are in `pianobasso::COMPOSERS`.
+pub const PIANOBASSO_SONGS: [(&str, f32); 9] = [
+    ("GNOSSIENNE NO. 1", 223.0),
+    ("PRELUDE, CELLO SUITE NO. 1", 198.0),
+    ("INTERLUDE", 51.0),
+    ("PRELUDE IN E MINOR", 147.0),
+    ("IN A MONASTERY GARDEN", 296.0),
+    ("ADAGIO IN G MINOR", 276.0),
+    ("O MIO BABBINO CARO", 165.0),
+    ("MELODIE", 230.0),
+    ("LARGO IN F MINOR", 297.0),
+];
+/// How long the PianoBasso show lasts: the whole record, 31:23.
+pub const PIANOBASSO_SECONDS: f32 = 1883.0;
 /// The shows the page can start (`Demo::concert`): the scene's name and its length.
-pub const SHOWS: [(&str, f32); 6] = [
+pub const SHOWS: [(&str, f32); 7] = [
     ("LIVE CONCERT", SECONDS),
     ("UKRAINE LIVE", UKRAINE_SECONDS),
     ("SECRET SHOW", SECRET_SECONDS),
     ("KITE LIVE", KITE_SECONDS),
     ("SVENSK FEST", PARTY_SECONDS),
     ("UNPLUGGED LIVE", UNPLUGGED_SECONDS),
+    ("PIANOBASSO", PIANOBASSO_SECONDS),
 ];
 /// Every show starts from this seed and plays in this palette, so the crowd, the camera's
 /// cuts and the light colours are the same each time it is put on.
@@ -155,6 +177,10 @@ pub fn unplugged_def() -> Def {
     Def { name: SHOWS[5].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Unplugged)) }
 }
 
+pub fn pianobasso_def() -> Def {
+    Def { name: SHOWS[6].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::PianoBasso)) }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Show {
     Rock,
@@ -166,6 +192,8 @@ enum Show {
     Party,
     /// MTV Unplugged in New York: candles, lilies and a chandelier, the band seated.
     Unplugged,
+    /// PianoBasso, Tranquillo IV: piano and ståbas in a stone church by candle light.
+    PianoBasso,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -214,6 +242,12 @@ enum Act {
     Guests,
     /// Unplugged, Where Did You Sleep Last Night: the last song, ending in the long cry.
     Sleep,
+    /// PianoBasso: piano and bass together.
+    Duo,
+    /// PianoBasso, Interlude: the bass alone, the piano in the dark.
+    Interlude,
+    /// PianoBasso, the Largo: the last piece, the church going down to the candles.
+    Largo,
 }
 
 /// How a show runs: its acts (the finale last), how long it lasts, how long an act lasts
@@ -307,6 +341,16 @@ const UNPLUGGED: Plan = Plan {
     songs: &UNPLUGGED_SONGS,
 };
 
+/// PianoBasso, Tranquillo IV: one act per piece of `PIANOBASSO_SONGS`; the Largo is the last.
+const PIANOBASSO: Plan = Plan {
+    acts: &[Act::Duo, Act::Duo, Act::Interlude, Act::Duo, Act::Duo, Act::Duo, Act::Duo, Act::Duo, Act::Largo],
+    length: PIANOBASSO_SECONDS,
+    slot: 210.0,
+    round_until: PIANOBASSO_SECONDS - 600.0,
+    finale_from: PIANOBASSO_SECONDS - 297.0,
+    songs: &PIANOBASSO_SONGS,
+};
+
 const SECRET: Plan = Plan {
     acts: &[Act::Lights, Act::Disco, Act::Pyro, Act::Stadium, Act::Solo, Act::Finale],
     length: SECRET_SECONDS,
@@ -336,6 +380,7 @@ impl Show {
             Show::Kite => &KITE,
             Show::Party => &PARTY,
             Show::Unplugged => &UNPLUGGED,
+            Show::PianoBasso => &PIANOBASSO,
         }
     }
 }
@@ -820,7 +865,7 @@ impl Concert {
             Some(Act::Tape) => mix(pal.at(i as f32 * 0.1 + t * 0.03), rgb(80, 120, 255), 0.4),
             Some(Act::Flares) => rgb(255, 40, 30),
             Some(Act::Fireworks) => rainbow(i as f32 / 8.0 + t * 0.2),
-            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests) => rgb(255, 190, 120),
+            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests | Act::Duo | Act::Interlude | Act::Largo) => rgb(255, 190, 120),
             Some(Act::Hush) => rgb(110, 130, 220),
             Some(Act::Sleep) => rgb(230, 110, 70),
         }
@@ -849,7 +894,7 @@ impl Concert {
             Some(Act::Tape) => pal.at(t * 0.03),
             Some(Act::Flares) => rgb(210, 30, 25),
             Some(Act::Fireworks) => rainbow(t * 0.1),
-            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests) => rgb(150, 90, 40),
+            Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests | Act::Duo | Act::Interlude | Act::Largo) => rgb(150, 90, 40),
             Some(Act::Hush) => rgb(30, 40, 110),
             Some(Act::Sleep) => rgb(140, 40, 30),
         }
@@ -1112,6 +1157,7 @@ impl Concert {
                 Show::Kite => "KITE", // its own stage (`dalhalla`) draws the wall
                 Show::Party => "SVERIGE",
                 Show::Unplugged => "UNPLUGGED", // its own stage (`unplugged`) draws it
+                Show::PianoBasso => "PIANOBASSO", // its own stage (`pianobasso`) draws it
                 Show::Rock => "TONIGHT",
             };
             let w = font::text_width(line, 2, true);
@@ -1304,7 +1350,10 @@ impl Concert {
                     | Act::Alone
                     | Act::Hush
                     | Act::Guests
-                    | Act::Sleep,
+                    | Act::Sleep
+                    | Act::Duo
+                    | Act::Interlude
+                    | Act::Largo,
                 ) => {
                     (0.0, 0.0, 0.0, 0.0)
                 }
@@ -1593,6 +1642,10 @@ impl Effect for Concert {
         if self.show == Show::Unplugged {
             // a stage of its own, filmed by a camera of its own: slow shots and close-ups
             return self.unplugged(fb, c);
+        }
+        if self.show == Show::PianoBasso {
+            // a stage of its own: the church, filmed slowly
+            return self.pianobasso(fb, c);
         }
         // the stage goes into a frame of its own, then the camera films it into `fb`
         let mut stage = std::mem::replace(&mut self.stage, Fb { px: Vec::new() });
@@ -1914,6 +1967,74 @@ mod tests {
         }
         assert_eq!(unplugged::song_caption(4), ["5/14 PENNYROYAL TEA", "SOLO"]);
         for s in ["NIRVANA", "UNPLUGGED IN NEW YORK", "18 NOVEMBER 1993", "THANK YOU", "GOOD NIGHT, NEW YORK"] {
+            assert_eq!(font::clean(s, 40), s);
+        }
+    }
+
+    fn pianobasso_starts() -> Vec<f32> {
+        PIANOBASSO_SONGS.iter().scan(0.0, |at, s| Some(std::mem::replace(at, *at + s.1))).collect()
+    }
+
+    #[test]
+    fn the_pianobasso_show_is_as_long_as_the_record_with_an_act_per_piece() {
+        assert_eq!(PIANOBASSO.acts.len(), PIANOBASSO_SONGS.len());
+        assert_eq!(pianobasso::COMPOSERS.len(), PIANOBASSO_SONGS.len());
+        let record: f32 = PIANOBASSO_SONGS.iter().map(|s| s.1).sum();
+        assert!((record - PIANOBASSO_SECONDS).abs() < 1.0, "the record is {record} s");
+        assert_eq!(SHOWS[6], ("PIANOBASSO", PIANOBASSO_SECONDS));
+        assert_eq!(PIANOBASSO.acts[2], Act::Interlude, "the bass alone");
+        assert_eq!(PIANOBASSO.acts.last(), Some(&Act::Largo));
+        // without song names the acts change exactly as each piece of the record ends
+        let (mut fx, mut fb, mut a) = (Concert::new(5, Show::PianoBasso), Fb::new(), Audio::new());
+        let mut changes = vec![(0.0, 0)];
+        let mut t = 0.0;
+        while t < PIANOBASSO_SECONDS {
+            frame(&mut fx, &mut fb, &mut a, t, 0);
+            if changes.last().unwrap().1 != fx.act {
+                changes.push((fx.act_t0, fx.act));
+            }
+            t += 1.0;
+        }
+        assert_eq!(changes.len(), PIANOBASSO_SONGS.len());
+        for ((at, i), start) in changes.iter().zip(pianobasso_starts()) {
+            assert!((at - start).abs() < 0.01, "piece {i} starts at {at}, the record at {start}");
+        }
+    }
+
+    #[test]
+    fn every_pianobasso_piece_draws_and_opens_on_the_whole_church() {
+        let (mut fx, mut fb, mut a) = (Concert::new(8, Show::PianoBasso), Fb::new(), Audio::new());
+        for (i, start) in pianobasso_starts().into_iter().enumerate() {
+            frame(&mut fx, &mut fb, &mut a, start + 2.0, 0);
+            assert_eq!(fx.act, i);
+            let act = Some(PIANOBASSO.acts[i]);
+            assert_eq!(fx.pb_shot(act, 2.0, false).0, pianobasso::Shot::Wide, "piece {i} opens wide");
+            let mut closer = 0;
+            let mut s = 2.0;
+            while s < PIANOBASSO_SONGS[i].1 - 1.0 {
+                frame(&mut fx, &mut fb, &mut a, start + s, 0);
+                if fx.pb_shot(act, s, false).0 != pianobasso::Shot::Wide {
+                    closer += 1;
+                }
+                s += 1.0;
+            }
+            assert!(fb.px.iter().any(|&p| p & 0x00FF_FFFF > 0x0040_4040), "piece {i} is not all dark");
+            if PIANOBASSO_SONGS[i].1 > 60.0 {
+                assert!(closer > 0, "piece {i} never comes closer");
+            }
+        }
+    }
+
+    #[test]
+    fn pianobasso_captions_fit_and_use_letters_the_font_has() {
+        for i in 0..PIANOBASSO_SONGS.len() {
+            for s in &pianobasso::piece_caption(i) {
+                assert_eq!(font::clean(s, 60), *s, "{s} has letters the font cannot draw");
+                assert!(8 + font::text_width(s, 1, true) + 2 < WI, "{s} is too wide");
+            }
+        }
+        assert_eq!(pianobasso::piece_caption(0), ["1/9 GNOSSIENNE NO. 1", "ERIK SATIE"]);
+        for s in ["PIANOBASSO", "TRANQUILLO IV", "PIANO OCH STÅBAS", "TACK!", "THANK YOU FOR LISTENING"] {
             assert_eq!(font::clean(s, 40), s);
         }
     }

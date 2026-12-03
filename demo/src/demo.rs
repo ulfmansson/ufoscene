@@ -245,8 +245,8 @@ impl Demo {
 
     /// Start a concert now: show 0 is the half-hour rock concert (C on the page), show 1 the
     /// ten-minute Ukraine show (U), show 2 the secret show, show 3 Kite at Dalhalla (K), show 4
-    /// the hour-long Swedish party (S), show 5 the acoustic MTV Unplugged show (A). When it is
-    /// over, the current demo starts again from its title card. Any other demo or part change
+    /// the hour-long Swedish party (S), show 5 the acoustic MTV Unplugged show (A), show 6
+    /// PianoBasso (P then B). When it is over, the current demo starts again from its title card. Any other demo or part change
     /// ends it early.
     pub fn concert(&mut self, show: usize) {
         let (name, len) = fx::concert::SHOWS[show % fx::concert::SHOWS.len()];

@@ -1,0 +1,27 @@
+# name: ufoscene.net · PianoBasso, Tranquillo IV
+# description: The setlist for the PianoBasso show on ufoscene.net (press P then B, or open ufoscene.net/pianobasso): the Swedish duo PianoBasso, piano and ståbas, playing their record Tranquillo IV (Naxos Sweden, 2026) in a stone church by candle light. 31:23.
+# album: Tranquillo IV
+# One song per line: "Artist - Title", or a Spotify track link. Lines starting with # are comments.
+# The show (P then B) plays the album "Tranquillo IV" in order on Spotify when it finds it,
+# else these pieces one by one. Every new piece starts the next act; without Spotify the acts
+# follow the record's own track lengths (kept in demo/src/fx/concert.rs, PIANOBASSO_SONGS), so
+# the show is as long as the record.
+
+# 1. Gnossienne No. 1 (Erik Satie), 3:43: moonlight in the windows, the bass plucked
+PianoBasso - Gnossienne No. 1
+# 2. Prélude from Cello Suite No. 1 (J. S. Bach), 3:18
+PianoBasso - Prélude
+# 3. Interlude (Andreas Gustafson), 0:51: the bass alone, the piano in the dark
+PianoBasso - Interlude
+# 4. Prélude in E minor, Op. 28 No. 4 (Frédéric Chopin), 2:27: rain on the windows
+PianoBasso - Prélude in E minor
+# 5. In a Monastery Garden (Albert Ketèlbey), 4:56: dawn and birds on the sills
+PianoBasso - In a Monastery Garden
+# 6. Adagio in G minor (Albinoni / Giazotto), 4:36
+PianoBasso - Adagio in G minor
+# 7. O mio babbino caro (Giacomo Puccini), 2:45
+PianoBasso - O mio babbino caro
+# 8. Mélodie (Christoph Willibald Gluck), 3:50
+PianoBasso - Mélodie
+# 9. Largo in F minor (J. S. Bach), 4:57: down to the candles
+PianoBasso - Largo in F minor
