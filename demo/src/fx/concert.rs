@@ -8,7 +8,8 @@
 //! finale with fireworks and confetti, then the band takes a bow. With song names coming
 //! from Spotify (or Last.fm, or the radio) every new song starts the next act; without
 //! them the acts change every few minutes. The artist's photo, when there is one, shows on
-//! the LED wall. The band itself is made up: any music can play this stage.
+//! the LED wall. The band itself is made up: any music can play this stage, but the setlist
+//! is Queen's, so QUEEN comes up on the LED wall now and then.
 //!
 //! A second show, UKRAINE LIVE (E on the page, `#ukraine`), is ten minutes of Ukraine's
 //! three Eurovision winners, one act each, staged after their Eurovision performances: fire,
@@ -124,6 +125,10 @@ pub const PALETTE: usize = 3;
 /// The dedication shows on the LED wall this long, every `NOTE_EVERY` seconds.
 const NOTE_FOR: f32 = 8.0;
 const NOTE_EVERY: f32 = 30.0;
+/// The rock concert's setlist is Queen's: QUEEN on the LED wall this long, every `NAME_EVERY`
+/// seconds, and the camera goes to the wall to show it.
+const NAME_FOR: f32 = 6.0;
+const NAME_EVERY: f32 = 45.0;
 /// The dark minute before the lights go up (here: seconds).
 const DOORS: f32 = 8.0;
 /// The band takes its bow in the last seconds.
@@ -1050,6 +1055,11 @@ impl Concert {
         }
     }
 
+    /// QUEEN on the rock concert's LED wall now (see `NAME_EVERY`), once the show is under way.
+    fn name_up(&self, t: f32, act: Option<Act>, goodbye: bool) -> bool {
+        self.show == Show::Rock && act.is_some() && !goodbye && (t - DOORS).rem_euclid(NAME_EVERY) >= NAME_EVERY - NAME_FOR
+    }
+
     /// The page's dedication (`c.text`) over the LED wall, if there is one.
     fn note(&self, fb: &mut Fb, c: &Ctx) {
         let lines = wall_lines(c.text);
@@ -1102,6 +1112,14 @@ impl Concert {
                 for y in (sy..sy + sh).step_by(2) {
                     fb.hspan_blend(sx, sx + sw, y, rgb(0, 0, 0), 0.35);
                 }
+            }
+        }
+        if self.name_up(c.t, act, goodbye) {
+            fb.fill_rect(sx, sy, sw, sh, rgb(6, 6, 14));
+            let w = 7.0 * 3.0 * 5.0 - 3.0; // five letters at scale 3, without the last gap
+            dancing_text(fb, "QUEEN", sx as f32 + (sw as f32 - w) / 2.0, sy as f32 + 19.0, 3.0, c.t, c.a, c.beats, &self.gold);
+            for y in (sy..sy + sh).step_by(2) {
+                fb.hspan_blend(sx, sx + sw, y, rgb(0, 0, 0), 0.25);
             }
         }
         if act.is_none() && !goodbye {
@@ -1609,7 +1627,8 @@ impl Effect for Concert {
             act,
             act_key: (self.act, self.act_t0),
             goodbye,
-            note: !c.text.is_empty() && act.is_some() && !goodbye && (t - DOORS).rem_euclid(NOTE_EVERY) < NOTE_FOR,
+            note: (!c.text.is_empty() && act.is_some() && !goodbye && (t - DOORS).rem_euclid(NOTE_EVERY) < NOTE_FOR)
+                || self.name_up(t, act, goodbye),
             loud: !matches!(act, None | Some(Act::Ballad | Act::Solo | Act::Tree)) && !goodbye,
             secret: self.show == Show::Secret,
         };
@@ -1637,6 +1656,22 @@ fn show_clock(fb: &mut Fb, t: f32, length: f32) {
 mod tests {
     use super::*;
     use crate::audio::Audio;
+
+    #[test]
+    fn queen_comes_up_on_the_rock_concerts_wall_now_and_then() {
+        let rock = Concert::new(SEED, Show::Rock);
+        let act = Some(Act::Clap);
+        let up: Vec<u32> = (DOORS as u32..SECONDS as u32).filter(|&t| rock.name_up(t as f32, act, false)).collect();
+        let times = ((SECONDS - DOORS) / NAME_EVERY) as usize; // whole rounds of NAME_EVERY
+        assert_eq!(up.len(), times * NAME_FOR as usize, "{NAME_FOR} s every {NAME_EVERY} s");
+        assert!(up[0] as f32 > DOORS + 30.0, "not right at the start: {}", up[0]);
+        assert!(!rock.name_up(up[0] as f32, None, false), "not in the dark before the show");
+        assert!(!rock.name_up(up[0] as f32, act, true), "not in the bow");
+        // the other shows have names of their own on the wall, or none
+        for show in [Show::Ukraine, Show::Secret, Show::Party] {
+            assert!(!Concert::new(SEED, show).name_up(up[0] as f32, act, false), "{show:?}");
+        }
+    }
 
     fn frame(fx: &mut Concert, fb: &mut Fb, a: &mut Audio, t: f32, song: u32) {
         a.update(t, 1.0 / 30.0, false);
