@@ -291,10 +291,14 @@ bobble hats outside. It has no setlist; it follows what it hears:
 - **Talk**: the hosts. The one speaking moves their mouth with the voice and gets a speech
   bubble, the light goes warm, the band waits, and the crowd sways and waves, breath steaming.
 
-To let it hear the broadcast, play P3 (radio) or SVT Play (tv) in another tab and press **Dela
-fliken** in the box the show opens (Chrome or Edge on a computer; switch on *share tab audio*),
-or press **Mikrofonen** with the radio or TV on in the room. Without sound it goes through talk
-and music on a clock of its own and says how to connect.
+To let it hear the broadcast, press **📻 Lyssna på P3 här** in the box the show opens: the page
+plays Sveriges Radio P3, which carries Musikhjälpen, and hears it directly, in any browser and on
+a phone too, with no microphone. P3's streams allow other sites to read them (CORS), but its
+`live1.sr.se` addresses redirect without that header, so the page uses the `edge1`/`edge2.sr.se`
+servers they redirect to (`P3_STREAMS` in [`web/radio.js`](web/radio.js)). To watch SVT Play
+instead, play it in another tab and press **Dela fliken** (Chrome or Edge on a computer; switch
+on *share tab audio*), or press **Mikrofonen** with the radio or TV on in the room. Without sound
+it goes through talk and music on a clock of its own and says how to connect.
 
 Talk or music comes from a detector in [`demo/src/audio.rs`](demo/src/audio.rs) (`Audio::talk`):
 a voice wobbles with the syllables and drops between the words, while music runs on and is often

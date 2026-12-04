@@ -31,6 +31,19 @@ const WITH_SONGS = [
   { name: 'Gold', url: 'https://media-ssl.musicradio.com/GoldMP3', tags: ['60s', '70s'] },
 ];
 
+/**
+ * Sveriges Radio P3, which carries Musikhjälpen, played here so the page hears the broadcast
+ * without a shared tab or the microphone (a phone has neither). The streams allow ufoscene.net
+ * to read them (CORS), but live1.sr.se/p3-… only redirects here without that header, so the
+ * page asks the edge servers directly: the same station from more than one server and format.
+ */
+export const P3_STREAMS = [
+  { name: 'Sveriges Radio P3', url: 'https://edge1.sr.se/p3-mp3-96' },
+  { name: 'Sveriges Radio P3', url: 'https://edge2.sr.se/p3-mp3-96' },
+  { name: 'Sveriges Radio P3', url: 'https://edge1.sr.se/p3-aac-128' },
+  { name: 'Sveriges Radio P3', url: 'https://edge2.sr.se/p3-aac-128' },
+];
+
 /** What the radio plays until the visitor picks something else. */
 export const DEFAULT_DECADE = '80s90s';
 export const DEFAULT_GENRE = 'trance';
@@ -197,6 +210,18 @@ export class Radio {
     this.decade = decade;
     this.genre = genre;
     this.list = await stations(decade, genre);
+    this.i = -1;
+    return this.next();
+  }
+
+  /**
+   * Play one station from the first of `streams` that works (P3_STREAMS), instead of a
+   * decade's list. It belongs to no decade, so the next ordinary radio start picks its list again.
+   */
+  async listenTo(streams) {
+    this.decade = '';
+    this.genre = '';
+    this.list = streams;
     this.i = -1;
     return this.next();
   }

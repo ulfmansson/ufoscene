@@ -97,9 +97,10 @@ if (globalThis.document && isMusikhjalpenVisitor()) {
 // ------------------------------------------------------------------ the show's sound
 // MUSIKHJÄLPEN LIVE (M, ufoscene.net/musikhjalpen) is a stage that follows the broadcast: a
 // concert with the crowd when music plays, the hosts when they talk. It has no music of its
-// own, so it has to hear the broadcast: a shared tab with P3 or SVT Play (Chrome or Edge on a
-// computer), or the microphone by a radio or TV in the room. This box says how, with buttons
-// that start either one inside the click (which the browser needs to ask for them).
+// own, so it has to hear the broadcast: P3 played by this page (any browser, a phone too), a
+// shared tab with P3 or SVT Play (Chrome or Edge on a computer), or the microphone by a radio or
+// TV in the room. This box says how, with buttons that start each one inside the click (which
+// the browser needs to play sound or ask for it).
 
 export const P3_URL = 'https://www.sverigesradio.se/p3';
 export const SVT_URL = 'https://www.svtplay.se/';
@@ -125,11 +126,11 @@ const HELP_CSS = `
 `;
 
 /**
- * The box that says how to let the show hear the broadcast. `tab()` and `mic()` start that
- * sound (they run inside the button's click), `shareable` says whether this browser can share
- * a tab. Returns `{ open, close, isOpen }`.
+ * The box that says how to let the show hear the broadcast. `p3()`, `tab()` and `mic()` start
+ * that sound (they run inside the button's click), `shareable` says whether this browser can
+ * share a tab. Returns `{ open, close, isOpen }`.
  */
-export function createSoundHelp({ tab, mic, shareable }) {
+export function createSoundHelp({ p3, tab, mic, shareable }) {
   const style = document.createElement('style');
   style.textContent = HELP_CSS;
   document.head.append(style);
@@ -142,6 +143,9 @@ export function createSoundHelp({ tab, mic, shareable }) {
     <h2>♥ Musikhjälpen live</h2>
     <p>Glashuset följer sändningen: <b>konsert med publiken</b> när det spelas musik,
        <b>programledarna i studion</b> när de pratar. Då behöver scenen höra sändningen:</p>
+    <p>Enklast: tryck <b>Lyssna på P3 här</b>. Sveriges Radio P3 sänder Musikhjälpen, och
+       sändningen spelas då på den här sidan, som hör den direkt. Det fungerar i mobilen också,
+       utan mikrofon. Vill du hellre titta på SVT Play?</p>
     <ol>
       <li>Öppna Musikhjälpen i en ny flik:
           <a href="${P3_URL}" target="_blank" rel="noopener">P3</a> (radio) eller
@@ -149,13 +153,14 @@ export function createSoundHelp({ tab, mic, shareable }) {
       <li class="tab">Kom tillbaka hit och tryck <b>Dela fliken</b>. Välj fliken med Musikhjälpen och
           slå på <b>Dela även flikens ljud</b>. Ljudet spelas sedan härifrån.</li>
       <li class="notab">Den här webbläsaren kan inte dela en flik (det kan Chrome och Edge på en dator).
-          Använd mikrofonen i stället.</li>
+          Lyssna på P3 här eller använd mikrofonen.</li>
       <li>Står radion eller tv:n på i rummet? Tryck <b>Mikrofonen</b> och ställ datorn nära högtalaren.</li>
     </ol>
     <p class="note">Utan ljud spelar scenen ändå, på egen hand. M avslutar showen, G öppnar
        installationsguiden. Skänk gärna på <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>.</p>
     <div class="row">
-      <button type="button" class="primary" data-act="tab">🗂️ Dela fliken</button>
+      <button type="button" class="primary" data-act="p3">📻 Lyssna på P3 här</button>
+      <button type="button" data-act="tab">🗂️ Dela fliken</button>
       <button type="button" data-act="mic">🎙️ Mikrofonen</button>
       <button type="button" data-act="close">Stäng</button>
     </div>
@@ -165,7 +170,6 @@ export function createSoundHelp({ tab, mic, shareable }) {
   root.querySelector('.tab').hidden = !shareable;
   root.querySelector('.notab').hidden = shareable;
   tabBtn.hidden = !shareable;
-  if (!shareable) root.querySelector('[data-act="mic"]').classList.add('primary');
 
   const close = () => (root.hidden = true);
   root.addEventListener('click', (e) => {
@@ -173,7 +177,8 @@ export function createSoundHelp({ tab, mic, shareable }) {
     const act = e.target instanceof Element && e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
     close();
-    if (act === 'tab') tab();
+    if (act === 'p3') p3();
+    else if (act === 'tab') tab();
     else if (act === 'mic') mic();
   });
   return {
