@@ -363,8 +363,8 @@ The simplest way needs no account on the page: open a show's address on the phon
 Spotify app (a public playlist or record, Free or Premium) and starts the show again in the
 same tap, so the acts keep time with the music: Kite at Dalhalla and MTV Unplugged follow their
 records' own song lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
-them). Press play in Spotify and come back: **🎤 Let the lights hear it** lets the microphone
-hear the music, so the lights follow its beat. Spotify Free plays most albums and playlists
+them). Press play in Spotify and come back: **🎤 Sync to the music via microphone** lets the
+microphone hear the music, so the lights follow its beat. Spotify Free plays most albums and playlists
 shuffled on a phone; with Premium the songs come in the show's order.
 
 The shows' links live in `web/playlists/index.json` (group `show`, not listed in the panel)

@@ -578,7 +578,7 @@ function musicBack() {
   musicOpened = null; // focus and visibilitychange both come: one offer
   if (!inConcert() || currentShow !== show || analyser || !navigator.mediaDevices?.getUserMedia) return;
   showOffer = true;
-  offer('🎤 Let the lights hear it', {
+  offer('🎤 Sync to the music via microphone', {
     run: () => {
       setAudioKind('mic');
       showSound();
