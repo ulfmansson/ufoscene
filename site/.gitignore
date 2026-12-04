@@ -4,3 +4,5 @@
 /dist/
 /.wrangler/
 /wrangler.deploy.jsonc
+# Values site/ci-setup.sh remembers between runs (bucket, backend URL, role ARN)
+/.ci-setup.env

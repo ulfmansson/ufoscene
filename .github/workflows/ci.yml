@@ -1,8 +1,15 @@
 name: CI
 
+# Every push and PR runs the tests. A push to main whose tests pass also deploys ufoscene.net
+# (site/deploy.sh prod: S3 + CloudFront through Pulumi), once the repository variable
+# AUTO_DEPLOY is "true". site/ci-setup.sh sets that up; site/README.md, "Automatic deploys",
+# says what it needs. Set AUTO_DEPLOY to anything else to switch deploys off.
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -12,6 +19,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
       - name: Tests (every effect renders, 100 distinct demos, server)
         run: cargo test --release
       - name: WebAssembly build
@@ -21,3 +29,64 @@ jobs:
       - name: JavaScript syntax
         run: |
           for f in web/*.js; do node --input-type=module --check < "$f"; done
+
+  deploy:
+    name: Deploy ufoscene.net
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the AWS login below (OIDC); the IAM role trusts only refs/heads/main
+    # one deploy at a time, and none is cancelled halfway: a newer push waits for the one running
+    concurrency:
+      group: deploy-ufoscene-net
+      cancel-in-progress: false
+    env:
+      # the stack's default AWS provider and the site bucket are in eu-west-1: another region
+      # here would make Pulumi want to replace them
+      AWS_REGION: eu-west-1
+      PULUMI_BACKEND_URL: ${{ vars.PULUMI_BACKEND_URL }}
+      PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
+      PULUMI_SKIP_UPDATE_CHECK: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/infra/package-lock.json
+      - name: Tools (zsh for site/*.sh, Pulumi)
+        run: |
+          sudo apt-get install -y -qq zsh
+          curl -fsSL https://get.pulumi.com | sh
+          echo "$HOME/.pulumi/bin" >> "$GITHUB_PATH"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-1
+      - name: Site settings (site/config.json)
+        env:
+          SITE_CONFIG_JSON: ${{ secrets.SITE_CONFIG_JSON }}
+        run: |
+          # build.sh falls back to the empty example without it, and the live site would lose
+          # its Spotify and Last.fm keys: stop instead
+          if [[ -z "$SITE_CONFIG_JSON" ]]; then
+            echo "::error::secret SITE_CONFIG_JSON is not set (site/ci-setup.sh sets it)"; exit 1
+          fi
+          printf '%s' "$SITE_CONFIG_JSON" > site/config.json
+          python3 -c 'import json; json.load(open("site/config.json"))'
+      - name: Pulumi dependencies
+        working-directory: site/infra
+        run: npm ci --no-audit --no-fund
+      - name: Build and deploy (site/deploy.sh prod)
+        working-directory: site
+        run: ./deploy.sh prod --yes --non-interactive
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 3 -o /dev/null -w 'https://ufoscene.net/  %{http_code}\n' https://ufoscene.net/
+          curl -fsS --retry 3 -o /dev/null -w 'https://ufoscene.net/ufo.wasm  %{http_code}\n' https://ufoscene.net/ufo.wasm

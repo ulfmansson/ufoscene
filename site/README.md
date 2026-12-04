@@ -274,6 +274,51 @@ Remove everything (the domain registration itself stays):
 cd site/infra && AWS_PROFILE=<your-profile> pulumi destroy -s dev
 ```
 
+### Automatic deploys (GitHub Actions)
+
+A push to `main` whose tests pass deploys ufoscene.net. The `deploy` job in
+`.github/workflows/ci.yml` runs `./deploy.sh prod --yes` and then checks that the site answers.
+It runs only when the repository variable `AUTO_DEPLOY` is `true`. Deploys run one at a time, and
+a newer push waits for the one already running.
+
+The job needs:
+
+| Name | Kind | What |
+|------|------|------|
+| `AUTO_DEPLOY` | variable | `true` switches deploys on; anything else switches them off |
+| `AWS_DEPLOY_ROLE_ARN` | variable | IAM role `ufoscene-site-deploy`. GitHub OIDC can take it, for `main` of this repo only. No AWS keys are stored |
+| `PULUMI_BACKEND_URL` | variable | the S3 bucket that holds the stack's state, `s3://<bucket>?region=eu-west-1` |
+| `PULUMI_CONFIG_PASSPHRASE` | secret | the passphrase of stack `prod` |
+| `SITE_CONFIG_JSON` | secret | the contents of `site/config.json` (the job stops without it, so the site never loses its keys) |
+
+`site/ci-setup.sh` sets it all up, one step at a time. You run it once, in your own terminal:
+
+```bash
+cd /Users/ulf.mansson/IdeaProjects/ufoscene && site/ci-setup.sh
+```
+
+1. It copies the state of stack `prod` from `~/.pulumi-ufoscene` to a private, versioned S3
+   bucket. The files are copied as they are, so nothing is re-encrypted.
+2. It moves the old folder aside to `~/.pulumi-ufoscene.moved-to-s3`. A deploy against the old
+   copy would undo what CI deployed.
+3. It adds GitHub as an OIDC provider in AWS and creates the role.
+4. It sets the variables and secrets above.
+
+The role may change only the state bucket and the resources stack `prod` has today. A change to
+`infra/index.ts` that adds a new kind of resource is deployed by hand once, or the role is
+widened by running stage 7 of `ci-setup.sh` again. If you change `site/config.json`, set the
+secret again:
+
+```bash
+cd /Users/ulf.mansson/IdeaProjects/ufoscene && gh secret set SITE_CONFIG_JSON < site/config.json
+```
+
+A deploy by hand uses the same state as CI:
+
+```bash
+cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && PULUMI_BACKEND_URL='s3://<bucket>?region=eu-west-1' AWS_PROFILE=qloudpulse AWS_REGION=eu-west-1 ./deploy.sh prod
+```
+
 ## Google search
 
 `build.sh` already gives every build what search engines and AI assistants look for:
