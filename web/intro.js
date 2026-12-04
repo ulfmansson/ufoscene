@@ -75,6 +75,8 @@ const MH = `<div class="mh">
         Välj fliken och ha <b>ljud från fliken</b> på.</li>
     <li>Står radion eller tv:n på i rummet? Välj <b>The microphone</b> i stället för fliken.</li>
   </ol>
+  <p><button type="button" class="btn primary" data-act="musikhjalpen">♥ Musikhjälpen live (M)</button>
+     Glashuset som följer sändningen: konsert med publiken när det spelas musik, programledarna när de pratar.</p>
   <p>Skänk till insamlingen på
      <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>,
      och bjud på auktionen så får du din egen önskekonsert här, för evigt.</p>

@@ -45,6 +45,12 @@
 //! by candle light, one act per piece, as long as the record (31:23, 9 pieces). It has a stage
 //! of its own (`pianobasso`), filmed in slow shots of its own.
 //!
+//! An eighth, MUSIKHJÄLPEN LIVE (M on the page, `ufoscene.net/musikhjalpen`), is for watching
+//! along with Sweden's week-long charity broadcast Musikhjälpen: a glass studio in a snowy town
+//! square (`musikhjalpen`). It has no setlist; the page listens to the broadcast, and the stage
+//! shows a concert with the crowd dancing outside while music plays, and the hosts at their
+//! desk while they talk (`Audio::talk`).
+//!
 //! The four shows on the rock stage are filmed rather than shown from one seat: the stage
 //! is drawn whole and a camera crew (`camera`) cuts between the band, the LED wall and the
 //! crowd on the beat, flies over the stage between shots and sways a little like a hand-held
@@ -61,6 +67,7 @@ use crate::font;
 use camera::{Camera, Cue, Spots};
 
 mod dalhalla;
+mod musikhjalpen;
 mod pianobasso;
 mod unplugged;
 
@@ -130,8 +137,11 @@ pub const PIANOBASSO_SONGS: [(&str, f32); 9] = [
 ];
 /// How long the PianoBasso show lasts: the whole record, 31:23.
 pub const PIANOBASSO_SECONDS: f32 = 1883.0;
+/// How long the Musikhjälpen show lasts: an evening in front of the broadcast. The page can
+/// start it again; the broadcast itself goes on for six days.
+pub const MUSIKHJALPEN_SECONDS: f32 = 6.0 * 60.0 * 60.0;
 /// The shows the page can start (`Demo::concert`): the scene's name and its length.
-pub const SHOWS: [(&str, f32); 7] = [
+pub const SHOWS: [(&str, f32); 8] = [
     ("LIVE CONCERT", SECONDS),
     ("UKRAINE LIVE", UKRAINE_SECONDS),
     ("SECRET SHOW", SECRET_SECONDS),
@@ -139,6 +149,7 @@ pub const SHOWS: [(&str, f32); 7] = [
     ("SVENSK FEST", PARTY_SECONDS),
     ("UNPLUGGED LIVE", UNPLUGGED_SECONDS),
     ("PIANOBASSO", PIANOBASSO_SECONDS),
+    ("MUSIKHJÄLPEN", MUSIKHJALPEN_SECONDS),
 ];
 /// Every show starts from this seed and plays in this palette, so the crowd, the camera's
 /// cuts and the light colours are the same each time it is put on.
@@ -186,6 +197,10 @@ pub fn pianobasso_def() -> Def {
     Def { name: SHOWS[6].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::PianoBasso)) }
 }
 
+pub fn musikhjalpen_def() -> Def {
+    Def { name: SHOWS[7].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Musikhjalpen)) }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Show {
     Rock,
@@ -199,6 +214,8 @@ enum Show {
     Unplugged,
     /// PianoBasso, Tranquillo IV: piano and ståbas in a stone church by candle light.
     PianoBasso,
+    /// Musikhjälpen: the glass studio on the square, music or talk as the broadcast goes.
+    Musikhjalpen,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -356,6 +373,17 @@ const PIANOBASSO: Plan = Plan {
     songs: &PIANOBASSO_SONGS,
 };
 
+/// Musikhjälpen: no songs of its own. An act is a band's turn in the glass house (a new
+/// song from the page, or the clock, brings the next); the last is the goodbye.
+const MUSIKHJALPEN: Plan = Plan {
+    acts: &[Act::Lights, Act::Lights, Act::Lights, Act::Lights, Act::Finale],
+    length: MUSIKHJALPEN_SECONDS,
+    slot: 600.0,
+    round_until: MUSIKHJALPEN_SECONDS - 120.0,
+    finale_from: MUSIKHJALPEN_SECONDS - GOODBYE,
+    songs: &[],
+};
+
 const SECRET: Plan = Plan {
     acts: &[Act::Lights, Act::Disco, Act::Pyro, Act::Stadium, Act::Solo, Act::Finale],
     length: SECRET_SECONDS,
@@ -386,6 +414,7 @@ impl Show {
             Show::Party => &PARTY,
             Show::Unplugged => &UNPLUGGED,
             Show::PianoBasso => &PIANOBASSO,
+            Show::Musikhjalpen => &MUSIKHJALPEN,
         }
     }
 }
@@ -519,6 +548,8 @@ pub struct Concert {
     /// The whole stage, drawn every frame for the camera to film.
     stage: Fb,
     cam: Camera,
+    /// Musikhjälpen: talk or music, and who speaks.
+    mh: musikhjalpen::State,
 }
 
 impl Concert {
@@ -535,7 +566,7 @@ impl Concert {
         }
         let dots = (0..70).map(|_| (rng.f(), 6.0 + rng.f() * 200.0, rng.f())).collect();
         let gold = Palette::cosine([0.95, 0.85, 0.45], [0.05, 0.15, 0.4], [1.0, 1.0, 1.0], [0.0, 0.0, 0.0]);
-        Concert { show, act: 0, act_t0: 0.0, song: None, skips: None, back_at: -1.0, by_song: false, fans, bits: Vec::new(), flames: [0.0; 4], dots, gold, rng, stage: Fb::new(), cam: Camera::new(seed) }
+        Concert { show, act: 0, act_t0: 0.0, song: None, skips: None, back_at: -1.0, by_song: false, fans, bits: Vec::new(), flames: [0.0; 4], dots, gold, rng, stage: Fb::new(), cam: Camera::new(seed), mh: musikhjalpen::State::default() }
     }
 
     /// ← during a show: back to the act before (the first act starts again).
@@ -1176,6 +1207,7 @@ impl Concert {
                 Show::Party => "SVERIGE",
                 Show::Unplugged => "UNPLUGGED", // its own stage (`unplugged`) draws it
                 Show::PianoBasso => "PIANOBASSO", // its own stage (`pianobasso`) draws it
+                Show::Musikhjalpen => "MUSIKHJÄLPEN", // its own stage (`musikhjalpen`) draws it
                 Show::Rock => "TONIGHT",
             };
             let w = font::text_width(line, 2, true);
@@ -1664,6 +1696,10 @@ impl Effect for Concert {
         if self.show == Show::PianoBasso {
             // a stage of its own: the church, filmed slowly
             return self.pianobasso(fb, c);
+        }
+        if self.show == Show::Musikhjalpen {
+            // a stage of its own: the glass studio on the square, following the broadcast
+            return self.musikhjalpen(fb, c);
         }
         // the stage goes into a frame of its own, then the camera films it into `fb`
         let mut stage = std::mem::replace(&mut self.stage, Fb { px: Vec::new() });
@@ -2174,5 +2210,61 @@ mod tests {
         assert_eq!(winner(Act::WildDances).map(|w| w.0), Some("RUSLANA"));
         assert_eq!(winner(Act::Stefania).map(|w| w.2), Some("2022"));
         assert!(winner(Act::Finale).is_none() && winner(Act::Clap).is_none());
+    }
+
+    #[test]
+    fn musikhjalpen_follows_talk_and_music_with_some_hysteresis() {
+        use musikhjalpen::{Mode, State};
+        let mut st = State::default();
+        let dt = 1.0 / 60.0;
+        // live sound: talk once the detector is sure, music again once it is sure of that
+        st.update(20.0, dt, false, false, 0.5);
+        assert_eq!(st.mode(), Mode::Music, "not sure yet");
+        st.update(20.1, dt, false, false, 0.7);
+        assert_eq!(st.mode(), Mode::Talk);
+        st.update(20.2, dt, false, false, 0.45);
+        assert_eq!(st.mode(), Mode::Talk, "in between: stays");
+        // a pause keeps the talk, whatever the detector says
+        st.update(20.3, dt, false, true, 0.0);
+        assert_eq!(st.mode(), Mode::Talk);
+        st.update(20.4, dt, false, false, 0.2);
+        assert_eq!(st.mode(), Mode::Music);
+        // without sound the show talks for half a minute in every two and a half
+        let mut st = State::default();
+        let talk: Vec<bool> = (0..300).map(|s| {
+            st.update(s as f32, 1.0, true, false, 0.0);
+            st.mode() == Mode::Talk
+        }).collect();
+        assert!(talk[20] && !talk[60] && talk[170] && !talk[200]);
+        assert_eq!(talk.iter().filter(|&&t| t).count(), 60);
+    }
+
+    #[test]
+    fn the_musikhjalpen_stage_draws_both_ways_and_talk_goes_to_the_hosts() {
+        let (mut fx, mut fb, mut a) = (Concert::new(SEED, Show::Musikhjalpen), Fb::new(), Audio::new());
+        let mut shots = (vec![], vec![]);
+        for f in 0..(80 * 30) {
+            let t = f as f32 / 30.0;
+            frame(&mut fx, &mut fb, &mut a, t, 0);
+            if t > 14.0 {
+                let pal = palette(PALETTE);
+                let c = Ctx { t, time: t, dt: 1.0 / 30.0, a: &a, pal: &pal, beats: (t * 2.0) as u32, phase: 0.0, name: "", text: "", image: None, song: 0, skips: 0 };
+                let (shot, _) = fx.mh_shot(&c, false);
+                match fx.mh.mode() {
+                    musikhjalpen::Mode::Talk => shots.0.push(shot),
+                    musikhjalpen::Mode::Music => shots.1.push(shot),
+                }
+            }
+        }
+        assert!(!shots.0.is_empty() && !shots.1.is_empty(), "both talk and music in the first 80 s");
+        // talk: every close shot is at the desk (x left of the riser), music: some on the band
+        for s in &shots.0 {
+            if let musikhjalpen::Shot::Medium(x, y, _) = s {
+                assert!(*x < 200.0 || *y > 150.0, "talk shot at the band: {s:?}");
+            }
+        }
+        assert!(shots.1.iter().any(|s| matches!(s, musikhjalpen::Shot::Medium(x, y, _) if *x > 200.0 && *y < 120.0)));
+        assert_eq!(SHOWS[7].0, "MUSIKHJÄLPEN");
+        assert!(crate::fx::seasonal().iter().any(|d| d.name == SHOWS[7].0));
     }
 }

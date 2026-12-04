@@ -93,3 +93,95 @@ if (globalThis.document && isMusikhjalpenVisitor()) {
   if (document.body) showBand();
   else addEventListener('DOMContentLoaded', showBand);
 }
+
+// ------------------------------------------------------------------ the show's sound
+// MUSIKHJÄLPEN LIVE (M, ufoscene.net/musikhjalpen) is a stage that follows the broadcast: a
+// concert with the crowd when music plays, the hosts when they talk. It has no music of its
+// own, so it has to hear the broadcast: a shared tab with P3 or SVT Play (Chrome or Edge on a
+// computer), or the microphone by a radio or TV in the room. This box says how, with buttons
+// that start either one inside the click (which the browser needs to ask for them).
+
+export const P3_URL = 'https://www.sverigesradio.se/p3';
+export const SVT_URL = 'https://www.svtplay.se/';
+
+const HELP_CSS = `
+  #mh-help { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+             background: rgba(0, 0, 0, 0.45); cursor: auto; }
+  #mh-help[hidden] { display: none; }
+  #mh-help .box { max-width: min(560px, 92vw); max-height: 90vh; overflow: auto; box-sizing: border-box;
+                  background: #fff; color: #111; border: 3px solid #fff; box-shadow: 5px 5px 0 #e6007e;
+                  padding: 16px 18px; font: 15px/1.45 ui-monospace, Menlo, monospace; }
+  #mh-help h2 { margin: 0 0 6px; font-size: 18px; color: #e6007e; }
+  #mh-help p { margin: 6px 0; }
+  #mh-help ol { margin: 8px 0; padding-left: 1.5em; }
+  #mh-help li { margin: 6px 0; }
+  #mh-help a { color: #e6007e; font-weight: bold; }
+  #mh-help .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #mh-help button { font: bold 14px ui-monospace, Menlo, monospace; padding: 7px 12px; cursor: pointer;
+                    background: #fff; color: #000; border: 2px solid #000; }
+  #mh-help button.primary { background: #e6007e; color: #fff; border-color: #e6007e; }
+  #mh-help button:hover, #mh-help button:focus-visible { outline: 2px solid #ffdd88; }
+  #mh-help .note { font-size: 13px; color: #555; }
+`;
+
+/**
+ * The box that says how to let the show hear the broadcast. `tab()` and `mic()` start that
+ * sound (they run inside the button's click), `shareable` says whether this browser can share
+ * a tab. Returns `{ open, close, isOpen }`.
+ */
+export function createSoundHelp({ tab, mic, shareable }) {
+  const style = document.createElement('style');
+  style.textContent = HELP_CSS;
+  document.head.append(style);
+  const root = document.createElement('div');
+  root.id = 'mh-help';
+  root.hidden = true;
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Låt scenen höra Musikhjälpen');
+  root.innerHTML = `<div class="box">
+    <h2>♥ Musikhjälpen live</h2>
+    <p>Glashuset följer sändningen: <b>konsert med publiken</b> när det spelas musik,
+       <b>programledarna i studion</b> när de pratar. Då behöver scenen höra sändningen:</p>
+    <ol>
+      <li>Öppna Musikhjälpen i en ny flik:
+          <a href="${P3_URL}" target="_blank" rel="noopener">P3</a> (radio) eller
+          <a href="${SVT_URL}" target="_blank" rel="noopener">SVT Play</a> (tv), och starta sändningen.</li>
+      <li class="tab">Kom tillbaka hit och tryck <b>Dela fliken</b>. Välj fliken med Musikhjälpen och
+          slå på <b>Dela även flikens ljud</b>. Ljudet spelas sedan härifrån.</li>
+      <li class="notab">Den här webbläsaren kan inte dela en flik (det kan Chrome och Edge på en dator).
+          Använd mikrofonen i stället.</li>
+      <li>Står radion eller tv:n på i rummet? Tryck <b>Mikrofonen</b> och ställ datorn nära högtalaren.</li>
+    </ol>
+    <p class="note">Utan ljud spelar scenen ändå, på egen hand. M avslutar showen, G öppnar
+       installationsguiden. Skänk gärna på <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>.</p>
+    <div class="row">
+      <button type="button" class="primary" data-act="tab">🗂️ Dela fliken</button>
+      <button type="button" data-act="mic">🎙️ Mikrofonen</button>
+      <button type="button" data-act="close">Stäng</button>
+    </div>
+  </div>`;
+  document.body.append(root);
+  const tabBtn = root.querySelector('[data-act="tab"]');
+  root.querySelector('.tab').hidden = !shareable;
+  root.querySelector('.notab').hidden = shareable;
+  tabBtn.hidden = !shareable;
+  if (!shareable) root.querySelector('[data-act="mic"]').classList.add('primary');
+
+  const close = () => (root.hidden = true);
+  root.addEventListener('click', (e) => {
+    if (e.target === root) return close(); // a click beside the box
+    const act = e.target instanceof Element && e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    close();
+    if (act === 'tab') tab();
+    else if (act === 'mic') mic();
+  });
+  return {
+    open() {
+      root.hidden = false;
+      root.querySelector('button:not([hidden])')?.focus({ preventScroll: true });
+    },
+    close,
+    isOpen: () => !root.hidden,
+  };
+}
