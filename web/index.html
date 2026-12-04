@@ -185,6 +185,7 @@
   }
   #acts a#act-alt { background: #fff; }
   #acts a[hidden] { display: none; }
+  body:not(.running) #acts:not(.over-panel) { display: none; } /* not over the panel's buttons */
   #acts a:hover, #acts a:focus-visible { background: #ffdd88; outline: none; }
   /* setup guide (guide.js) and the panel's setup row */
   #setup-status { opacity: .85; font-size: 13px; }

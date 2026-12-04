@@ -44,14 +44,19 @@ function say(text, ms = 6000) {
 // show's music, without a connection). `href` makes it a link, opened in a new tab so this
 // page stays, and `then` runs as it opens; `run` makes it a button. offer('') takes it away.
 // `alt: { label, run }` adds a second way beside it (a show's music: Connect Spotify).
+// They wait behind the settings panel, where they would cover the panel's own buttons, and come
+// back when the demo runs again; `overPanel` keeps them up over the panel too (Connect Spotify,
+// which arrives as the page opens with the panel up).
+const acts = $('acts');
 const act = $('act');
 const actAlt = $('act-alt');
 let actRun = null;
 let actThen = null;
 let altRun = null;
-function offer(label, { href = '', run = null, then = null, alt = null } = {}) {
+function offer(label, { href = '', run = null, then = null, alt = null, overPanel = false } = {}) {
   act.textContent = label;
   act.hidden = !label;
+  acts.classList.toggle('over-panel', overPanel);
   actRun = run;
   actThen = href ? then : null;
   act.href = href || '#';
@@ -1345,7 +1350,7 @@ guideCta.addEventListener('click', () => {
 });
 // the Client ID came from the computer's QR code: one tap logs in
 if (sentClientId && !spotify.connected()) {
-  offer('♪ Connect Spotify', { run: () => guide.connectSpotify(sentClientId) });
+  offer('♪ Connect Spotify', { run: () => guide.connectSpotify(sentClientId), overPanel: true });
   say(`Your Spotify app came from your computer. ${touchScreen ? 'Tap' : 'Press'} Connect Spotify to log in.`, 10000);
 }
 // a playlist started from here ends a show that is on: the playlist brings the demos back
