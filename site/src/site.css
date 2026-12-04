@@ -17,3 +17,15 @@
   pointer-events: none; transition: opacity 1s;
 }
 #news.gone { opacity: 0; }
+/* Party photos: a photo and a one-line greeting, and the latest ones as a strip of thumbnails. */
+#party { border-top: 1px solid #ffffff33; padding-top: 8px; margin-top: 8px; }
+#party label[for=party-caption] { color: #ffdd88; }
+#party-pick { display: inline-block; padding: 4px 12px; border: 2px solid #ffdd88; color: #ffdd88; cursor: pointer; white-space: nowrap; }
+#party-pick:hover, #party-pick:focus-visible { background: #ffdd88; color: #0055aa; outline: none; }
+#panel #party input[type=text] { flex: 1 1 16em; width: auto; max-width: 36em; }
+#party-status { font-size: 13px; }
+#party-status button { margin-left: 6px; }
+#party-strip { display: flex; gap: 6px; overflow-x: auto; margin: 6px 0; }
+#party-strip:empty { display: none; }
+#party-strip img { height: 72px; width: auto; display: block; border: 2px solid #ffffff55; }
+#party-strip a:hover img, #party-strip a:focus-visible img { border-color: #ffdd88; }
