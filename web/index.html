@@ -97,6 +97,82 @@
   }
   body.running #guide-cta:not([hidden]) { display: block; }
   #guide-cta:hover, #guide-cta:focus-visible { background: #ffdd88; outline: none; }
+  body.intro-on #guide-cta:not([hidden]) { display: none; } /* the intro has the same line */
+  body.intro-on #toast { display: none; } /* tips at the bottom would sit under the intro's scroller */
+  /* the first visit's intro (intro.js): captions and small TVs over the running demo */
+  #welcome { position: fixed; inset: 0; z-index: 8; overflow: hidden; cursor: auto;
+           background: linear-gradient(transparent 70%, rgba(0,0,0,.8)),
+                       linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.1) 60%, rgba(0,0,0,.25));
+           font: 15px/1.5 ui-monospace, Menlo, monospace; color: #fff; }
+  #welcome[hidden] { display: none; }
+  #welcome .screen { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; }
+  #welcome .screen.on { opacity: 1; visibility: visible; }
+  #welcome .cap {
+    position: absolute; left: 4vw; top: 6vh; width: min(560px, 58vw); box-sizing: border-box; max-height: 68vh; overflow: auto;
+    background: #0055aa; border: 3px solid #fff; box-shadow: 8px 8px 0 #000; padding: 14px 18px;
+  }
+  #welcome h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 3px; color: #ff8800; }
+  #welcome p { margin: 6px 0; }
+  #welcome kbd { color: #ff8800; font-weight: bold; }
+  #welcome .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #welcome .btn {
+    font: bold 14px ui-monospace, Menlo, monospace; color: #0055aa; background: #fff; text-decoration: none;
+    border: 3px solid #fff; box-shadow: 3px 3px 0 #000; padding: 5px 12px; cursor: pointer;
+  }
+  #welcome .btn.primary { background: #ff8800; color: #000; }
+  #welcome .btn:hover, #welcome .btn:focus-visible { background: #ffdd88; color: #000; outline: none; }
+  #welcome .screen.ua .cap { background: #0057b7; border-color: #ffd500; }
+  #welcome .screen.ua h1 { color: #ffd500; }
+  #welcome .btn.ua { background: #ffd500; color: #0057b7; border-color: #ffd500; }
+  #welcome .flag { display: inline-block; width: 1.4em; height: .95em; vertical-align: -1px; border: 1px solid #fff;
+                 background: linear-gradient(#0057b7 50%, #ffd500 50%); }
+  #welcome .mh { background: #fff; color: #000; border: 3px solid #fff; box-shadow: 3px 3px 0 #000; padding: 8px 12px; margin-bottom: 12px; }
+  #welcome .mh h2 { margin: 0; font-size: 16px; color: #e6007e; }
+  #welcome .mh a { color: #e6007e; font-weight: bold; }
+  /* the small TVs: pictures in the picture, sliding in and floating */
+  #welcome .pips { position: absolute; right: 3vw; top: 5vh; bottom: 22vh; width: min(30vw, 420px);
+                 display: flex; flex-direction: column; justify-content: space-around; }
+  #welcome .tv { position: relative; margin: 0; width: 88%; border: 3px solid #fff; box-shadow: 5px 5px 0 #000; background: #000;
+               animation: intro-float 6s ease-in-out infinite; }
+  #welcome .tv:nth-child(2) { align-self: flex-end; animation-delay: -2s; }
+  #welcome .tv:nth-child(3) { animation-delay: -4s; }
+  #welcome .screen.on .tv { animation-name: intro-float, intro-in; animation-duration: 6s, .9s;
+                          animation-timing-function: ease-in-out, cubic-bezier(.2, .9, .3, 1.2); }
+  #welcome .screen.on .tv:nth-child(2) { animation-delay: -2s, .15s; animation-fill-mode: none, backwards; }
+  #welcome .screen.on .tv:nth-child(3) { animation-delay: -4s, .3s; animation-fill-mode: none, backwards; }
+  @keyframes intro-float { 50% { transform: translateY(-1.2vh) rotate(-1deg); } }
+  @keyframes intro-in { from { transform: translateX(45vw); } }
+  #welcome .tv img { display: block; width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; }
+  #welcome .tv::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+                      background: linear-gradient(to bottom, transparent 55%, rgba(0,0,0,.28) 55%); background-size: 100% 3px; }
+  #welcome .tv figcaption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 2px 6px; font-size: 12px;
+                          background: rgba(0,0,0,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the setup guide's line, the same button as on the running demo */
+  #welcome .guide-line {
+    margin-right: 10px; font: bold 15px ui-monospace, Menlo, monospace; color: #000; background: #ff8800;
+    border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 8px 16px; cursor: pointer; white-space: nowrap;
+  }
+  #welcome .guide-line:hover, #welcome .guide-line:focus-visible { background: #ffdd88; outline: none; }
+  #welcome .nav { position: absolute; left: 4vw; right: 3vw; bottom: calc(1.5vh + 7vh + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #welcome .dot { width: 34px; height: 12px; padding: 0; border: 2px solid #fff; background: rgba(0,0,0,.4); cursor: pointer; }
+  #welcome .dot.on { background: #ff8800; }
+  #welcome .skip { margin-left: auto; font: bold 14px ui-monospace, Menlo, monospace; color: #fff; background: rgba(0,0,0,.5);
+                 border: 2px solid #fff; padding: 4px 12px; cursor: pointer; }
+  #welcome .skip:hover, #welcome .skip:focus-visible { background: #fff; color: #000; outline: none; }
+  #welcome .scroller { position: absolute; left: 0; right: 0; bottom: 1.5vh; height: 7vh; overflow: hidden;
+                     background: linear-gradient(transparent, rgba(0,0,0,.6) 30%, rgba(0,0,0,.6) 70%, transparent); }
+  #welcome .scroller span { position: absolute; left: 0; top: calc(50% - .6em); font: bold 24px ui-monospace, Menlo, monospace;
+                          color: #ffdd88; text-shadow: 2px 2px 0 #ff8800, 4px 4px 0 #000; }
+  @media (max-width: 760px), (max-height: 520px) {
+    #welcome .pips { display: none; }
+    #welcome .cap { left: 3vw; right: 3vw; width: auto; top: 3vh; max-height: 62vh; }
+    #welcome .nav { left: 3vw; }
+    #welcome .guide-line { flex: 1 1 100%; margin: 0; white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #welcome .tv, #welcome .screen.on .tv { animation: none; }
+    #welcome .scroller { display: none; }
+  }
   /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()) */
   #act {
     position: fixed; bottom: 12vh; left: 50%; transform: translateX(-50%); z-index: 11;
@@ -302,9 +378,10 @@
     <span>— free and open source, made with love for the demo scene</span>
   </div>
 </div>
-<button id="guide-cta" type="button">♪ Add music — open the setup guide</button>
+<button id="guide-cta" type="button">♪ Press G to open the setup guide</button>
 <div id="toast"></div>
 <a id="act" hidden rel="noopener"></a>
+<script type="module" src="musikhjalpen.js"></script>
 <script type="module" src="ufo.js"></script>
 </body>
 </html>

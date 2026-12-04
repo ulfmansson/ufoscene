@@ -116,10 +116,12 @@ cd ufoscene && ./run.sh
 
 `run.sh` installs the `wasm32-unknown-unknown` target if needed, builds `web/ufo.wasm` and
 serves `web/` on <http://127.0.0.1:8100/>. Open that: the demo starts at once on its 125 BPM
-autopilot, with **♪ Add music** at the top. That button opens a short **setup guide** that asks
-where the music comes from and whether you want song names and artist photos. **Just play** in
-the guide, or **Space** on the demo, starts 80s and 90s radio straight away, with nothing to set
-up. The guide comes back with **G**.
+autopilot. The first visit opens with a short **intro** over it: the demo scene, music from the
+radio or Spotify, the concerts and how to help Ukraine. After that (or **Skip intro**) the button
+**♪ Press G to open the setup guide** sits at the top. **G** (or the button) opens a short
+**setup guide** that asks where the music comes from and whether you want song names and artist
+photos. **Just play** in the guide, or **Space** on the demo, starts 80s and 90s radio straight
+away, with nothing to set up.
 
 **Step-by-step guides** for every setup (the browser, Mac, Windows, Linux and ChromeOS, phones,
 the TV, a Raspberry Pi party box, running from the source and hosting your own copy) are at

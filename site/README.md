@@ -79,7 +79,8 @@ cd site && cp config.example.json config.json
 ## The setup guide
 
 The guide is part of the app (`web/guide.js`), so it is the same locally (`./run.sh`) and on the
-site. It opens from **♪ Add music** at the top of the running demo, and with <kbd>G</kbd> or *Setup guide* in the panel
+site. It opens with <kbd>G</kbd>, from **♪ Press G to open the setup guide** at the top of the running demo (and in
+the first visit's intro), or from *Setup guide* in the panel
 (<kbd>P</kbd>, which also pauses the demo and the music). On a published site it uses
 `lastfmApiKey` and `spotifyClientId` from the settings; locally visitors paste their own.
 

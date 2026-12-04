@@ -11,6 +11,8 @@ import { initPlaylists, setlistLink } from './playlists.js';
 import { initEggs, christmasWeek } from './eggs.js';
 import { initConcerts, secretFromHash, SCHEDULE_URL } from './concerts.js';
 import * as tempo from './tempo.js';
+import { createIntro, introDue } from './intro.js';
+import { isMusikhjalpenVisitor } from './musikhjalpen.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
@@ -70,6 +72,7 @@ const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
 const siteConfig = LOCAL ? {} : await fetch('site-config.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 const lastfmKey = () => siteConfig.lastfmApiKey || localStorage.getItem('ufo.lastfm.key') || '';
 let guide = null; // the setup guide, made once the Spotify login is settled (below)
+let intro = null; // the first visit's intro (intro.js), made at the end of start-up (below)
 let refreshPlaylists = null; // the ufoscene.net playlist picker in the Spotify section (below)
 
 // ------------------------------------------------------------------ demo list
@@ -847,13 +850,18 @@ canvas.addEventListener('dblclick', () => {
 // Tapping the beat (D, or 🥁 Tap the beat): every tap on the screen is a beat, also outside
 // the picture on a phone held upright, until the taps stop.
 window.addEventListener('pointerdown', (e) => {
-  if (!tapping || panel.style.display !== 'none' || guide?.isOpen()) return;
+  if (!tapping || panel.style.display !== 'none' || guide?.isOpen() || intro?.isOpen()) return;
   if (e.target instanceof Element && e.target.closest('button, a, #guide')) return;
   tap(e.timeStamp);
 });
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target === guideCta) return;
   const k = e.key.toLowerCase();
+  if (intro?.isOpen()) {
+    // the intro is on top: arrows, Escape and G are its own; Space and Enter press its buttons
+    if (intro.key(k)) e.preventDefault();
+    return;
+  }
   if (guide?.isOpen()) {
     // the guide is on top: its buttons take Space and Enter, Escape closes it
     if (k === 'escape') guide.close();
@@ -1364,6 +1372,38 @@ async function openWithMusic() {
   };
   window.addEventListener('pointerdown', first);
   window.addEventListener('keydown', first);
+}
+
+// The first visit (and a Musikhjälpen visitor's first) opens with the intro over the running
+// demo: what the scene is, music, concerts and Ukraine. Not over a show's own address, the
+// guide back from the Spotify login, a Spotify app sent from the computer, or a secret link.
+const mh = isMusikhjalpenVisitor();
+if (!showFromLink && !guide.isOpen() && !sentClientId && !eggHash && introDue(mh)) {
+  intro = createIntro(
+    {
+      radio: () => {
+        if ((audioKind() || 'radio') !== 'radio') {
+          setAudioKind('radio');
+          showSound();
+          guide.showStatus();
+        }
+        start();
+      },
+      guide: () => {
+        guideCta.hidden = true;
+        guide.openG();
+      },
+      concert,
+      // the demo carries on with the setup guide's button at the top, as without the intro;
+      // when the music already plays (the browser let the radio start) it goes after a while
+      closed: () => {
+        guideCta.hidden = false;
+        if (soundStarted) setTimeout(() => (guideCta.hidden = true), 30000);
+      },
+    },
+    { mh },
+  );
+  intro.open();
 }
 
 async function playlistFrom(text, fallbackName) {
