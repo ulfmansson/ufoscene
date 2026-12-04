@@ -1360,8 +1360,9 @@ async function openWithMusic() {
   // sound must wait for a click, a tap or a key; Space and Enter already start it (keydown)
   const first = (e) => {
     if (soundStarted || inConcert()) return off();
-    if (panel.style.display !== 'none' || guide?.isOpen()) return;
-    if (e.target instanceof Element && e.target.closest('button, a, input, select, #guide')) return;
+    // the intro's own keys (← → to change screen) and clicks wait too: the radio starts from its button
+    if (panel.style.display !== 'none' || guide?.isOpen() || intro?.isOpen()) return;
+    if (e.target instanceof Element && e.target.closest('button, a, input, select, #guide, #welcome, #mh-band')) return;
     if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta', 'tab'].includes(e.key.toLowerCase())) return;
     off();
     start();
