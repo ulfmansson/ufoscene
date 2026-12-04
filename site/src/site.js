@@ -228,6 +228,61 @@ if (panel && /^https:\/\//i.test(partyUrl)) {
   });
 }
 
+// Approved party photos in the demo itself, like the artist photos: every PARTY_EVERY one of
+// them, in random order, gets its own picture part with "#UFOSCENE PARTY: <caption>" as the
+// credit. Only photos the admin approved (?approved=1), only while a demo runs (panel closed,
+// tab visible), and not when "show artist pictures" is off. Try it from the console:
+// ufo.showPartyPhoto().
+const PARTY_EVERY = 3 * 60 * 1000;
+const PARTY_FEED_EVERY = 10 * 60 * 1000;
+if (/^https:\/\//i.test(partyUrl)) {
+  let approved = [];
+  let queue = [];
+  const refresh = () =>
+    fetch(`${partyUrl}.json?approved=1`)
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((list) => {
+        // approved === true too: a backend without approval ignores ?approved=1 and sends all
+        approved = Array.isArray(list) ? list.filter((p) => p.approved === true) : [];
+        queue = queue.filter((p) => approved.some((q) => q.id === p.id)); // unapproved: gone
+      });
+  /** 256×256 RGBA from the middle of the photo, as the demo wants it. */
+  const pixels = async (url) => {
+    const r = await fetch(url, { mode: 'cors' });
+    if (!r.ok) throw new Error(`${url} ${r.status}`);
+    const bmp = await createImageBitmap(await r.blob());
+    const c = new OffscreenCanvas(256, 256);
+    const s = Math.min(bmp.width, bmp.height);
+    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 256, 256);
+    bmp.close();
+    return c.getContext('2d').getImageData(0, 0, 256, 256).data;
+  };
+  const showOne = async (force = false) => {
+    const panelOpen = panel && getComputedStyle(panel).display !== 'none';
+    const pics = document.getElementById('pics');
+    if (!force && (document.hidden || panelOpen || pics?.checked === false)) return;
+    if (!approved.length) return;
+    if (!queue.length) {
+      queue = [...approved];
+      for (let i = queue.length - 1; i > 0; i--) {
+        const k = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[k]] = [queue[k], queue[i]];
+      }
+    }
+    const p = queue.shift();
+    try {
+      ufo.sendPixels(await pixels(p.thumb), `#UFOSCENE PARTY: ${p.caption || 'PARTY PHOTO'}`);
+    } catch (e) {
+      console.warn('party photo', e);
+    }
+  };
+  window.ufo.showPartyPhoto = () => refresh().then(() => showOne(true));
+  refresh();
+  setInterval(refresh, PARTY_FEED_EVERY);
+  setInterval(showOne, PARTY_EVERY);
+}
+
 // The feature-request box, last in the panel. ufoscene.net is static, so the line goes to the
 // marketplace backend (ufoscene-site, POST /ideas), which keeps only the text. A urlencoded
 // body makes it a CORS simple request: no preflight. config.ideasUrl changes the address and
