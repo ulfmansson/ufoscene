@@ -43,32 +43,49 @@ function say(text, ms = 6000) {
 // "Open Spotify" (a show's setlist found no Spotify app to play on), "Play … in Spotify" (a
 // show's music, without a connection). `href` makes it a link, opened in a new tab so this
 // page stays, and `then` runs as it opens; `run` makes it a button. offer('') takes it away.
-// It waits behind the settings panel, where it would cover the panel's own buttons, and comes
-// back when the demo runs again; `overPanel` keeps it up over the panel too (Connect Spotify,
+// `alt: { label, run }` adds a second way beside it (a show's music: Connect Spotify).
+// They wait behind the settings panel, where they would cover the panel's own buttons, and come
+// back when the demo runs again; `overPanel` keeps them up over the panel too (Connect Spotify,
 // which arrives as the page opens with the panel up).
+const acts = $('acts');
 const act = $('act');
+const actAlt = $('act-alt');
 let actRun = null;
 let actThen = null;
-function offer(label, { href = '', run = null, then = null, overPanel = false } = {}) {
+let altRun = null;
+function offer(label, { href = '', run = null, then = null, alt = null, overPanel = false } = {}) {
   act.textContent = label;
   act.hidden = !label;
-  act.classList.toggle('over-panel', overPanel);
+  acts.classList.toggle('over-panel', overPanel);
   actRun = run;
   actThen = href ? then : null;
   act.href = href || '#';
   act.target = href ? '_blank' : '';
+  actAlt.textContent = alt?.label || '';
+  actAlt.hidden = !(label && alt);
+  altRun = alt?.run || null;
 }
 act.addEventListener('click', (e) => {
   const run = actRun;
   if (!run) {
     const then = actThen;
-    setTimeout(() => (act.hidden = true), 0); // after the click, so the link still opens
+    // after the click, so the link still opens
+    setTimeout(() => {
+      act.hidden = true;
+      actAlt.hidden = true;
+    }, 0);
     then?.();
     return;
   }
   e.preventDefault();
   offer('');
   run();
+});
+actAlt.addEventListener('click', (e) => {
+  e.preventDefault();
+  const run = altRun;
+  offer('');
+  run?.();
 });
 
 // Settings of a published site (site/config.json becomes site-config.json there); none locally.
@@ -127,6 +144,11 @@ if (fromHash >= 1 && fromHash <= demos.length) ex.ufo_set_demo(demo, fromHash - 
 const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', pianobasso: 'pianobasso' };
 const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|pianobasso)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
 let showOnStart = Object.hasOwn(SHOW_LINKS, linkWord) ? SHOW_LINKS[linkWord] : null;
+/** The address that opens `show` (…/#kite): where the Spotify login comes back to, into the show. */
+const showAddress = (show) => {
+  const word = Object.keys(SHOW_LINKS).find((w) => SHOW_LINKS[w] === show);
+  return word ? `${new URL(spotify.pageBase()).pathname}#${word}` : null;
+};
 const showFromLink = showOnStart;
 
 const juke = $('juke');
@@ -548,6 +570,8 @@ async function offerShowMusic(show) {
       ex.ufo_concert(demo, id); // from the top, with the music
       musicOpened = show;
     },
+    // a link can only open the setlist in Spotify; connected (Premium), the page starts it itself
+    alt: { label: '🔑 Connect Spotify', run: () => guide?.openSpotify({ back: showAddress(show) }) },
   });
   const tap = touchScreen ? 'Tap' : 'Press';
   say(`${name} on! ${tap} Play in Spotify, start the music there and come back: the show starts again with it.`, 12000);
@@ -559,7 +583,7 @@ function musicBack() {
   musicOpened = null; // focus and visibilitychange both come: one offer
   if (!inConcert() || currentShow !== show || analyser || !navigator.mediaDevices?.getUserMedia) return;
   showOffer = true;
-  offer('🎤 Let the lights hear it', {
+  offer('🎤 Sync to the music via microphone', {
     run: () => {
       setAudioKind('mic');
       showSound();
