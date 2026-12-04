@@ -48,6 +48,7 @@ from Nix), run `unset DEVELOPER_DIR SDKROOT` first.
 | (`web/guides.html`) | the step-by-step guides for every setup, copied like the rest of `web/`; `build.sh` gives it its own description tags and canonical address (`<site>/guides.html`) |
 | `config.example.json` | the site's settings; copy to `config.json` |
 | `src/site.js` feature box | the one-line feature request at the bottom of the panel; posts to pi.ufoscene.net `/ideas` (`ideasUrl` in config.json, `""` turns it off) |
+| `src/site.js` party photos | **📸 Party photo** in the panel: a photo and a one-line greeting (140 characters), shrunk in the browser to 2048 px and posted to pi.ufoscene.net `/party-photos`, which strips EXIF/GPS, makes a thumbnail and shows it at once; the latest 12 show as a strip, loaded only when the panel opens. The admin deletes photos under `/admin#party-photos`. `partyPhotosUrl` in config.json changes the address, `""` turns it off |
 | `src/news.txt` | newest feature first; its top line shows as "New: …" in the panel, and for a few seconds on screen while the panel is closed. Add a line on top when a feature lands |
 | `infra/` | **AWS**: Pulumi TypeScript project, S3 + CloudFront + optional domain |
 | `deploy.sh` | AWS: `build.sh`, `pulumi up` for a stack, CloudFront invalidation |
