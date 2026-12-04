@@ -29,6 +29,9 @@ const LS = {
     } catch {}
   },
 };
+// The copy symbol beside a command or an address (data-act="copy"; data-text, or the redirect URI).
+const COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H3V3h12v2"/></svg>';
+const copyBtn = (text) => `<button class="cp" data-act="copy"${text ? ` data-text="${esc(text)}"` : ''} title="Copy" aria-label="Copy">${COPY}</button>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export const AUDIO = {
@@ -206,7 +209,7 @@ export function createGuide(api) {
         what: 'A free virtual speaker that carries an app’s sound into the page.',
         needs: 'Installed once · best for casting',
         how: `Best when you cast the Spotify app's music. Install it once:
-          <code>brew install --cask blackhole-2ch</code> (or from <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener">existential.audio</a>),
+          <code>brew install --cask blackhole-2ch</code>${copyBtn('brew install --cask blackhole-2ch')} (or from <a href="https://existential.audio/blackhole/" target="_blank" rel="noopener">existential.audio</a>),
           then System Settings → Sound → Output → <b>BlackHole 2ch</b>. Start finds it by itself and plays the
           music from this tab for Cast tab. Switch the output back when you are done.`,
       },
@@ -264,8 +267,8 @@ export function createGuide(api) {
           how: `<ol>
             <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard</a>,
                 log in, accept the terms and press <b>Create app</b>.</li>
-            <li>Any name and description. <b>Redirect URI</b>: <code id="g-redir">${esc(spotify.redirectUri())}</code>
-                <button data-act="copy">Copy</button> — add it, tick <b>Web API</b>, save.</li>
+            <li>Any name and description. <b>Redirect URI</b>: <code id="g-redir">${esc(spotify.redirectUri())}</code>${copyBtn()}
+                — add it, tick <b>Web API</b>, save.</li>
             <li>Copy the app's <b>Client ID</b> (not the secret) here:
                 <input type="text" id="g-cid" spellcheck="false" value="${esc(guest ? '' : spotify.clientId())}">
                 <button data-act="sp-connect">Connect</button>${connected}<br>
@@ -564,9 +567,11 @@ export function createGuide(api) {
       return;
     }
     if (act === 'copy') {
+      e.preventDefault(); // the button sits inside an option's <label>
+      const text = e.target.closest('[data-act]').dataset.text;
       try {
-        await navigator.clipboard.writeText(spotify.redirectUri());
-        say('Redirect URI copied', 2000);
+        await navigator.clipboard.writeText(text || spotify.redirectUri());
+        say(text ? 'Copied' : 'Redirect URI copied', 2000);
       } catch {
         say('Select the address and copy it by hand.', 4000);
       }
