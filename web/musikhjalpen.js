@@ -123,6 +123,10 @@ const HELP_CSS = `
   #mh-help button.primary { background: #e6007e; color: #fff; border-color: #e6007e; }
   #mh-help button:hover, #mh-help button:focus-visible { outline: 2px solid #ffdd88; }
   #mh-help .note { font-size: 13px; color: #555; }
+  #mh-help .more { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #e6007e; }
+  #mh-help .more h3 { margin: 0 0 4px; font-size: 15px; color: #e6007e; }
+  #mh-help .more ul { margin: 6px 0; padding-left: 1.3em; }
+  #mh-help .bid { background: #fde6f2; padding: 8px 10px; margin-top: 8px; }
 `;
 
 /**
@@ -163,6 +167,21 @@ export function createSoundHelp({ p3, tab, mic, shareable }) {
       <button type="button" data-act="tab">🗂️ Dela fliken</button>
       <button type="button" data-act="mic">🎙️ Mikrofonen</button>
       <button type="button" data-act="close">Stäng</button>
+    </div>
+    <div class="more">
+      <h3>Mer på ufoscene.net</h3>
+      <ul>
+        <li>🎵 <b>Lyssna på din egen musik</b>: Spotify, radion eller det som spelas i rummet.
+            Demona dansar i takt med den.</li>
+        <li>🛸 <b>Se demona</b>: 100 demos i Amiga-stil från den svenska demoscenen.</li>
+        <li>🎤 <b>Lyssna på konserterna</b> på scen: Kite på Dalhalla, MTV Unplugged, Svensk fest
+            och fler.</li>
+      </ul>
+      <p class="note">Stäng rutan och tryck på skärmen (eller P) för menyn med allt det här.
+         M lämnar Musikhjälpen live.</p>
+      <p class="bid">♥ <b>Bjud på Musikhjälpens auktion</b> så får du <b>din egen konsert på
+         ufoscene.net</b>, med din önskemusik, för evigt.
+         <a href="${AUCTION_URL || SITE_URL}" target="_blank" rel="noopener">${AUCTION_URL ? 'Till auktionen ›' : 'musikhjalpen.se ›'}</a></p>
     </div>
   </div>`;
   document.body.append(root);
