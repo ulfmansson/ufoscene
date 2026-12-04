@@ -4,7 +4,7 @@
 
 import * as spotify from './spotify.js';
 import { artistPhotos } from './pictures.js';
-import { Radio, DECADES, GENRES, DEFAULT_DECADE, DEFAULT_GENRE } from './radio.js';
+import { Radio, DECADES, GENRES, DEFAULT_DECADE, DEFAULT_GENRE, P3_STREAMS } from './radio.js';
 import * as lastfm from './lastfm.js';
 import { createGuide, audioKind, setAudioKind, canShare, songs } from './guide.js';
 import { initPlaylists, setlistLink } from './playlists.js';
@@ -426,7 +426,7 @@ function start({ sound = true } = {}) {
   // tab's radio would play over it and its station messages would hide the show's. A shared
   // tab or screen can only be asked for in a click, so a show opened by its link leaves that
   // to the next Start. The secret show has no setlist: whatever plays carries on. Musikhjälpen
-  // follows the broadcast, which the radio would drown: its help box picks a tab or the microphone.
+  // follows the broadcast, which the radio would drown: its help box picks P3, a tab or the microphone.
   const kind = audioKind() || 'radio';
   const needsClick = (kind === 'tab' || kind === 'screen') && !(navigator.userActivation?.isActive ?? true);
   const ownMusic = show && (SHOWS[show].setlist || SHOWS[show].broadcast);
@@ -658,18 +658,27 @@ function beginShow(show) {
   // a show with a setlist brings its own music: stop the tab's radio, which would play over it,
   // and the song the panel paused must not come back on over the setlist (start() resumes it).
   // The secret show has no setlist, so whatever plays keeps playing.
+  // P3 played here is Musikhjälpen's broadcast itself: it keeps playing.
   if (SHOWS[show].setlist || SHOWS[show].broadcast) {
-    if (activeKind === 'radio') stopSource();
+    if (activeKind === 'radio' && !(SHOWS[show].broadcast && onP3())) stopSource();
     if (spotify.connected()) spotifyPausedByUs = false;
   }
   playSetlist(show);
 }
 
-// Musikhjälpen live hears the broadcast through a shared tab (P3 or SVT Play in another tab) or
-// the microphone. Already listening to one: carry on. Otherwise the help box says how, and its
-// buttons start the tab or the microphone inside their click.
+// Musikhjälpen live hears the broadcast: P3 played by this page (any browser, a phone too), a
+// shared tab (P3 or SVT Play in another tab) or the microphone. Already listening to one: carry
+// on. Otherwise the help box says how, and its buttons start one inside their click.
 const LIVE_KINDS = ['tab', 'screen', 'mic', 'blackhole'];
 let mhHelp = null;
+/** The radio plays P3 (Musikhjälpen's broadcast), not a station of the visitor's decade. */
+const onP3 = () => activeKind === 'radio' && radio?.list === P3_STREAMS && radio.i >= 0;
+function listenToP3() {
+  if (audioTried) stopSource();
+  activeKind = 'radio';
+  soundBegins();
+  startRadio(P3_STREAMS);
+}
 function listenWith(kind) {
   setAudioKind(kind);
   showSound();
@@ -678,11 +687,11 @@ function listenWith(kind) {
   startAudio();
 }
 function listenToBroadcast() {
-  if (analyser && LIVE_KINDS.includes(activeKind)) {
+  if (analyser && (LIVE_KINDS.includes(activeKind) || onP3())) {
     say('Musikhjälpen live: the stage follows what it hears. Music brings the concert, talk the hosts. ♥', 9000);
     return;
   }
-  mhHelp ??= createSoundHelp({ tab: () => listenWith('tab'), mic: () => listenWith('mic'), shareable: canShare() });
+  mhHelp ??= createSoundHelp({ p3: listenToP3, tab: () => listenWith('tab'), mic: () => listenWith('mic'), shareable: canShare() });
   mhHelp.open();
 }
 
@@ -783,7 +792,8 @@ function pauseSpotifyForRadio() {
   spotifyPausedByUs = false;
   if (spotify.connected()) spotify.pause().catch(() => {});
 }
-async function startRadio() {
+/** `streams`: play that one station (P3_STREAMS) instead of the chosen decade's radio. */
+async function startRadio(streams = null) {
   audioTried = true; // do not also open the microphone
   pauseSpotifyForRadio();
   localStorage.setItem(LAST_MUSIC, 'radio');
@@ -792,6 +802,11 @@ async function startRadio() {
     if (ac.state === 'suspended') await ac.resume();
     if (!radio) {
       radio = new Radio(ac, (st) => {
+        if (radio.list === P3_STREAMS) {
+          sendTrack(st.name, 'MUSIKHJÄLPEN LIVE');
+          say('Sveriges Radio P3 plays here: the stage follows Musikhjälpen. Music brings the concert, talk the hosts. ♥', 9000);
+          return;
+        }
         sendTrack(st.name, 'RADIO - SPACE FOR NEXT STATION');
         // a new station brings a new demo: the next one, or a random one with shuffle (J)
         if (follow.checked && !inConcert()) {
@@ -821,7 +836,10 @@ async function startRadio() {
     freq = new Uint8Array(analyser.frequencyBinCount);
     const c = radioChoice();
     // the first time, or after another choice: that list; back from another source: the same station
-    if (radio.i < 0 || radio.decade !== c.decade || radio.genre !== c.genre) {
+    if (streams) {
+      say('Tuning in Sveriges Radio P3 …', 9000);
+      await radio.listenTo(streams);
+    } else if (radio.i < 0 || radio.decade !== c.decade || radio.genre !== c.genre) {
       say(`Tuning in ${radioLabel(c)} …`, 9000);
       await radio.choose(c.decade, c.genre);
     } else {
@@ -944,7 +962,12 @@ window.addEventListener('keydown', (e) => {
   }
   const running = panel.style.display === 'none';
   if ((k === ' ' || k === 'enter') && running && !soundStarted) start();
-  else if (activeKind === 'radio' && radio && ((k === ' ' && running) || k === 'b')) (k === 'b' ? radio.prev() : radio.next()).catch(() => {});
+  else if (activeKind === 'radio' && radio && ((k === ' ' && running) || k === 'b')) {
+    // P3 is the broadcast itself, one station: nothing to skip to in the show; after it, the
+    // visitor's own radio comes back
+    if (!onP3()) (k === 'b' ? radio.prev() : radio.next()).catch(() => {});
+    else if (!inConcert()) startRadio();
+  }
   else if ((k === ' ' && running) || k === 'b') nextSong(k === 'b');
   else if (k === ' ' || k === 'enter') start();
   else if (k === 'f') {
