@@ -53,6 +53,8 @@ from Nix), run `unset DEVELOPER_DIR SDKROOT` first.
 | `infra/` | **AWS**: Pulumi TypeScript project, S3 + CloudFront + optional domain |
 | `deploy.sh` | AWS: `build.sh`, `pulumi up` for a stack, CloudFront invalidation |
 | `playlist-stats.mjs` | AWS: the top list of playlists started from the panel (see *Playlist top list*) |
+| `view-stats.mjs` | AWS: page views per page and per day (see *Page views*) |
+| `stats-query.mjs` | the log-group lookup and Logs Insights query the two stats scripts share |
 | `register-domain.sh`, `domain-contact.example.json` | AWS: buy a domain in Route 53 Domains (asks first) |
 | `wrangler.jsonc`, `deploy-cloudflare.sh` | alternative: Cloudflare Workers static assets |
 | `netlify.toml` | alternative: Netlify |
@@ -312,7 +314,7 @@ Which ufoscene.net playlists do visitors start? When someone presses **Play in S
 On AWS the CloudFront function answers it with an empty 204 and logs one line, such as
 `ufo-play 80s open`, to CloudWatch Logs in us-east-1. No IP address, cookie or visitor ID is
 logged, and the request never reaches S3. The log group is the stack output `playStatsLogGroup`,
-kept for `ufo:statsRetentionDays` (default 731 days).
+kept for `ufo:statsRetentionDays` (default 731 days), page views (see *Page views*) included.
 
 ```bash
 cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node playlist-stats.mjs prod --days 30
@@ -323,6 +325,33 @@ same as JSON. Counting starts with the deploy that adds the function code, and c
 AWS host: the Cloudflare fallback answers the ping with the page and counts nothing, and a local
 `./run.sh` (http) sends no ping. A visitor who opens the playlist straight in Spotify, without
 the panel, is not counted.
+
+## Page views
+
+How many times was each page opened? `site/src/views.js`, which `build.sh` adds to `index.html`
+(and so to `404.html`) and `guides.html`, fetches `/stats/view/<page>` once when a page opens.
+The CloudFront function answers it with an empty 204 and logs one line, such as `ufo-view queen`,
+to the same log group as the playlist starts. Like those, no IP address, cookie or visitor ID is
+logged and nothing is stored in the browser, so the counts are views, not unique visitors.
+
+| Page | Address |
+| --- | --- |
+| `home` | `/`, `/index.html` |
+| `guides` | `/guides.html` |
+| `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `musikhjalpen` | the show's own address |
+| `missing` | anything else (the 404 page) |
+
+`/callback`, where the Spotify login returns, is not counted again. Neither are browsers driven
+by automation (`navigator.webdriver`); a prerendered page counts only once it is shown.
+
+```bash
+cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node view-stats.mjs prod --days 30
+```
+
+This prints the views per page and a line per day; `--json` gives the same as JSON. As with the
+playlist top list, counting starts with the deploy that adds the function code and `views.js`,
+and only the AWS host counts. For what this leaves out (referrers, countries, devices), see
+*Reports & analytics* for the distribution in the CloudFront console.
 
 ## Deploy to Cloudflare (alternative)
 
