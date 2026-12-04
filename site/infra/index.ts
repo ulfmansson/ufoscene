@@ -245,9 +245,10 @@ const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
   if (request.uri === '/callback' || request.uri === '/callback/') {
     request.uri = '/index.html';
   }
-  // a show's own address is the page too, which starts the show; with a slash the page would
-  // look for its files one folder down, so that one moves to the address without it
-  var show = request.uri.toLowerCase().match(/^\\/(kite|queen|concert|ukraine|unplugged)(\\/?)$/);
+  // a show's own address is the page too, which starts the show, and so is /musikhjalpen (the
+  // Musikhjälpen welcome); with a slash the page would look for its files one folder down, so
+  // that one moves to the address without it
+  var show = request.uri.toLowerCase().match(/^\\/(kite|queen|concert|ukraine|unplugged|musikhjalpen)(\\/?)$/);
   if (show && show[2]) {
     return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: '/' + show[1] } } };
   }

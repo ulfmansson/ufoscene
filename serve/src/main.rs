@@ -27,7 +27,8 @@ fn content_type(path: &str) -> &'static str {
 }
 
 /// Addresses that are the page itself: Spotify's way back, and the shows' own addresses.
-const PAGES: [&str; 7] = ["/callback", "/kite", "/queen", "/concert", "/ukraine", "/unplugged", "/pianobasso"];
+/// /musikhjalpen is the page too: the Musikhjälpen welcome (musikhjalpen.js).
+const PAGES: [&str; 8] = ["/callback", "/kite", "/queen", "/concert", "/ukraine", "/unplugged", "/pianobasso", "/musikhjalpen"];
 
 fn respond(s: &mut TcpStream, status: &str, ctype: &str, body: &[u8], head_only: bool) -> std::io::Result<()> {
     write!(

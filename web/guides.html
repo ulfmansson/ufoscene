@@ -101,7 +101,7 @@
   <div class="box" id="pick">
     <h2>Pick your setup</h2>
     <p>Every guide starts from nothing and ends with demos dancing to music. The quickest is the first one:
-       open the site, press <i>Add music</i> at the top and then <i>Just play</i>.</p>
+       open the site, press <kbd>G</kbd> for the setup guide and then <i>Just play</i>.</p>
     <nav class="pick" aria-label="Guides">
       <a href="#browser" data-env="any"><b>In the browser</b><span>Any computer, nothing to install, 1 minute</span></a>
       <a href="#mac" data-env="mac"><b>Mac</b><span>Your own music: a tab, the Spotify app, BlackHole</span></a>
@@ -137,8 +137,10 @@
     <h2>In the browser, nothing to install</h2>
     <p class="meta"><b>Takes:</b> 1 minute · <b>Needs:</b> any computer with a browser (Chrome or Edge is best) and speakers</p>
     <ol class="steps">
-      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a>. The demo starts at once, without sound. Press <b>♪ Add music</b> at the top
-          for the short <b>setup guide</b>, or <kbd>Space</kbd> for the radio straight away.</li>
+      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a>. The demo starts at once, without sound. On the first visit a short intro
+          shows what it can do; <b>Skip intro</b> or wait for it to finish. Press <kbd>G</kbd> (or
+          <b>♪ Press G to open the setup guide</b> at the top) for the short <b>setup guide</b>, or
+          <kbd>Space</kbd> for the radio straight away.</li>
       <li>Pick a <b>decade</b> and a <b>genre</b> if you like (80s &amp; 90s is the default), then press <b>Just play</b>.
           Internet radio starts and the first demo comes on.</li>
       <li>Press <kbd>F</kbd> (or double-click) for fullscreen. <kbd>Space</kbd> changes the station, <kbd>B</kbd> goes back one,
@@ -274,7 +276,8 @@
     <h2>Phone &amp; tablet</h2>
     <p class="meta"><b>Works with:</b> the radio, the microphone and Spotify · <b>Best for:</b> trying it out, a show in your hand, or as a remote screen at a party</p>
     <ol class="steps">
-      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> , turn the phone sideways and tap <b>♪ Add music</b> at the top.</li>
+      <li>Open <a href="https://ufoscene.net/">ufoscene.net</a> , turn the phone sideways and tap <b>Skip intro</b> if the intro is on, then
+          <b>♪ Press G to open the setup guide</b> at the top. (Or tap <b>♪ Play radio</b> in the intro for music at once.)</li>
       <li>Tap <b>Just play</b> for the radio. Or tap <b>Set it up</b>, choose <b>The microphone</b>, tap <b>Next</b> until
           <b>Start</b> and allow the microphone: the demos listen to the music in the room.</li>
       <li>Tap the running demo for the settings (they pause everything; <b>Start</b> carries on). Double-tap for
@@ -518,5 +521,6 @@
     : /Mac/i.test(plat) ? 'mac' : '';
   if (env) document.querySelector(`.pick a[data-env="${env}"]`)?.classList.add('mine');
 </script>
+<script type="module" src="musikhjalpen.js"></script>
 </body>
 </html>
