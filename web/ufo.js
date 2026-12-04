@@ -1041,9 +1041,10 @@ pics.onchange = () => localStorage.setItem('ufo.pics', pics.checked ? '1' : '0')
 function showSpotifyState() {
   spstate.textContent = spotify.connected() ? 'connected ✓' : 'not connected';
   $('connect').textContent = spotify.connected() ? 'Disconnect' : 'Connect…';
-  // a phone has nothing to send itself to
+  // a phone has no screen to show itself a QR code on; the link works everywhere
   $('sp-phone').hidden = touchScreen || !spotify.clientId();
-  $('sp-phone-note').hidden = $('sp-phone').hidden || !LOCAL;
+  $('sp-link').hidden = !spotify.clientId();
+  $('sp-phone-note').hidden = $('sp-link').hidden || !LOCAL;
   refreshPlaylists?.();
 }
 if (location.hostname === 'localhost') {
@@ -1060,9 +1061,16 @@ $('connect').onclick = () => {
 // On your phone: a QR code to ufoscene.net/#spotify=<Client ID> for the phone to scan, so it
 // can connect the same Spotify app without anyone typing the Client ID (see sentClientId).
 // The phone logs in on ufoscene.net, so a Spotify app made for ./run.sh on this computer
-// needs that site's redirect URI as well.
+// needs that site's redirect URI as well. With a show on, the link is the show's own address
+// (ufoscene.net/kite#spotify=…): the phone logs in there and comes back into the show.
+const SHOW_PATHS = { kite: 'kite', rock: 'queen', ukraine: 'ukraine', unplugged: 'unplugged' };
+function phoneLink() {
+  const path = inConcert() ? SHOW_PATHS[currentShow] || '' : '';
+  return `${new URL(path, LOCAL ? SITE : spotify.pageBase()).href}#spotify=${spotify.clientId()}`;
+}
+const alsoRedirect = () => (LOCAL ? ` Your Spotify app needs ${new URL('callback', SITE).href} as a second redirect URI for that.` : '');
 $('sp-phone').onclick = () => {
-  const link = `${LOCAL ? SITE : spotify.pageBase()}#spotify=${spotify.clientId()}`;
+  const link = phoneLink();
   const bytes = new TextEncoder().encode(link);
   start();
   new Uint8Array(mem(), ex.ufo_text_buf(demo), 1024).set(bytes.slice(0, 1024));
@@ -1070,9 +1078,26 @@ $('sp-phone').onclick = () => {
     say(`Open this on your phone: ${link}`, 20000);
     return;
   }
-  const also = LOCAL ? ` Your Spotify app needs ${new URL('callback', SITE).href} as a second redirect URI for that.` : '';
   // after the station's name, which Start shows first
-  setTimeout(() => say(`Scan it with your phone: it opens ${new URL(link).host} with your Spotify app, ready to connect.${also}`, 15000), 3000);
+  setTimeout(() => say(`Scan it with your phone: it opens ${new URL(link).host} with your Spotify app, ready to connect.${alsoRedirect()}`, 15000), 3000);
+};
+// The same link as text, for a phone with no computer screen to scan: a phone gets its share
+// sheet (Messages, AirDrop, mail), a computer the clipboard. Pasted into the setup guide's
+// Client ID field, the link works too (guide.js takes the Client ID out of it).
+$('sp-link').onclick = async () => {
+  const link = phoneLink();
+  if (touchScreen && navigator.share) {
+    try {
+      await navigator.share({ title: 'ufoscene.net with my Spotify app', url: link });
+    } catch {} // closed without sharing
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    say(`Link copied. Send it to your phone and open it there: one tap on Connect Spotify.${alsoRedirect()}`, 12000);
+  } catch {
+    say(`Open this on your phone: ${link}`, 20000);
+  }
 };
 
 // Space while a demo runs: next song in Spotify (B: previous). The song change then
@@ -1316,10 +1341,10 @@ guideCta.addEventListener('click', () => {
   guideCta.hidden = true;
   guide.openG();
 });
-// the Client ID came from the computer's QR code: one tap logs in
+// the Client ID came with the link (the computer's QR code, or a link sent to this phone): one tap logs in
 if (sentClientId && !spotify.connected()) {
   offer('♪ Connect Spotify', { run: () => guide.connectSpotify(sentClientId), overPanel: true });
-  say(`Your Spotify app came from your computer. ${touchScreen ? 'Tap' : 'Press'} Connect Spotify to log in.`, 10000);
+  say(`Your Spotify app came with the link. ${touchScreen ? 'Tap' : 'Press'} Connect Spotify to log in.`, 10000);
 }
 // a playlist started from here ends a show that is on: the playlist brings the demos back
 const playlistStarts = () => endShow('a playlist is on, back to the demos');
@@ -1333,8 +1358,13 @@ refreshPlaylists = initPlaylists({
   },
 });
 // a show's own address goes straight into the show; otherwise the demo runs without sound
-// (back from the Spotify login, the guide is open on its last step instead)
+// (back from the Spotify login, the guide is open on its last step instead). A show link that
+// brings a Spotify app (ufoscene.net/kite#spotify=…) waits for Connect Spotify: the login
+// comes back to the show's address, and the show starts there with its music.
+const showWaits = sentClientId && !spotify.connected() && showOnStart;
+if (showWaits) showOnStart = null;
 if (showOnStart && !guide.isOpen()) start();
+else if (showWaits && !guide.isOpen()) start({ sound: false }); // no radio over the show's music, which comes after the login
 else if (!guide.isOpen()) {
   start({ sound: false });
   openWithMusic();
