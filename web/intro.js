@@ -62,15 +62,26 @@ const SCREENS = [
   },
 ];
 
+// Not from Musikhjälpen itself: ufoscene greets visitors who come from its auction. The steps
+// are the tab and microphone sources the setup guide offers (P3's own stream cannot be analysed
+// by the page, so it is not a radio station here).
 const MH = `<div class="mh">
-  <h2>♥ Hej från Musikhjälpen!</h2>
-  <p>Ha sändningen på, låt demona dansa, och skänk till insamlingen på
-     <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>.
-     Bjud på auktionen så får du din egen önskekonsert här, för evigt.</p>
+  <h2>♥ Välkommen, Musikhjälpen-vän!</h2>
+  <p>Låt demona dansa till sändningen:</p>
+  <ol>
+    <li>Öppna <a href="https://www.sverigesradio.se/p3" target="_blank" rel="noopener">P3</a> eller
+        <a href="https://www.svtplay.se/" target="_blank" rel="noopener">SVT Play</a> i en ny flik och starta Musikhjälpen.</li>
+    <li>Tryck <kbd>G</kbd> → <b>Set it up</b>, välj <b>A Chrome tab</b> och tryck <b>Start</b>.
+        Välj fliken och ha <b>ljud från fliken</b> på.</li>
+    <li>Står radion eller tv:n på i rummet? Välj <b>The microphone</b> i stället för fliken.</li>
+  </ol>
+  <p>Skänk till insamlingen på
+     <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>,
+     och bjud på auktionen så får du din egen önskekonsert här, för evigt.</p>
 </div>`;
 
 const TEXT = '*** WELCOME TO UFOSCENE.NET ***   100 DEMOS   ·   RADIO OR SPOTIFY   ·   CONCERTS ON STAGE   ·   PRESS G FOR THE SETUP GUIDE   ·   SLAVA UKRAINI!   ·   GREETINGS TO EVERY DEMO GROUP THAT EVER WAS   ·   ';
-const MH_TEXT = '*** MUSIKHJÄLPEN × UFOSCENE ***   BJUD PÅ AUKTIONEN OCH FÅ DIN EGEN ÖNSKEKONSERT HÄR FÖR EVIGT   ·   SÄTT PÅ SÄNDNINGEN   ·   LÅT DEMONA DANSA   ·   PRESS G FOR THE SETUP GUIDE   ·   SLAVA UKRAINI!   ·   ';
+const MH_TEXT = '*** UFOSCENE ♥ MUSIKHJÄLPEN ***   BJUD PÅ AUKTIONEN OCH FÅ DIN EGEN ÖNSKEKONSERT HÄR FÖR EVIGT   ·   SÄTT PÅ SÄNDNINGEN I EN FLIK, TRYCK G OCH VÄLJ FLIKEN   ·   LÅT DEMONA DANSA   ·   PRESS G FOR THE SETUP GUIDE   ·   SLAVA UKRAINI!   ·   ';
 
 /** Whether this visitor should see the intro now (`mh`: a Musikhjälpen visitor). */
 export function introDue(mh, store = globalThis.localStorage) {
