@@ -9,6 +9,8 @@
 // and once more for a Musikhjälpen visitor, who also gets a Swedish welcome on screen 1.
 // Keys: ← → change screen, Escape or Enter closes, G opens the setup guide.
 
+import { AUCTION_URL, SITE_URL } from './musikhjalpen.js';
+
 const SEEN = 'ufo.intro'; // 'seen', or 'seen mh' once the Musikhjälpen intro was shown too
 const SCREEN_MS = 8000;
 const ROUNDS = 2;
@@ -81,8 +83,10 @@ const MH = `<div class="mh">
   <p><b>Mer på ufoscene.net:</b> lyssna på din egen musik (Spotify eller radion), se 100 demos i
      Amiga-stil och lyssna på konserterna på scen, som Kite på Dalhalla och MTV Unplugged.</p>
   <p class="bid">♥ <b>Bjud på Musikhjälpens auktion</b> så får du <b>din egen konsert på ufoscene.net</b>,
-     med din önskemusik, för evigt. Skänk till insamlingen på
-     <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>.</p>
+     med din önskemusik, för evigt.
+     <a href="${AUCTION_URL || SITE_URL}" target="_blank" rel="noopener">Till auktionen ›</a>
+     Skänk till insamlingen på
+     <a href="${SITE_URL}" target="_blank" rel="noopener">musikhjalpen.se</a>.</p>
 </div>`;
 
 const TEXT = '*** WELCOME TO UFOSCENE.NET ***   100 DEMOS   ·   RADIO OR SPOTIFY   ·   CONCERTS ON STAGE   ·   PRESS G FOR THE SETUP GUIDE   ·   SLAVA UKRAINI!   ·   GREETINGS TO EVERY DEMO GROUP THAT EVER WAS   ·   ';

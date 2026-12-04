@@ -6,8 +6,8 @@
 // the line stays on every page they open afterwards; × hides it until the tab is closed.
 // Self-contained (its own styles), so any page can load it with one script tag.
 
-/** The auction on Tradera. Until it is set, the line links to musikhjalpen.se. */
-export const AUCTION_URL = '';
+/** The auction on Tradera. Were it empty, the line would link to musikhjalpen.se. */
+export const AUCTION_URL = 'https://www.tradera.com/item/251401/764881612/din-egen-onskekonsert-pa-ufoscene-net-for-alltid';
 export const SITE_URL = 'https://www.musikhjalpen.se/';
 export const LINE = 'Bjud på auktionen på Musikhjälpen för att få din egen önskekonsert här för evigt';
 
