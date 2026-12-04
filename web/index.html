@@ -327,6 +327,7 @@
     Sound
     <label class="seg"><input type="radio" name="sound" value="radio"> Radio</label>
     <label class="seg" id="sound-tab"><input type="radio" name="sound" value="tab"> Your music in a tab</label>
+    <label class="seg" id="sound-spotify" hidden title="The music plays in the Spotify app; the ufoscene.net playlists open there"><input type="radio" name="sound" value="spotify"> Spotify</label>
     <label class="seg" id="sound-other" title="The microphone, BlackHole or an app's sound: chosen in the setup guide"><input type="radio" name="sound" value="other"> <span>Microphone… (G)</span></label>
   </div>
   <div class="row" id="radio-opts">
@@ -334,7 +335,8 @@
     <label>Genre <select id="genre"></select></label>
   </div>
   <div id="tab-opts">
-    <div class="note">Play music in another Chrome tab, for example <a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>, <a href="https://listen.tidal.com" target="_blank" rel="noopener">listen.tidal.com</a> or YouTube. Start asks which tab to listen to: pick it and keep <i>Also share tab audio</i> on.</div>
+    <div class="note" id="spotify-note" hidden>The music plays in the Spotify app. <b>Open in Spotify</b> opens a playlist there, no setup needed. The demo cannot hear the Spotify app: with Spotify connected (More settings) it follows each song and its tempo, otherwise 🥁 Tap the beat sets it.</div>
+    <div class="note" id="tab-note">Play music in another Chrome tab, for example <a href="https://open.spotify.com" target="_blank" rel="noopener">open.spotify.com</a>, <a href="https://listen.tidal.com" target="_blank" rel="noopener">listen.tidal.com</a> or YouTube. Start asks which tab to listen to: pick it and keep <i>Also share tab audio</i> on.</div>
     <div id="playlists"></div>
   </div>
   <div class="row">
