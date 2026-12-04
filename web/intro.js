@@ -63,11 +63,14 @@ const SCREENS = [
 ];
 
 // Not from Musikhjälpen itself: ufoscene greets visitors who come from its auction. The steps
-// are the tab and microphone sources the setup guide offers (P3's own stream cannot be analysed
-// by the page, so it is not a radio station here).
+// are the tab and microphone sources the setup guide offers; the show's own box (M) also plays
+// P3 in the page (P3_STREAMS in radio.js).
 const MH = `<div class="mh">
   <h2>♥ Välkommen, Musikhjälpen-vän!</h2>
-  <p>Låt demona dansa till sändningen:</p>
+  <p><button type="button" class="btn primary" data-act="musikhjalpen">♥ Musikhjälpen live (M)</button>
+     Glashuset som följer sändningen: konsert med publiken när det spelas musik, programledarna när de pratar.
+     Tryck sedan <b>Lyssna på P3 här</b>, så hör scenen sändningen, i mobilen också.</p>
+  <p>Eller låt demona dansa till sändningen i en annan flik:</p>
   <ol>
     <li>Öppna <a href="https://www.sverigesradio.se/p3" target="_blank" rel="noopener">P3</a> eller
         <a href="https://www.svtplay.se/" target="_blank" rel="noopener">SVT Play</a> i en ny flik och starta Musikhjälpen.</li>
@@ -75,11 +78,11 @@ const MH = `<div class="mh">
         Välj fliken och ha <b>ljud från fliken</b> på.</li>
     <li>Står radion eller tv:n på i rummet? Välj <b>The microphone</b> i stället för fliken.</li>
   </ol>
-  <p><button type="button" class="btn primary" data-act="musikhjalpen">♥ Musikhjälpen live (M)</button>
-     Glashuset som följer sändningen: konsert med publiken när det spelas musik, programledarna när de pratar.</p>
-  <p>Skänk till insamlingen på
-     <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>,
-     och bjud på auktionen så får du din egen önskekonsert här, för evigt.</p>
+  <p><b>Mer på ufoscene.net:</b> lyssna på din egen musik (Spotify eller radion), se 100 demos i
+     Amiga-stil och lyssna på konserterna på scen, som Kite på Dalhalla och MTV Unplugged.</p>
+  <p class="bid">♥ <b>Bjud på Musikhjälpens auktion</b> så får du <b>din egen konsert på ufoscene.net</b>,
+     med din önskemusik, för evigt. Skänk till insamlingen på
+     <a href="https://www.musikhjalpen.se/" target="_blank" rel="noopener">musikhjalpen.se</a>.</p>
 </div>`;
 
 const TEXT = '*** WELCOME TO UFOSCENE.NET ***   100 DEMOS   ·   RADIO OR SPOTIFY   ·   CONCERTS ON STAGE   ·   PRESS G FOR THE SETUP GUIDE   ·   SLAVA UKRAINI!   ·   GREETINGS TO EVERY DEMO GROUP THAT EVER WAS   ·   ';
