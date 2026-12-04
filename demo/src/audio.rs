@@ -21,6 +21,12 @@ pub struct Audio {
     /// Estimated seconds between beats.
     pub period: f32,
     pub autopilot: bool,
+    /// 0…1: how sure the detector is that people are talking rather than music playing
+    /// (`Talk`). 0 on the autopilot, which hears nothing.
+    pub talk: f32,
+    /// Live sound, but hardly any: a pause, or the volume turned right down.
+    pub quiet: bool,
+    meter: Talk,
     /// The autopilot's seconds between beats, and a moment one of its beats falls on.
     auto_period: f32,
     anchor: Option<f32>,
@@ -49,6 +55,9 @@ impl Audio {
             beats: 0,
             period: 60.0 / AUTOPILOT_BPM,
             autopilot: true,
+            talk: 0.0,
+            quiet: false,
+            meter: Talk::default(),
             auto_period: 60.0 / AUTOPILOT_BPM,
             anchor: None,
             avg_bass: 0.0,
@@ -99,6 +108,16 @@ impl Audio {
             self.last_signal = t;
         }
         self.autopilot = t - self.last_signal > 1.5;
+        if self.autopilot {
+            self.meter = Talk::default();
+            self.talk = 0.0;
+            self.quiet = false;
+        } else {
+            let bands = [self.band(6, 80), self.band(110, 220)];
+            self.meter.update(bands, dt);
+            self.talk = self.meter.talk;
+            self.quiet = self.meter.quiet;
+        }
 
         let target = if self.autopilot {
             let p = self.auto_period;
@@ -160,6 +179,62 @@ impl Audio {
     }
 }
 
+impl Audio {
+    /// The talk detector's features, for `examples/talkcheck.rs`.
+    pub fn talk_meter(&self) -> String {
+        let m = &self.meter;
+        format!("lvl {:.2} wob {:.3} tilt {:.2} dips {:.2} score {:.2}", m.level, m.wob, m.tilt, m.dips, m.score)
+    }
+}
+
+/// An exponential follower with time constant `tau` seconds.
+fn ema(v: &mut f32, x: f32, dt: f32, tau: f32) {
+    *v += (x - *v) * (1.0 - (-dt / tau).exp());
+}
+
+/// Talk or music? Read from the analyser's bytes (a dB scale), a few seconds at a time.
+#[derive(Default)]
+struct Talk {
+    /// The voice band (270 Hz – 3.6 kHz): slow level, and how much it wobbles round it.
+    env: f32,
+    wob: f32,
+    level: f32,
+    /// The voice band over the treble (5–10 kHz): music can be bright, a voice is not.
+    tilt: f32,
+    /// How often the voice band drops well under its recent peak: the gaps between words.
+    peak: f32,
+    dips: f32,
+    score: f32,
+    talk: f32,
+    quiet: bool,
+    warm: f32,
+}
+
+impl Talk {
+    fn update(&mut self, [mid, hi]: [f32; 2], dt: f32) {
+        if self.warm == 0.0 {
+            (self.env, self.level, self.peak) = (mid, mid, mid);
+        }
+        self.warm += dt;
+        ema(&mut self.env, mid, dt, 0.4);
+        ema(&mut self.wob, (mid - self.env).abs(), dt, 1.5);
+        ema(&mut self.level, mid, dt, 1.5);
+        ema(&mut self.tilt, mid - hi, dt, 1.5);
+        self.peak = mid.max(self.peak - dt * 0.15);
+        ema(&mut self.dips, if mid < self.peak - 0.08 { 1.0 } else { 0.0 }, dt, 2.0);
+        self.quiet = self.level < 0.2;
+        // Tuned with examples/talkcheck.rs on Sveriges Radio P1 (talk) and P3 (talk, then
+        // music), a UK talk station, and pop, dance and soft-rock stations. A voice wobbles with
+        // the syllables and drops between the words; music runs on. The treble only votes one
+        // way: music can be bright and speech never is, but a 96 kbit stream (SR's) cuts the
+        // treble off music too, so a dark top end says little.
+        self.score = ((self.tilt - 0.15) / 0.02).clamp(-4.0, 1.0) + (self.wob - 0.048) / 0.018 + 0.8 * (self.dips - 0.3) / 0.15;
+        // the first seconds only fill the followers: no verdict yet
+        let p = if self.warm < 2.0 { 0.0 } else { 1.0 / (1.0 + (-1.5 * self.score).exp()) };
+        ema(&mut self.talk, p, dt, 1.2);
+    }
+}
+
 /// The first beat after `t` on the grid of `period` seconds through `anchor`.
 fn grid_after(anchor: f32, period: f32, t: f32) -> f32 {
     anchor + (((t - anchor) / period).floor() + 1.0) * period
@@ -182,6 +257,48 @@ mod tests {
             t += dt;
         }
         out
+    }
+
+    /// Feeds `secs` of sound at 60 fps: `voice(t)` and `treble(t)` are the bytes of the voice
+    /// band and the treble, with the bass at 170. Returns the detector's talk at the end.
+    fn hear(a: &mut Audio, secs: f32, voice: impl Fn(f32) -> u8, treble: impl Fn(f32) -> u8) -> f32 {
+        let dt = 1.0 / 60.0;
+        for f in 0..(secs * 60.0) as usize {
+            let t = f as f32 * dt;
+            a.bins = [0; BINS];
+            a.bins[1..6].fill(170);
+            a.bins[6..80].fill(voice(t));
+            a.bins[80..300].fill(treble(t));
+            a.update(t, dt, true);
+        }
+        a.talk
+    }
+
+    #[test]
+    fn talk_is_told_from_music() {
+        // music: loud and bright the whole time, a little movement with the beat
+        let mut a = Audio::new();
+        let music = hear(&mut a, 12.0, |t| (170.0 + 6.0 * (t * 12.0).sin()) as u8, |_| 160);
+        assert!(music < 0.2, "music heard as talk {music}");
+        assert!(!a.quiet);
+        // talk: syllables about five a second with gaps between the words, a dark top end
+        let syllables = |t: f32| if (t * 5.0).fract() < 0.6 && (t * 0.7).fract() < 0.8 { 165 } else { 105 };
+        let mut a = Audio::new();
+        let talk = hear(&mut a, 12.0, syllables, |_| 90);
+        assert!(talk > 0.8, "talk heard as music {talk}");
+        // the same voice over a dull (low bit rate) stream with no treble at all is still talk
+        let mut a = Audio::new();
+        assert!(hear(&mut a, 12.0, syllables, |_| 0) > 0.8);
+        // and from talk to music it changes within a few seconds
+        assert!(hear(&mut a, 6.0, |t| (170.0 + 6.0 * (t * 12.0).sin()) as u8, |_| 160) < 0.3);
+    }
+
+    #[test]
+    fn the_autopilot_hears_no_talk() {
+        let mut a = Audio::new();
+        beats(&mut a, 0.0, 5.0);
+        assert_eq!(a.talk, 0.0);
+        assert!(!a.quiet);
     }
 
     #[test]

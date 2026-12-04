@@ -129,6 +129,9 @@
   #welcome .mh { background: #fff; color: #000; border: 3px solid #fff; box-shadow: 3px 3px 0 #000; padding: 8px 12px; margin-bottom: 12px; }
   #welcome .mh h2 { margin: 0; font-size: 16px; color: #e6007e; }
   #welcome .mh a { color: #e6007e; font-weight: bold; }
+  #welcome .mh p, #welcome .mh ol { margin: 6px 0 0; }
+  #welcome .mh ol { padding-left: 1.4em; }
+  #welcome .mh li { margin: 2px 0; }
   /* the small TVs: pictures in the picture, sliding in and floating */
   #welcome .pips { position: absolute; right: 3vw; top: 5vh; bottom: 22vh; width: min(30vw, 420px);
                  display: flex; flex-direction: column; justify-content: space-around; }
@@ -317,6 +320,7 @@
       <li>💙💛 <b>Ukraine at Eurovision</b>, 10 minutes (<kbd>U</kbd>, or ufoscene.net/ukraine): Ukraine's three Eurovision winners, one act each.</li>
       <li>🪁 <b>Kite at Dalhalla</b>, 87 minutes (<kbd>K</kbd>, or ufoscene.net/kite): Kite's homecoming concert in the Dalhalla quarry, one act per song of the record.</li>
       <li>🕯️ <b>MTV Unplugged</b>, 54 minutes (<kbd>A</kbd>, or ufoscene.net/unplugged): Nirvana's acoustic night in New York, 1993, with candles, lilies and close-ups of the singer, one act per song of the record.</li>
+      <li>♥ <b>Musikhjälpen live</b> (<kbd>M</kbd>, or ufoscene.net/musikhjalpen): a glass studio on a snowy square that follows the broadcast. When it plays music the band plays and the crowd outside dances; when the hosts talk, the camera goes to them. Play P3 or SVT Play in another tab and share it, or let the microphone hear the radio.</li>
     </ul>
     <p>With Spotify connected the setlist starts by itself, and every new song brings the next act. In a show <kbd>←</kbd> <kbd>→</kbd> step through the acts; the same key again, or switching to a playlist, ends it.</p>
   </div>
@@ -352,6 +356,7 @@
     <button id="kite-go" title="Kite's homecoming concert in the Dalhalla quarry, as long as the record Live At Dalhalla. With Spotify connected, the record starts from here. Also at ufoscene.net/kite">🪁 Kite at Dalhalla, 87 min (K)</button>
     <button id="party-go" title="An hour of Swedish 80s and 90s party hits on a pixel stage, one song per artist. With Spotify connected, the setlist starts in order. Also at ufoscene.net/#party">🇸🇪 Svensk fest, 60 min (S)</button>
     <button id="unplugged-go" title="Nirvana's MTV Unplugged in New York, 18 November 1993: candles, lilies and a chandelier, the band seated, close-ups of the singer. As long as the record; with Spotify connected, the record starts from here. Also at ufoscene.net/unplugged">🕯️ MTV Unplugged, 54 min (A)</button>
+    <button id="musikhjalpen-go" title="Musikhjälpen live from a glass studio on a snowy square: a concert with the crowd when the broadcast plays music, the hosts when they talk. Let it hear P3 or SVT Play in a shared tab, or with the microphone. Also at ufoscene.net/musikhjalpen">♥ Musikhjälpen live (M)</button>
     <span id="setup-status"></span>
     <button id="guide-open">Setup guide (G)</button>
     <button id="tap-go" title="For music the demo cannot hear (Spotify on the phone, no microphone): tap along with the beat and the demo dances at the song's tempo. Remembered for every song">🥁 Tap the beat (D)</button>
@@ -380,7 +385,7 @@
       <button id="builtin">Use the built-in list</button>
     </div>
     <div id="result"></div>
-    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>D</kbd> tap the beat · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits · <kbd>A</kbd> MTV Unplugged, 54 minutes (the same key again ends a show; ufoscene.net/kite, /queen, /ukraine and /unplugged open a show directly) · <kbd>G</kbd> setup guide</div>
+    <div>Keys: <kbd>←</kbd><kbd>→</kbd> demo (in a show: act; <kbd>→</kbd> also the next Spotify song) · <kbd>Space</kbd> next song or station (<kbd>B</kbd> previous) · <kbd>N</kbd> next part · <kbd>R</kbd> random demo · <kbd>D</kbd> tap the beat · <kbd>J</kbd> after-demo mode · <kbd>H</kbd> info · <kbd>T</kbd> TV mode · <kbd>F</kbd> fullscreen · <kbd>P</kbd> this panel (pauses) · <kbd>Q</kbd> QR code to share · <kbd>C</kbd> the 30-minute concert · <kbd>U</kbd> Ukraine at Eurovision, 10 minutes · <kbd>K</kbd> Kite at Dalhalla, 87 minutes · <kbd>S</kbd> Svensk fest, an hour of Swedish 80s and 90s party hits · <kbd>A</kbd> MTV Unplugged, 54 minutes · <kbd>M</kbd> Musikhjälpen live, following the broadcast (the same key again ends a show; ufoscene.net/kite, /queen, /ukraine, /unplugged and /musikhjalpen open a show directly) · <kbd>G</kbd> setup guide</div>
   </details>
   <div class="row">
     <button id="install" hidden title="ufoscene.net as an app on your home screen: one tap, the whole screen, no browser bars">📲 Install the app</button>

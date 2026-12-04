@@ -94,7 +94,8 @@ pub extern "C" fn ufo_christmas(d: *mut Demo) {
 /// Start a concert (0: the half-hour rock concert, 1: the ten-minute Ukraine show, 2: the
 /// eight-minute secret show, 3: Kite at Dalhalla, 87 minutes, 4: the hour-long Swedish
 /// party, 5: MTV Unplugged in New York, 54 minutes, 6: PianoBasso's Tranquillo IV, 31
-/// minutes); the demos carry on when it is over.
+/// minutes, 7: Musikhjälpen live from the glass studio, following the broadcast it hears);
+/// the demos carry on when it is over.
 #[unsafe(no_mangle)]
 pub extern "C" fn ufo_concert(d: *mut Demo, show: u32) {
     unsafe { (*d).concert(show as usize) }

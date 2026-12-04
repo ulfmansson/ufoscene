@@ -40,7 +40,7 @@
   to = "/index.html"
   status = 200
 
-# The Musikhjälpen welcome (web/musikhjalpen.js) is the page too.
+# The Musikhjälpen show (and its welcome, web/musikhjalpen.js) is the page too.
 [[redirects]]
   from = "/musikhjalpen"
   to = "/index.html"

@@ -12,7 +12,7 @@ import { initEggs, christmasWeek } from './eggs.js';
 import { initConcerts, secretFromHash, SCHEDULE_URL } from './concerts.js';
 import * as tempo from './tempo.js';
 import { createIntro, introDue } from './intro.js';
-import { isMusikhjalpenVisitor } from './musikhjalpen.js';
+import { isMusikhjalpenVisitor, createSoundHelp } from './musikhjalpen.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
@@ -139,10 +139,10 @@ if (eggHash) history.replaceState(null, '', location.pathname + location.search)
 const fromHash = parseInt(location.hash.slice(1), 10);
 if (fromHash >= 1 && fromHash <= demos.length) ex.ufo_set_demo(demo, fromHash - 1);
 // A show's own address starts it as soon as the page is ready (see the end of this file):
-// ufoscene.net/kite, /queen (or /concert), /ukraine, /unplugged and /pianobasso, or #kite, #queen,
-// #concert, #ukraine, #party, #unplugged, #pianobasso.
-const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', pianobasso: 'pianobasso' };
-const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|pianobasso)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
+// ufoscene.net/kite, /queen (or /concert), /ukraine, /unplugged, /pianobasso and /musikhjalpen, or
+// #kite, #queen, #concert, #ukraine, #party, #unplugged, #pianobasso, #musikhjalpen.
+const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', pianobasso: 'pianobasso', musikhjalpen: 'musikhjalpen' };
+const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|pianobasso|musikhjalpen)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
 let showOnStart = Object.hasOwn(SHOW_LINKS, linkWord) ? SHOW_LINKS[linkWord] : null;
 /** The address that opens `show` (…/#kite): where the Spotify login comes back to, into the show. */
 const showAddress = (show) => {
@@ -425,10 +425,11 @@ function start({ sound = true } = {}) {
   // a show with a setlist brings its own music (on Spotify, or what the visitor puts on): the
   // tab's radio would play over it and its station messages would hide the show's. A shared
   // tab or screen can only be asked for in a click, so a show opened by its link leaves that
-  // to the next Start. The secret show has no setlist: whatever plays carries on.
+  // to the next Start. The secret show has no setlist: whatever plays carries on. Musikhjälpen
+  // follows the broadcast, which the radio would drown: its help box picks a tab or the microphone.
   const kind = audioKind() || 'radio';
   const needsClick = (kind === 'tab' || kind === 'screen') && !(navigator.userActivation?.isActive ?? true);
-  const ownMusic = show && SHOWS[show].setlist;
+  const ownMusic = show && (SHOWS[show].setlist || SHOWS[show].broadcast);
   if (!(ownMusic && kind === 'radio') && !(show && needsClick)) startAudio();
 }
 // The panel's menu row: each explainer button opens its box under the row (one at a time)
@@ -470,6 +471,9 @@ $('tap-go').addEventListener('click', () => {
 // A: Nirvana's MTV Unplugged in New York, as long as the record (playlists/unplugged.txt).
 // BASSO typed in a demo or a show (eggs.js), an easter egg with no button: PianoBasso, piano and ståbas, the record Tranquillo IV
 // (playlists/pianobasso.txt, not in the playlists' index.json).
+// M: Musikhjälpen live from a glass studio on a snowy square (ufoscene.net/musikhjalpen). No
+// setlist: it follows the broadcast it hears in a shared tab or the microphone, a concert with
+// the crowd when music plays and the hosts when they talk (Audio::talk in the demo).
 // Also the panel's buttons, the shows' addresses (ufoscene.net/kite, /queen, /ukraine, or
 // #kite …), or ufo.concert('kite'). The secret show has no key: a donor's secret link or a
 // booked public concert opens it (concerts.js), with a dedication on the LED wall.
@@ -483,6 +487,7 @@ const SHOWS = {
   party: { id: 4, setlist: 'playlists/party.txt', key: 'S', name: 'Svensk fest' },
   unplugged: { id: 5, setlist: 'playlists/unplugged.txt', key: 'A', name: 'MTV Unplugged' },
   pianobasso: { id: 6, setlist: 'playlists/pianobasso.txt', key: 'BASSO', name: 'PianoBasso' },
+  musikhjalpen: { id: 7, setlist: null, broadcast: true, key: 'M', name: 'Musikhjälpen live' },
 };
 let secretOpen = false; // a right secret link, or a public concert, opened it on this page
 let showNote = ''; // the dedication for the next show's LED wall
@@ -503,6 +508,7 @@ function endShow(why) {
     setlistWaiting = null;
     offer('');
   }
+  mhHelp?.close();
   if (!inConcert()) return;
   ex.ufo_set_demo(demo, ex.ufo_current_demo(demo));
   say(`${SHOWS[currentShow]?.name || 'The show'} over: ${why}`, 4000);
@@ -596,7 +602,8 @@ document.addEventListener('visibilitychange', musicBack);
 window.addEventListener('focus', musicBack);
 
 async function playSetlist(show) {
-  const { setlist, name } = SHOWS[show];
+  const { setlist, name, broadcast } = SHOWS[show];
+  if (broadcast) return listenToBroadcast();
   if (!setlist) {
     say(`${name}! Put some music on. Thank you for supporting Ukraine's defence 💙💛`, 9000);
     return;
@@ -651,14 +658,35 @@ function beginShow(show) {
   // a show with a setlist brings its own music: stop the tab's radio, which would play over it,
   // and the song the panel paused must not come back on over the setlist (start() resumes it).
   // The secret show has no setlist, so whatever plays keeps playing.
-  if (SHOWS[show].setlist) {
+  if (SHOWS[show].setlist || SHOWS[show].broadcast) {
     if (activeKind === 'radio') stopSource();
     if (spotify.connected()) spotifyPausedByUs = false;
   }
   playSetlist(show);
 }
 
-/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', 'pianobasso', or 'secret' once unlocked); the same show again ends it. */
+// Musikhjälpen live hears the broadcast through a shared tab (P3 or SVT Play in another tab) or
+// the microphone. Already listening to one: carry on. Otherwise the help box says how, and its
+// buttons start the tab or the microphone inside their click.
+const LIVE_KINDS = ['tab', 'screen', 'mic', 'blackhole'];
+let mhHelp = null;
+function listenWith(kind) {
+  setAudioKind(kind);
+  showSound();
+  guide?.showStatus();
+  soundBegins();
+  startAudio();
+}
+function listenToBroadcast() {
+  if (analyser && LIVE_KINDS.includes(activeKind)) {
+    say('Musikhjälpen live: the stage follows what it hears. Music brings the concert, talk the hosts. ♥', 9000);
+    return;
+  }
+  mhHelp ??= createSoundHelp({ tab: () => listenWith('tab'), mic: () => listenWith('mic'), shareable: canShare() });
+  mhHelp.open();
+}
+
+/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', 'pianobasso', 'musikhjalpen', or 'secret' once unlocked); the same show again ends it. */
 function concert(show = 'rock') {
   if (!SHOWS[show] || (show === 'secret' && !secretOpen)) return;
   if (inConcert() && currentShow === show) {
@@ -695,6 +723,7 @@ $('ukraine-go').addEventListener('click', () => concert('ukraine'));
 $('kite-go').addEventListener('click', () => concert('kite'));
 $('party-go').addEventListener('click', () => concert('party'));
 $('unplugged-go').addEventListener('click', () => concert('unplugged'));
+$('musikhjalpen-go').addEventListener('click', () => concert('musikhjalpen'));
 
 // Share: the system share sheet where there is one, otherwise copy the link. A page on this
 // computer (127.0.0.1) shares https://ufoscene.net instead, since nobody else can open it.
@@ -903,6 +932,12 @@ window.addEventListener('keydown', (e) => {
     if (k === 'escape') guide.close();
     return;
   }
+  if (mhHelp?.isOpen()) {
+    // Musikhjälpen's sound box: its buttons take Space and Enter; Escape closes it, M ends the show
+    if (k === 'escape') mhHelp.close();
+    else if (k === 'm') concert('musikhjalpen');
+    return;
+  }
   if (k === 'p' && e.repeat) {
     e.preventDefault(); // holding P down must not flick the panel open and shut
     return;
@@ -923,6 +958,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'k') concert('kite');
   else if (k === 's') concert('party');
   else if (k === 'a') concert('unplugged'); // the cheat code's last key goes to the egg instead
+  else if (k === 'm') concert('musikhjalpen');
   else if (k === 't') {
     setTv(!tvmode.checked);
     say(tvmode.checked ? 'TV mode on: steady 30 fps, no scanlines' : 'TV mode off: 60 fps with scanlines', 2500);

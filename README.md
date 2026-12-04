@@ -166,6 +166,7 @@ back into BlackHole, which would loop the sound.
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
 | **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
 | **A** | MTV Unplugged, Nirvana's acoustic night in New York, 54 minutes, as long as the record (below); **A** again ends it |
+| **M** | Musikhjälpen live, a glass studio that follows the broadcast it hears (below); **M** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
 | **G** | setup checklist: checks song names, Spotify and the sound live (the wizard until it has been seen once) |
@@ -277,6 +278,36 @@ With Spotify connected, **A** plays the album *MTV Unplugged In New York* itself
 `# album:`, and falls back to its songs one by one). Without song names the acts follow the
 record's own track lengths. As in the other shows, the players are pixel people rather than
 portraits; only the staging nods to the original.
+
+### Musikhjälpen live
+
+Press **M** (or **♥ Musikhjälpen live**, or <https://ufoscene.net/musikhjalpen>) to watch along
+with Musikhjälpen, Sweden's week-long charity broadcast: a glass studio on a snowy town square,
+hosts at a desk on one side, a band on a riser on the other, a Christmas tree and a crowd in
+bobble hats outside. It has no setlist; it follows what it hears:
+
+- **Music**: a concert. The band plays under coloured beams and the crowd jumps on the beat,
+  hands and phones in the air, the camera cutting between the band, the singer and the crowd.
+- **Talk**: the hosts. The one speaking moves their mouth with the voice and gets a speech
+  bubble, the light goes warm, the band waits, and the crowd sways and waves, breath steaming.
+
+To let it hear the broadcast, play P3 (radio) or SVT Play (tv) in another tab and press **Dela
+fliken** in the box the show opens (Chrome or Edge on a computer; switch on *share tab audio*),
+or press **Mikrofonen** with the radio or TV on in the room. Without sound it goes through talk
+and music on a clock of its own and says how to connect.
+
+Talk or music comes from a detector in [`demo/src/audio.rs`](demo/src/audio.rs) (`Audio::talk`):
+a voice wobbles with the syllables and drops between the words, while music runs on and is often
+brighter. It was tuned on recordings of Sveriges Radio P1 and P3 and of talk and music stations.
+To check it on a recording of your own (a minute of the broadcast, say):
+
+```bash
+ffmpeg -i clip.mp3 -ac 1 -ar 48000 -f f32le clip.f32
+cargo run -p ufo-demo --example talkcheck --release -- clip.f32
+```
+
+The hosts and bands are pixel people, made up, and nothing imitates Musikhjälpen's own logo or
+graphics.
 
 ### Svensk fest
 
