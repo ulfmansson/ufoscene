@@ -180,6 +180,7 @@
     border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 10px 18px; white-space: nowrap;
   }
   #act[hidden] { display: none; }
+  body:not(.running) #act:not(.over-panel) { display: none; } /* not over the panel's buttons */
   #act:hover, #act:focus-visible { background: #ffdd88; outline: none; }
   /* setup guide (guide.js) and the panel's setup row */
   #setup-status { opacity: .85; font-size: 13px; }
