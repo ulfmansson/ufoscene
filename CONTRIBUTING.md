@@ -44,5 +44,5 @@ rotating checkerboards in 90s Amiga demos" is perfect; "the intro from <named de
 
 ## Support
 
-If you would like to support the project in another way, there is a coffee jar at
-<https://ko-fi.com/ufoscene>, and sharing <https://ufoscene.net> with **#ufoscene** helps a lot.
+If you would like to support the project in another way, sharing <https://ufoscene.net> with
+**#ufoscene** helps a lot.
