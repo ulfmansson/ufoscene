@@ -173,14 +173,19 @@
     #welcome .tv, #welcome .screen.on .tv { animation: none; }
     #welcome .scroller { display: none; }
   }
-  /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()) */
-  #act {
+  /* the one next step over the demo on a phone: Connect Spotify, Open Spotify (ufo.js offer()),
+     and now and then a second way beside it (#act-alt) */
+  #acts {
     position: fixed; bottom: 12vh; left: 50%; transform: translateX(-50%); z-index: 11;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: max-content; max-width: 94vw;
+  }
+  #acts a {
     font: bold 16px ui-monospace, Menlo, monospace; color: #000; background: #ff8800; text-decoration: none;
     border: 3px solid #fff; box-shadow: 4px 4px 0 #000; padding: 10px 18px; white-space: nowrap;
   }
-  #act[hidden] { display: none; }
-  #act:hover, #act:focus-visible { background: #ffdd88; outline: none; }
+  #acts a#act-alt { background: #fff; }
+  #acts a[hidden] { display: none; }
+  #acts a:hover, #acts a:focus-visible { background: #ffdd88; outline: none; }
   /* setup guide (guide.js) and the panel's setup row */
   #setup-status { opacity: .85; font-size: 13px; }
   #guide {
@@ -386,7 +391,7 @@
 </div>
 <button id="guide-cta" type="button">♪ Press G to open the setup guide</button>
 <div id="toast"></div>
-<a id="act" hidden rel="noopener"></a>
+<div id="acts"><a id="act" hidden rel="noopener"></a><a id="act-alt" href="#" hidden></a></div>
 <script type="module" src="musikhjalpen.js"></script>
 <script type="module" src="ufo.js"></script>
 </body>

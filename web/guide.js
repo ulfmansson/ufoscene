@@ -96,6 +96,10 @@ export function createGuide(api) {
   const box = guide.firstElementChild;
   let view = 'wizard'; // or 'check'
   let step = 0;
+  // openSpotify(): step 2 opens on the Spotify card (nothing saved until Connect), and the
+  // login comes back to `back` (a show's address) instead of here
+  let pickSongs = null;
+  let loginBack = '';
 
   /**
    * One decision as cards: each with a title, an optional tag, what it does and what it
@@ -245,7 +249,7 @@ export function createGuide(api) {
     // 2: song names and artist photos
     () => {
       const guest = config.spotifyClientId && spotify.clientId() === config.spotifyClientId;
-      const cur = songs() === 'spotify' && guest ? 'guest' : songs();
+      const cur = pickSongs ?? (songs() === 'spotify' && guest ? 'guest' : songs());
       const user = esc(LS.get('lastfm.user') || '');
       const keyField = config.lastfmApiKey
         ? ''
@@ -490,12 +494,20 @@ export function createGuide(api) {
     render();
     guide.hidden = false;
   }
+  /** A show's "Connect Spotify": the Spotify step, and the login comes back to `back`. */
+  function openSpotify({ back = '' } = {}) {
+    pickSongs = config.spotifyClientId && spotify.clientId() === config.spotifyClientId ? 'guest' : 'spotify';
+    loginBack = back || '';
+    open(2);
+    pickSongs = null; // only for this render; a choice made here stays the visitor's
+  }
   /** G and the panel's button: the checklist once the wizard has been seen, else the wizard. */
   function openG() {
     if (LS.get('guided')) openCheck();
     else open(0);
   }
   function close() {
+    loginBack = ''; // a later Connect from G comes back here, not into that show
     stopChecks();
     guide.hidden = true;
     LS.set('guided', '1');
@@ -547,7 +559,7 @@ export function createGuide(api) {
     LS.set('guide.resume', '1');
     api.songsChanged();
     try {
-      await spotify.login(); // leaves for Spotify and comes back on …/callback
+      await spotify.login({ back: loginBack }); // leaves for Spotify and comes back on …/callback
     } catch (e) {
       LS.del('guide.resume');
       say(e.message);
@@ -642,6 +654,7 @@ export function createGuide(api) {
   return {
     open,
     openG,
+    openSpotify,
     close,
     init,
     connectSpotify,

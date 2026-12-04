@@ -50,14 +50,15 @@ export function logout() {
 const b64url = (buf) =>
   btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-export async function login() {
+/** `back`: the address to come back to after the login (…/#kite, into a show), else this one. */
+export async function login({ back = '' } = {}) {
   if (!clientId()) throw new Error('Enter your Client ID first');
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
   store.set('verifier', verifier);
   store.set('state', state);
-  store.set('return', location.pathname + location.hash); // the address to come back to (see above)
+  store.set('return', back || location.pathname + location.hash); // the address to come back to (see above)
   const q = new URLSearchParams({
     response_type: 'code',
     client_id: clientId(),
