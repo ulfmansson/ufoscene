@@ -32,7 +32,7 @@ if (createZone && (givenZoneId || lookUpZone)) {
 const fixNameServers = domain !== "" && (config.getBoolean("fixNameServers") ?? false);
 const maxAge = config.getNumber("maxAge") ?? 60;
 const priceClass = config.get("priceClass") || "PriceClass_100";
-// How long the playlist play counts (CloudWatch Logs, see the CloudFront function) are kept.
+// How long the playlist play counts and page views (CloudWatch Logs, see the CloudFront function) are kept.
 const statsRetentionDays = config.getNumber("statsRetentionDays") ?? 731;
 // ufo:googleSiteVerification: the token Google Search Console gives for a "Domain" property
 // (the part after google-site-verification=). Needs the Route 53 zone; adds the TXT record.
@@ -223,22 +223,28 @@ const wwwRedirect =
   }`
         : "";
 //
-// /stats/play/<playlist>/<play|open> is the playlist picker's play counter: the function logs
-// one line (playlist and button, nothing about the visitor) and answers 204 itself, so the
-// request never reaches S3 or the cache. CloudFront sends console.log output to CloudWatch
-// Logs in us-east-1 (log group below); ../playlist-stats.mjs turns it into the top list.
+// /stats/... are two counters. The function logs one line for each and answers 204 itself, so
+// the request never reaches S3 or the cache; nothing about the visitor is logged.
+//  - /stats/play/<playlist>/<play|open>: the playlist picker's Play or Open (ufo-play <id> <how>),
+//    which ../playlist-stats.mjs turns into the top list;
+//  - /stats/view/<page>: one page view, sent once by ../src/views.js when a page opens
+//    (ufo-view <page>), which ../view-stats.mjs counts.
+// CloudFront sends console.log output to CloudWatch Logs in us-east-1 (log group below).
 const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
     runtime: "cloudfront-js-2.0",
-    comment: "UFO: /callback is the page (Spotify login); www -> bare domain; /stats/play counter",
+    comment: "UFO: /callback is the page (Spotify login); www -> bare domain; /stats play and view counters",
     publish: true,
     code: `function handler(event) {
   var request = event.request;
-  if (request.uri.indexOf('/stats/play/') === 0) {
+  if (request.uri.indexOf('/stats/') === 0) {
     var parts = request.uri.split('/');
-    var id = parts[3] || '';
-    var how = parts[4] || '';
-    if (/^[a-z0-9-]{1,40}$/.test(id) && (how === 'play' || how === 'open')) {
-      console.log('ufo-play ' + id + ' ' + how);
+    var name = parts[3] || '';
+    if (/^[a-z0-9-]{1,40}$/.test(name)) {
+      if (parts[2] === 'play' && parts.length === 5 && (parts[4] === 'play' || parts[4] === 'open')) {
+        console.log('ufo-play ' + name + ' ' + parts[4]);
+      } else if (parts[2] === 'view' && parts.length === 4) {
+        console.log('ufo-view ' + name);
+      }
     }
     return { statusCode: 204, statusDescription: 'No Content', headers: { 'cache-control': { value: 'no-store' } } };
   }${wwwRedirect}

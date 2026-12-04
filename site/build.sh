@@ -52,6 +52,11 @@ fix() { # fix <file> <perl substitution> <text that must exist afterwards>
 cp "$SITE"/src/site.js "$SITE"/src/site.css "$SITE"/src/news.txt "$DIST/"
 fix index.html 's#</head>#<link rel="stylesheet" href="site.css">\n</head>#' '<link rel="stylesheet" href="site.css">'
 fix index.html 's#</body>#<script type="module" src="site.js"></script>\n</body>#' '<script type="module" src="site.js"></script>'
+# Page-view counter (site/src/views.js, counted on AWS only; see site/README.md, "Page views").
+# index.html now, so the 404.html copy made below has it too.
+cp "$SITE"/src/views.js "$DIST/"
+fix index.html 's#</body>#<script type="module" src="views.js"></script>\n</body>#' '<script type="module" src="views.js"></script>'
+[[ -f "$DIST/guides.html" ]] && fix guides.html 's#</body>#<script type="module" src="views.js"></script>\n</body>#' '<script type="module" src="views.js"></script>'
 # Search results and link previews. The page title itself comes from web/index.html.
 # SITE_URL=https://other.example ./build.sh for a copy on another address.
 SITE_URL="${SITE_URL:-https://ufoscene.net/}"

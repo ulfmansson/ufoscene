@@ -19,6 +19,10 @@ Keys: ←/→ change demo, R a random demo, P opens the panel (and pauses), G th
 - [ufoscene-pi](https://github.com/ulfmansson/ufoscene-pi): a Raspberry Pi image that boots straight into the demos
 - [Help Ukraine](https://ukraine.ufoscene.net): donate to the defence of Ukraine and get a Raspberry Pi running ufoscene
 
+## Contact
+
+- [ufoscene@outlook.com](mailto:ufoscene@outlook.com): questions, party reports and press
+
 ## Optional
 
 - [Issues and party reports](https://github.com/ulfmansson/ufoscene/issues/new/choose)
