@@ -40,8 +40,9 @@ export const AUDIO = {
   screen: 'the shared screen (system audio)',
   blackhole: 'BlackHole, or the microphone without it',
   mic: 'the microphone',
+  spotify: 'the Spotify app',
 };
-const SHORT = { radio: 'Internet radio', tab: 'A Chrome tab', screen: 'An app’s sound', blackhole: 'BlackHole', mic: 'Microphone' };
+const SHORT = { radio: 'Internet radio', tab: 'A Chrome tab', screen: 'An app’s sound', blackhole: 'BlackHole', mic: 'Microphone', spotify: 'Spotify' };
 export const audioKind = () => LS.get('audio') || '';
 export const setAudioKind = (k) => LS.set('audio', k);
 export const canShare = () => !!navigator.mediaDevices?.getDisplayMedia;
@@ -193,6 +194,21 @@ export function createGuide(api) {
           When you press Start, Chrome asks what to share: choose <b>Chrome tab</b>, pick the music tab and keep
           <b>Also share tab audio</b> on. The music then plays from this tab, so <b>Cast tab</b> takes it to the TV.`,
       },
+      // a phone cannot share a tab's or an app's sound: its own music is the Spotify app
+      ...(noShare
+        ? [
+            {
+              value: 'spotify',
+              title: 'Spotify on this phone',
+              tag: 'your own music',
+              what: 'The ufoscene.net playlists, or your own, in the Spotify app.',
+              needs: 'The Spotify app',
+              how: `Under <kbd>P</kbd> → <b>Spotify</b>, pick a playlist and press <b>Open in Spotify</b>: it plays in the Spotify app.
+                The page cannot hear the app, so the demos keep their own beat: connect Spotify in the next step for each song's name
+                and tempo, or tap along with <b>🥁 Tap the beat</b>.`,
+            },
+          ]
+        : []),
       {
         value: 'screen',
         title: 'An app’s sound',
@@ -275,7 +291,7 @@ export function createGuide(api) {
                 Spotify asks you to agree, then sends you back here.</li>
           </ol>
           <p class="note">The app stays in Spotify's development mode, where only its owner (you) can use it — all this needs.
-             Once connected, the <i>ufoscene.net playlists</i> under <kbd>P</kbd> → <i>Your music in a tab</i> play on your Spotify app (Premium).</p>${
+             Once connected, the <i>ufoscene.net playlists</i> under <kbd>P</kbd> → <i>Your music in a tab</i> (on a phone: <i>Spotify</i>) play on your Spotify app (Premium).</p>${
             matchMedia('(pointer: coarse)').matches
               ? `<p class="note"><b>On a phone?</b> Typing the Client ID is easier on a computer: connect there, then press
                  <b>📱 On your phone</b> next to Spotify in the settings (<kbd>P</kbd>) and scan the code with this phone.</p>`
@@ -364,7 +380,10 @@ export function createGuide(api) {
     if (s === 'spotify' && spotify.connected()) out.push({ title: 'Spotify open on a device', ...player, act: ['check', 'Check again'] });
 
     const l = api.listening?.();
-    if (!l) {
+    if (kind === 'spotify') {
+      // nothing listens: the Spotify app's sound never reaches a page on a phone
+      out.push({ state: 'opt', title: 'Sound reaches the page', text: 'Not on a phone: the demos follow Spotify’s songs when it is connected, or the beat you tap (<b>🥁 Tap the beat</b>).' });
+    } else if (!l) {
       out.push({ state: 'wait', title: 'Sound reaches the page', text: 'Not listening yet. Press <b>Start</b>: the meter moves when sound arrives.', meter: true });
     } else if (performance.now() - heardAt < 2500) {
       out.push({ state: 'ok', title: 'Sound reaches the page', text: `Hearing ${esc(AUDIO[l.kind] || 'it')}.`, meter: true });

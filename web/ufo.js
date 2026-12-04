@@ -200,6 +200,9 @@ async function startAudio() {
   if (kind === 'radio') return startRadio();
   if ((kind === 'tab' || kind === 'screen') && canShare()) return shareAudio();
   audioTried = true;
+  // Spotify in its app (a phone): nothing here can hear it, so nothing listens; the demo keeps
+  // Spotify's song and tempo when connected (playbackAt), else its autopilot or the tapped beat
+  if (kind === 'spotify') return;
   try {
     ac ??= new AudioContext();
     let stream = await navigator.mediaDevices.getUserMedia({ audio: PLAIN });
@@ -783,11 +786,16 @@ function showSound() {
   const other = kind in OTHER;
   for (const i of soundInputs) i.checked = i.value === (other ? 'other' : kind);
   $('sound-other').querySelector('span').textContent = other ? `${OTHER[kind]} (G)` : 'Microphone… (G)';
-  const tab = $('sound-tab').querySelector('input');
-  tab.disabled = !canShare();
-  $('sound-tab').title = canShare() ? '' : 'Needs Chrome or Edge on a computer';
+  // A phone cannot share a tab's sound: Spotify takes the tab's place there, with the same
+  // ufoscene.net playlists (Open in Spotify opens the app; Play in Spotify once connected)
+  const share = canShare();
+  $('sound-tab').hidden = !share && kind !== 'tab';
+  $('sound-tab').querySelector('input').disabled = !share;
+  $('sound-spotify').hidden = share && kind !== 'spotify';
   $('radio-opts').hidden = kind !== 'radio';
-  $('tab-opts').hidden = kind !== 'tab';
+  $('tab-opts').hidden = kind !== 'tab' && kind !== 'spotify';
+  $('tab-note').hidden = kind !== 'tab';
+  $('spotify-note').hidden = kind !== 'spotify';
 }
 for (const i of soundInputs) {
   i.onchange = () => {
