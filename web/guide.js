@@ -291,14 +291,18 @@ export function createGuide(api) {
                 — add it, tick <b>Web API</b>, save.</li>
             <li>Copy the app's <b>Client ID</b> (not the secret) here:
                 <input type="text" id="g-cid" spellcheck="false" value="${esc(guest ? '' : spotify.clientId())}">
+                <button data-act="sp-paste" title="Paste the Client ID (or a ufoscene.net link with it) from the clipboard">📋 Paste</button>
                 <button data-act="sp-connect">Connect</button>${connected}<br>
                 Spotify asks you to agree, then sends you back here.</li>
           </ol>
           <p class="note">The app stays in Spotify's development mode, where only its owner (you) can use it — all this needs.
              Once connected, the <i>ufoscene.net playlists</i> under <kbd>P</kbd> → <i>Your music in a tab</i> (on a phone: <i>Spotify</i>) play on your Spotify app (Premium).</p>${
             matchMedia('(pointer: coarse)').matches
-              ? `<p class="note"><b>On a phone?</b> Typing the Client ID is easier on a computer: connect there, then press
-                 <b>📱 On your phone</b> next to Spotify in the settings (<kbd>P</kbd>) and scan the code with this phone.</p>`
+              ? `<p class="note"><b>On a phone?</b> All of it works here: the dashboard opens in a new tab, the copy button copies
+                 the redirect URI, and in the dashboard you copy the Client ID (no typing). Back here, tap <b>📋 Paste</b> and
+                 <b>Connect</b>. Connected on a computer already? Press <b>📱 On your phone</b> there and scan the code, or
+                 <b>🔗 Send the link</b> to this phone and open it. On an iPhone the home-screen app keeps its own login:
+                 paste the Client ID (or the link) again inside it.</p>`
               : ''
           }`,
         },
@@ -550,7 +554,12 @@ export function createGuide(api) {
     }
   }
 
+  // A Spotify Client ID is 32 hexadecimal letters. Taking it out of whatever was pasted also
+  // takes a ufoscene.net/#spotify=… link (🔗 Send the link), a dashboard address or stray spaces.
+  const clientIdIn = (text) => text.match(/(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i)?.[1] || text.trim();
+
   async function connectSpotify(id) {
+    id = clientIdIn(id || '');
     if (!id) return say('Paste the Client ID first.');
     spotify.setClientId(id);
     const cid = $('cid');
@@ -609,6 +618,17 @@ export function createGuide(api) {
       return;
     }
     if (act === 'lfm-check') return checkLastfm();
+    if (act === 'sp-paste') {
+      const input = box.querySelector('#g-cid');
+      try {
+        input.value = clientIdIn(await navigator.clipboard.readText());
+        say(input.value ? 'Pasted. Now Connect.' : 'The clipboard is empty: copy the Client ID first.', 3000);
+      } catch {
+        input.focus(); // the browser would not hand over the clipboard: the field's own Paste does
+        say(matchMedia('(pointer: coarse)').matches ? 'Hold your finger on the field and tap Paste.' : 'Paste into the field.', 4000);
+      }
+      return;
+    }
     if (act === 'sp-connect') return connectSpotify(field('g-cid'));
     if (act === 'guest-connect') return connectSpotify(config.spotifyClientId);
     if (act !== 'next') return;

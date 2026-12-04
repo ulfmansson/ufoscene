@@ -376,13 +376,21 @@ search for their records, and the other shows say to put the music on.
 With your own Spotify app connected (Premium), the show starts its music itself and skips with
 it. Typing a Client ID on a phone is no fun, so connect on a computer first and press
 **📱 On your phone** next to Spotify in the panel. A QR code to `ufoscene.net/#spotify=<Client ID>`
-stays on the screen for 30 seconds. The phone that scans it gets the Client ID (it only names
-the app, the login uses PKCE and no secret) and offers **Connect Spotify**: one tap and a
-Spotify login. The phone logs in on ufoscene.net, so the Spotify app also needs the redirect URI
-`https://ufoscene.net/callback`. The link leaves the address bar at once.
+stays on the screen for 30 seconds. **🔗 Send the link** beside it gives the same link as text: a
+computer copies it, a phone opens its share sheet, so it can go to the phone by Messages, mail or
+chat. With a show on, the link is the show's own address (`ufoscene.net/kite#spotify=<Client ID>`).
+The phone that opens it gets the Client ID (it only names the app, the login uses PKCE and no
+secret) and offers **Connect Spotify**: one tap and a Spotify login, and a show's link holds the
+show until then and comes back into it. The phone logs in on ufoscene.net, so the Spotify app
+also needs the redirect URI `https://ufoscene.net/callback`. The link leaves the address bar at once.
 
-Then open <https://ufoscene.net/kite> on the phone. A login started from a show's address comes
-back to it, and the show starts. If no Spotify app is open, an **Open Spotify** button opens the
+No computer at all? The setup guide (**G**) works on the phone: the Spotify developer dashboard
+opens in the phone's browser, the redirect URI has a copy button, and **📋 Paste** next to the
+Client ID field pastes the Client ID copied from the dashboard (or a whole `#spotify=` link: the
+guide takes the Client ID out of it).
+
+Then open <https://ufoscene.net/kite> on the phone, unless the link already went there. A login
+started from a show's address comes back to it, and the show starts. If no Spotify app is open, an **Open Spotify** button opens the
 record in the Spotify app; back on the page, the record starts by itself. The screen stays on
 while a demo or a show runs (Screen Wake Lock, iOS 16.4 and newer), not while the panel pauses
 it. For the lights to move with the music, the phone's microphone has to hear it: play Spotify
@@ -415,7 +423,7 @@ ufoscene.net installs like an app: an icon on the home screen, and the demo on t
 screen without the browser's bars. In Chrome on Android (and Chrome or Edge on a computer)
 press **📲 Install the app** in the settings. In Safari on an iPhone or iPad: Share → **Add to
 Home Screen** (the same button says how). On an iPhone the app keeps its own logins, apart from
-Safari's, so connect Spotify again inside the app.
+Safari's, so connect Spotify again inside the app: **📋 Paste** takes the Client ID or the link.
 
 ## Ready-made playlists
 
