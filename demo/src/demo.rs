@@ -1065,10 +1065,10 @@ mod tests {
     #[test]
     fn scroll_extra_line_is_added_and_removed() {
         let mut d = Demo::new();
-        let line = b"LIKE IT? BUY THE CODER A COFFEE AT KO-FI.COM/UFOSCENE";
+        let line = b"LIKE IT? SHARE IT AT UFOSCENE.NET";
         d.text_buf[..line.len()].copy_from_slice(line);
         d.set_scroll_extra(line.len());
-        assert!(d.scroll_text().ends_with("KO-FI.COM/UFOSCENE"));
+        assert!(d.scroll_text().ends_with("UFOSCENE.NET"));
         d.set_scroll_extra(0);
         assert_eq!(d.scroll_text(), d.recipes[d.current()].text);
     }
