@@ -534,6 +534,7 @@ the effect looks different in different demos. See the top of `demo/src/fx/mod.r
 
 Ideas are very welcome: new effects, features, songs, radio stations, scroll text lines, bug
 reports and party reports. Please open an [issue](https://github.com/ulfmansson/ufoscene/issues/new/choose).
+For anything else, write to [ufoscene@outlook.com](mailto:ufoscene@outlook.com).
 Code contributions (pull requests) are not accepted; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and notes

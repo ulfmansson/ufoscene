@@ -20,6 +20,11 @@ Open an issue at <https://github.com/ulfmansson/ufoscene/issues/new/choose> with
 
 Please be kind and keep it about the project.
 
+## Contact
+
+For things that do not fit in an issue (questions, press, or something you would rather not post
+in public), e-mail <ufoscene@outlook.com>.
+
 ## Why no code?
 
 Pull requests with code are not accepted. This is a personal project with a particular look and
