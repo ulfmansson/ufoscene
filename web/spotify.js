@@ -151,8 +151,9 @@ function pick(images, min = 256) {
  * when the song changes; `context` is what it plays from (`{ type: 'playlist', uri }`, or an
  * album, an artist…), null for songs started one by one (a concert's setlist).
  * `onPlayback({ id, progressMs, at })` hears on every poll where the playing song is:
- * `progressMs` into song `id` at `performance.now()` time `at` (null when nothing plays).
- * Returns a stop function.
+ * `progressMs` into song `id` at `performance.now()` time `at` (null when nothing plays); its
+ * second argument is Spotify's whole answer (null when no player is open), which also tells
+ * a song paused halfway from one that ended. Returns a stop function.
  */
 export function watch(onTrack, onError, { every = 5000, onPlayback = null } = {}) {
   let last = null;
@@ -166,7 +167,7 @@ export function watch(onTrack, onError, { every = 5000, onPlayback = null } = {}
       const item = now?.is_playing ? now.item : null;
       // the answer left Spotify somewhere between the question and its arrival
       const at = (asked + performance.now()) / 2;
-      onPlayback?.(item && Number.isFinite(now.progress_ms) ? { id: item.id, progressMs: now.progress_ms, at } : null);
+      onPlayback?.(item && Number.isFinite(now.progress_ms) ? { id: item.id, progressMs: now.progress_ms, at } : null, now);
       if (item && item.id !== last) {
         last = item.id;
         const artist = item.artists?.[0] || {};

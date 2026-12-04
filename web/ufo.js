@@ -179,6 +179,7 @@ let inputStream = null;
 /** Stop the running source, so Start can switch to the one picked since. */
 function stopSource() {
   radio?.audio.pause();
+  clearTimeout(radio?.songTimer); // a stopped station must not keep announcing its songs
   inputStream?.getTracks().forEach((t) => t.stop());
   inputStream = null;
   analyser = null;
@@ -289,6 +290,8 @@ let paused = false;
 let pausedAt = 0;
 let pausedTotal = 0; // ms the demo stood still, taken off its clock so parts keep their length
 let spotifyPausedByUs = false;
+/** localStorage key: the music that played last, 'radio' or 'spotify', for the next visit. */
+const LAST_MUSIC = 'ufo.music';
 function setPaused(on) {
   if (on === paused) return;
   paused = on;
@@ -301,10 +304,12 @@ function setPaused(on) {
       spotify.pause().then(() => (spotifyPausedByUs = true)).catch(() => {});
     }
   } else {
+    heldBySpotify = false; // carrying on here: no longer waiting for Spotify
     pausedTotal += performance.now() - pausedAt;
     ac?.resume().catch(() => {});
     if (activeKind === 'radio' && radio?.i >= 0) radio.audio.play().catch(() => {});
-    if (spotifyPausedByUs) {
+    // the radio took over from Spotify: it stays paused
+    if (spotifyPausedByUs && activeKind !== 'radio') {
       spotifyPausedByUs = false;
       spotify.resume().catch(() => {});
     }
@@ -378,6 +383,8 @@ function start({ sound = true } = {}) {
   }
   panel.style.display = 'none';
   document.body.classList.add('running');
+  // the radio is about to play: the Spotify song the panel paused stays paused (startRadio)
+  if (sound && (audioKind() || 'radio') === 'radio') spotifyPausedByUs = false;
   setPaused(false);
   keepAwake();
   scheduleHint(12000);
@@ -708,8 +715,15 @@ genreSel.onchange = () => {
   radioChanged();
 };
 radioChanged();
+/** The radio replaces Spotify: pause it (Premium), and do not resume it when the panel closes. */
+function pauseSpotifyForRadio() {
+  spotifyPausedByUs = false;
+  if (spotify.connected()) spotify.pause().catch(() => {});
+}
 async function startRadio() {
   audioTried = true; // do not also open the microphone
+  pauseSpotifyForRadio();
+  localStorage.setItem(LAST_MUSIC, 'radio');
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') await ac.resume();
@@ -747,7 +761,10 @@ async function startRadio() {
     if (radio.i < 0 || radio.decade !== c.decade || radio.genre !== c.genre) {
       say(`Tuning in ${radioLabel(c)} …`, 9000);
       await radio.choose(c.decade, c.genre);
-    } else await radio.audio.play();
+    } else {
+      await radio.audio.play();
+      radio.watchSongs(radio.list[radio.i]); // stopSource() stopped asking for its songs
+    }
   } catch (e) {
     say(`No radio station could be played (${e.message}). Running on autopilot.`, 8000);
   }
@@ -779,6 +796,11 @@ for (const i of soundInputs) {
     setAudioKind(i.value);
     showSound();
     guide?.showStatus();
+    // Radio: Spotify stops and the demo starts with the radio at once (still inside the click)
+    if (i.value === 'radio') {
+      pauseSpotifyForRadio(); // before start(), whose setPaused(false) would resume Spotify
+      start();
+    }
   };
 }
 showSound();
@@ -1179,8 +1201,56 @@ function startWatching() {
       if (e.status === 403) spstate.textContent = `Spotify refused: ${e.message}`;
       console.warn('spotify', e);
     },
-    { onPlayback: playbackAt },
+    {
+      onPlayback: (p, state) => {
+        radioMakesWayForSpotify(!!p);
+        showFollowsSpotifyPause(state);
+        playbackAt(p);
+      },
+    },
   );
+}
+
+// Spotify started playing (its app, the web player, another device) while the radio is the
+// sound: the radio stops, so the two do not play over each other. Start brings it back, and
+// pauses Spotify again (startRadio).
+let spotifyWasPlaying = false;
+function radioMakesWayForSpotify(playing) {
+  const started = playing && !spotifyWasPlaying;
+  spotifyWasPlaying = playing;
+  if (!started) return;
+  localStorage.setItem(LAST_MUSIC, 'spotify'); // the next visit carries on with Spotify
+  if (activeKind !== 'radio' || !radio) return;
+  stopSource();
+  say('Spotify started, so the radio stopped. Press P and Start to bring the radio back.', 8000);
+}
+
+// A show paused in Spotify stands still here too, like the panel's pause, and carries on when
+// Spotify plays again; carrying on here (P twice, Start) starts Spotify again (setPaused).
+// Only a song stopped halfway counts: a setlist that ended must not freeze the show's end.
+let heldBySpotify = false;
+let showSawPlaying = false;
+function showFollowsSpotifyPause(state) {
+  const playingNow = !!state?.is_playing;
+  const was = showSawPlaying;
+  showSawPlaying = playingNow;
+  if (heldBySpotify) {
+    if (!playingNow) return;
+    heldBySpotify = false;
+    spotifyPausedByUs = false; // it already plays again
+    if (panel.style.display === 'none' && !guide?.isOpen()) {
+      setPaused(false);
+      say('▶ Spotify plays again: the show carries on.', 3000);
+    }
+    return;
+  }
+  const item = state?.item;
+  const midSong = item && state.progress_ms > 1000 && state.progress_ms < item.duration_ms - 3000;
+  if (!was || playingNow || !midSong || paused || !inConcert()) return;
+  setPaused(true);
+  heldBySpotify = true;
+  spotifyPausedByUs = true;
+  say('⏸ Paused in Spotify: the show waits. Press play in Spotify, or P twice here.', 10000);
 }
 
 try {
@@ -1263,7 +1333,48 @@ refreshPlaylists = initPlaylists({
 // a show's own address goes straight into the show; otherwise the demo runs without sound
 // (back from the Spotify login, the guide is open on its last step instead)
 if (showOnStart && !guide.isOpen()) start();
-else if (!guide.isOpen()) start({ sound: false });
+else if (!guide.isOpen()) {
+  start({ sound: false });
+  openWithMusic();
+}
+
+/**
+ * The page opens with music: Spotify carries on when it played last (and is connected), else
+ * the radio starts with the demo, when the sound picked is the radio (the default). A browser
+ * may refuse sound before the visitor's first click or key: then that one starts the radio.
+ */
+async function openWithMusic() {
+  if (localStorage.getItem(LAST_MUSIC) === 'spotify' && spotify.connected()) {
+    try {
+      const p = await spotify.player();
+      if (!p) throw new Error('no Spotify app or web player is open');
+      if (!p.playing) await spotify.resume();
+      soundBegins(); // Space now skips Spotify songs instead of starting the radio
+      say(p.playing ? `Spotify plays on ${p.device}.` : `Spotify carries on, on ${p.device}.`, 6000);
+      return;
+    } catch (e) {
+      say(`Spotify could not carry on (${e.message}).`, 8000);
+    }
+  }
+  if ((audioKind() || 'radio') !== 'radio' || soundStarted) return;
+  ac ??= new AudioContext();
+  if (ac.state === 'running') return start();
+  // sound must wait for a click, a tap or a key; Space and Enter already start it (keydown)
+  const first = (e) => {
+    if (soundStarted || inConcert()) return off();
+    if (panel.style.display !== 'none' || guide?.isOpen()) return;
+    if (e.target instanceof Element && e.target.closest('button, a, input, select, #guide')) return;
+    if (e.type === 'keydown' && ['shift', 'control', 'alt', 'meta', 'tab'].includes(e.key.toLowerCase())) return;
+    off();
+    start();
+  };
+  const off = () => {
+    window.removeEventListener('pointerdown', first);
+    window.removeEventListener('keydown', first);
+  };
+  window.addEventListener('pointerdown', first);
+  window.addEventListener('keydown', first);
+}
 
 async function playlistFrom(text, fallbackName) {
   if (!spotify.connected()) {
