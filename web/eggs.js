@@ -5,10 +5,15 @@
 /** Egg kinds, as numbered in eggs.rs. */
 export const EGG = { flyby: 1, cheat: 2, flip: 3, fireworks: 4, midnight: 5, xmas: 6, midsummer: 7, greetings: 8 };
 
-/** Key codes typed while a demo runs. Keys after the first are swallowed while they fit. */
+/**
+ * Key codes typed while a demo or a show runs. Keys after the first are swallowed while they
+ * fit, so the A and the S of BASSO do not start shows of their own. `egg` is drawn in Rust,
+ * `show` is a concert on its pixel stage (SHOWS in ufo.js).
+ */
 const CODES = [
   { keys: ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'], egg: 'cheat' },
   { keys: ['u', 'f', 'o'], egg: 'flyby' },
+  { keys: ['b', 'a', 's', 's', 'o'], show: 'pianobasso' },
 ];
 const KEY_GAP_MS = 1500;
 /** Calendar eggs come 1 minute into the show, then every 30 minutes. */
@@ -36,10 +41,11 @@ export const christmasWeek = (d) => d.getMonth() === 11 && d.getDate() >= 23 && 
 export const snowy = (d) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 
 /**
- * `start(kind, arg)` starts an egg in the demo, `snow(on)` turns snow on or off, and
- * `isRunning()` says whether a demo is on screen (eggs wait while the panel is open).
+ * `start(kind, arg)` starts an egg in the demo, `concert(show)` a show, `snow(on)` turns snow
+ * on or off, and `isRunning()` says whether a demo or a show is on screen (eggs wait while the
+ * panel is open).
  */
-export function initEggs({ start, snow, isRunning }) {
+export function initEggs({ start, concert, snow, isRunning }) {
   const play = (name, arg = 0) => EGG[name] && start(EGG[name], arg);
 
   // ---- key codes
@@ -60,7 +66,8 @@ export function initEggs({ start, snow, isRunning }) {
           if (progress[i] > 1) swallow = true;
           if (progress[i] === c.keys.length) {
             progress[i] = 0;
-            play(c.egg);
+            if (c.egg) play(c.egg);
+            else concert?.(c.show);
           }
         } else {
           progress[i] = c.keys[0] === k ? 1 : 0;
