@@ -40,7 +40,7 @@
 //! acoustic guitars, a cello and brushes, filmed in slow shots with a close-up of the
 //! singer now and then.
 //!
-//! A seventh, PIANOBASSO, an easter egg (P then B on the page, no button), is the Swedish duo
+//! A seventh, PIANOBASSO, an easter egg (BASSO typed on the page, no button), is the Swedish duo
 //! PianoBasso, piano and ståbas, playing their record *Tranquillo IV* (2026) in a stone church
 //! by candle light, one act per piece, as long as the record (31:23, 9 pieces). It has a stage
 //! of its own (`pianobasso`), filmed in slow shots of its own.
