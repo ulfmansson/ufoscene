@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Havsvinden som Tidö sade nej till</title>
+<meta name="description" content="Se vad 26 nekade svenska havsvindparker skulle ha kunnat producera i vinden just nu eller en vald dag, och hur elpriset i SE1–SE4 kunde ha påverkats.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%230b7a68' stroke-width='3' stroke-linecap='round'><path d='M16 14v15M16 13V2M16 13l10 6M16 13L6 19'/></g></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section class="map" aria-label="Karta över nekade havsvindparker">
+    <canvas id="map" tabindex="0" aria-label="Interaktiv karta. Alla parker finns också i tabellen."></canvas>
+    <div class="zoom"><button id="zin" aria-label="Zooma in">+</button><button id="zout" aria-label="Zooma ut">−</button><button id="zall" aria-label="Visa hela Sverige">Allt</button></div>
+    <div class="legend">
+      <div class="ramp"><span>0 %</span><i id="ramp"></i><span id="ramplabel">100 % av kapaciteten</span></div>
+      <div class="keys"><span><i class="k over"></i>Inte medräknad</span><span><i class="k ok"></i>Fick tillstånd</span></div>
+    </div>
+    <div id="tip" class="tip" hidden></div>
+  </section>
+  <div class="panel">
+    <header>
+      <h1>Havsvinden som Tidö sade nej till</h1>
+      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. <a href="#metod">Så räknar vi</a></p>
+    </header>
+    <div id="error" class="error" hidden></div>
+    <section class="day">
+      <div class="dayrow"><button id="prev" aria-label="Föregående dag">‹</button><button id="daybtn" aria-expanded="false" aria-controls="picker"></button><button id="next" aria-label="Nästa dag">›</button><button id="live">Just nu</button></div>
+      <div id="picker" class="picker" hidden></div>
+    </section>
+    <section id="detail" class="detail" hidden></section>
+    <section class="now" aria-live="polite">
+      <div class="hero"><b id="gw">–</b><span id="gwunit">GW just nu</span></div>
+      <p id="nowtext">Hämtar vinddata…</p>
+      <div id="daychart" class="chart"></div>
+    </section>
+    <section class="controls">
+      <h2>Vilka parker ska räknas med?</h2>
+      <div class="seg" role="group" aria-label="Snabbval"><button data-set="distinct">20 utan överlapp</button><button data-set="all">Alla 26</button><button data-set="none">Inga</button></div>
+      <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" id="tolist">listan längre ned</a>.</p>
+      <p id="overlap" class="note warn" hidden></p>
+      <label for="q">Så stor del av dem byggs <output id="qv">100 %</output></label>
+      <input id="q" type="range" min="5" max="100" step="5" value="100">
+      <p id="yearsum" class="note"></p>
+    </section>
+    <section>
+      <h2 id="pricehead">Elpriset just nu, med parkerna</h2>
+      <p class="seglabel" id="qlabel">Så stor del av parkerna byggs</p>
+      <div class="seg even" role="group" aria-labelledby="qlabel"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
+      <div id="prices" class="prices"></div>
+      <p id="range" class="note"></p>
+      <div id="pricechart" class="chart"></div>
+      <div id="daybox" hidden>
+        <h3 id="dayhead"></h3>
+        <div class="scroll"><table id="daytable"></table></div>
+      </div>
+      <h3>Medelpris december 2025 – november 2026</h3>
+      <div class="scroll"><table id="year"></table></div>
+    </section>
+    <section id="parker">
+      <h2>Alla parker</h2>
+      <div class="scroll"><table id="farms"></table></div>
+    </section>
+    <section class="about">
+      <details><summary>Timvärden för dagen</summary><div class="scroll"><table id="hours"></table></div></details>
+      <details open><summary>Bra att veta</summary>
+        <ul>
+          <li><b>Siffrorna är uppskattningar.</b> Vinden kommer från en vädermodell, och produktionen är den som vinden räcker till. Vid mycket låga elpriser stänger verkliga parker ofta av en del.</li>
+          <li><b>Parkerna hade inte varit i drift i dag.</b> De planerade startår vi har hittat är 2030 eller senare, och alla hade kanske inte fått finansiering.</li>
+          <li><b>Vissa ansökningar gäller samma hav.</b> Därför räknas 20 parker med från början: den med störst planerad produktion i varje grupp som överlappar.</li>
+          <li><b>Därför fick de nej.</b> 2024 och 2026 var huvudskälet försvarets intressen. Långgrund föll på det kommunala vetot och Stora Middelgrund på natur och sjöfart. Samma regering gav fem andra parker tillstånd.</li>
+        </ul>
+      </details>
+      <p><a href="#metod">Läs hur allt räknas ut, hur vi har kontrollerat det och vad som är osäkert</a></p>
+    </section>
+  </div>
+</main>
+<article id="metod" class="doc" hidden></article>
+<script type="module" src="app.js"></script>
+</body>
+</html>

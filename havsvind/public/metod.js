@@ -1,0 +1,92 @@
+// The documentation page (#metod). Numbers come from the same data files and model as the site.
+export function methodPage({ farms, sum, nf, esc, powerShare, losses, newPrice }) {
+  const Z = ['SE1', 'SE2', 'SE3', 'SE4'], pc = (v, d = 0) => nf((1 - Math.exp(v)) * 100, d), o = sum.observed, L = 1 - losses
+  const name = id => esc(farms.find(f => f.id === id).name), v = 8, mw = 15 * powerShare(v), span = (a, d = 0) => `${pc(a[1], d)}–${pc(a[0], d)}`
+  const coef = (z, k) => sum.coef[z][k] ? `${pc(sum.coef[z][k])} % (${span(sum.coef[z][k + '_range'])})` : 'ingen'
+  return `<p><a href="#">← Tillbaka till kartan</a></p>
+<h1 tabindex="-1">Så räknar vi</h1>
+<p>Sidan svarar på två frågor: hur mycket el de nekade havsvindparkerna skulle ha kunnat producera i den vind som faktiskt blåste, och hur mycket lägre elpriset då kunde ha varit. Produktionen kan vi räkna ut ganska säkert. Priset är betydligt osäkrare.</p>
+
+<h2>1. Parkerna</h2>
+<p>Listan kommer från Regeringskansliets förteckning över ansökningar om havsbaserad vindkraft. Vi tar med de 26 som fick avslag mellan juli 2023 och juli 2026.</p>
+<ul>
+<li><b>Områden:</b> gränserna kommer från EU:s havsdatabas EMODnet. Stora Middelgrund följer koordinaterna i regeringsbeslutet. Långgrund är avritad från bolagets karta. Lambda North är den norra delen av det större Lambda-området, anpassad efter antalet verk.</li>
+<li><b>Antal verk:</b> det högsta antalet i ansökan eller i bolagets egna uppgifter.</li>
+<li><b>Kapacitet:</b> uppgiven där vi har hittat den. Annars antar vi 15 MW per verk, eller 20 MW om 15 MW inte räcker för den produktion bolaget planerade.</li>
+<li><b>Placering:</b> verken är jämnt utspridda över området. De verkliga positionerna var inte bestämda.</li>
+<li><b>Elområde:</b> varje park räknas till det elområde den ligger närmast. Var parkerna skulle ha anslutits till elnätet var sällan bestämt, så det är vår bedömning.</li>
+</ul>
+<p>Fyra grupper av ansökningar gäller helt eller delvis samma hav: ${sum.groups.map(g => g.slice(0, -1).map(name).join(', ') + ' och ' + name(g.at(-1))).join('; ')}. De hade inte kunnat byggas fullt ut samtidigt. Från början räknar sidan därför bara med den park i varje grupp som har störst planerad produktion.</p>
+
+<h2>2. Vinden</h2>
+<p>Vinden hämtas från Open-Meteo för mitten av varje park. Vi använder medelvärdet av vinden på 120 och 180 meters höjd, vilket motsvarar ungefär 150 meter, där navet på ett modernt havsvindkraftverk sitter. Värdet för ”just nu” uppdateras var femtonde minut. För en dag bakåt i tiden används timvärden ur arkivet för samma vädermodeller.</p>
+
+<h2>3. Från vind till el</h2>
+<p>Varje verk följer effektkurvan för ett 15 MW referensverk från Internationella energiorganet, IEA:</p>
+<div class="scroll"><table><thead><tr><th>Vind, m/s</th>${[3, 5, 7, 8, 9, 10, 10.6, 25].map(x => `<th>${nf(x, x % 1 ? 1 : 0)}</th>`).join('')}</tr></thead><tbody><tr><td>Andel av full effekt</td>${[3, 5, 7, 8, 9, 10, 10.6, 25].map(x => `<td>${nf(powerShare(x) * 100)} %</td>`).join('')}</tr></tbody></table></div>
+<p>Under 3 m/s står verket still. Från 10,6 m/s ger det full effekt, och över 25 m/s stängs det av.</p>
+<code class="f">effekt = verkets maxeffekt × andel enligt kurvan × ${nf(L, 2)}</code>
+<p>Faktorn ${nf(L, 2)} är förluster på ${nf(losses * 100)} % i kablar och vid driftstopp. <b>Exempel:</b> vid ${v} m/s ger ett verk på 15 MW ungefär 15 × ${nf(powerShare(v), 2)} × ${nf(L, 2)} = ${nf(mw * L, 1)} MW.</p>
+
+<h2>4. Verken skymmer varandra</h2>
+<p>Bakom ett verk blåser det svagare. Vi räknar ut det för varje verk med Jensens vakmodell, utifrån vindriktningen:</p>
+<code class="f">vindminskning = (1 − √(1 − Ct)) × (r / (r + 0,05 × avstånd))²</code>
+<p>Här är r rotorns radie och Ct hur hårt rotorn bromsar vinden: 0,8 upp till full effekt, därefter lägre. Skyms ett verk av flera läggs minskningarna ihop som roten ur summan av kvadraterna. Vi räknar inte med att en park kan skymma en annan.</p>
+
+<h2>5. Kontroll mot verkliga havsvindparker</h2>
+<p>Vi har räknat ut produktionen för tre danska parker i södra Östersjön (Kriegers Flak, Rødsand 2 och Nysted) med samma modell, men med deras egna verk. Resultatet jämfördes timme för timme med den verkliga produktionen under ett år.</p>
+<div class="scroll"><table><thead><tr><th>Dec 2025 – nov 2026</th><th>Modellen</th><th>Verkligheten</th><th>Samvariation</th></tr></thead><tbody>
+<tr><td>Pris i SE4 över 10 €/MWh (90 % av tiden)</td><td>39,7 %</td><td>40,0 %</td><td>0,96</td></tr><tr><td>Pris på 10 €/MWh eller lägre</td><td>52,7 %</td><td>35,1 %</td><td>0,64</td></tr></tbody></table></div>
+<p>Siffrorna visar produktionen som andel av full kapacitet. Samvariation 1 betyder perfekt följsamhet.</p>
+<ul>
+<li>Vid normala priser stämmer modellen mycket väl. Förlusterna i avsnitt 3 är justerade från 8 till ${nf(losses * 100)} % med hjälp av den här jämförelsen, så den genomsnittliga nivån är inte ett oberoende bevis. Att modellen följer svängningarna är det.</li>
+<li>När priset är nära noll producerar de verkliga parkerna ungefär en tredjedel mindre än vinden räcker till, troligen för att de stänger av. <b>Sidan visar därför möjlig produktion, inte vad som säkert hade sålts.</b></li>
+</ul>
+<p>För de ${sum.tot.count} parkerna utan överlapp ger modellen ${nf(sum.tot.twh)} TWh för det senaste året. Bolagens egna planer summerar till ${nf(sum.tot.stated)} TWh.</p>
+
+<h2>6. Elpriset</h2>
+<p>Vi har jämfört ett år av timpriser i SE1–SE4 med hur mycket vindkraft Sverige faktiskt producerade. Jämförelsen tar hänsyn till elanvändning, kärnkraft, vindkraft i Danmark, Finland och Tyskland, tysk solkraft, tyskt elpris, månad, tid på dygnet och helg. Metoden är en Poissonregression, där varje extra gigawatt sänker priset med en viss procent:</p>
+<code class="f">nytt pris = verkligt pris × e^(a × GW i norr + b × GW i söder)</code>
+<p>Så mycket sänkte en extra gigawatt vindkraft priset. Osäkerheten står inom parentes.</p>
+<div class="scroll"><table><thead><tr><th>Elområde</th><th>1 GW i norr (SE1, SE2)</th><th>1 GW i söder (SE3, SE4)</th></tr></thead><tbody>${Z.map(z => `<tr><td>${z}</td><td>${coef(z, 'north')}</td><td>${coef(z, 'south')}</td></tr>`).join('')}</tbody></table></div>
+<p><b>Exempel:</b> om elen i SE3 kostar 100 öre och parkerna i söder ger 1 GW blir priset ungefär ${nf(newPrice(100, 'SE3', 0, 1, sum.coef))} öre. Med 3 GW blir det ungefär ${nf(newPrice(100, 'SE3', 0, 3, sum.coef))} öre.</p>
+<ul>
+<li><b>Överföring mellan elområdena</b> ingår bara indirekt. Sambanden ovan bygger på hur priserna har påverkats med dagens elnät. Därför sänker vind i norr priset mycket i SE1 och SE2 men knappt alls i söder, dit elen ofta inte får plats i ledningarna. Vi räknar inte ut hur mycket el som faktiskt kan överföras varje timme.</li>
+<li>För SE4 gav beräkningen en liten prishöjning av vindkraft i norr. Det saknar rimlig förklaring, så vi räknar med noll.</li>
+<li>Är priset redan noll eller negativt lämnar vi det oförändrat.</li>
+<li>Alla priser är spotpriser utan moms, energiskatt och nätavgift. Årstabellen är omräknad med årets genomsnittliga eurokurs, ${nf(sum.rate, 2)} kronor.</li>
+</ul>
+
+<h2>7. Så säker är prisberäkningen</h2>
+<p>Modellen förklarar ${nf(Math.min(...Z.map(z => sum.coef[z].r2)) * 100)}–${nf(Math.max(...Z.map(z => sum.coef[z].r2)) * 100)} % av prisets svängningar. När den bara fick lära sig av varannan vecka och sedan gissa de andra veckorna förklarade den ${OOS} %.</p>
+<p><b>Den stora osäkerheten är mängden.</b> Sverige har som mest haft ${nf(o.northMax, 1)} GW vindkraft i norr och ${nf(o.southMax, 1)} GW i söder samtidigt. Alla parker tillsammans ger flera gånger mer. Där fortsätter vi ett mönster som ingen har kunnat mäta. Riktningen är rimlig, men den exakta nivån går inte att veta. Sidan varnar när du hamnar utanför det uppmätta.</p>
+<p>Det här räknar vi inte med:</p>
+<ul>
+<li>att parker stänger av när priset är lågt</li>
+<li>att elanvändning och export ökar när elen blir billig</li>
+<li>att vattenkraften sparar vatten, vilket kan sänka priset även när det inte blåser</li>
+<li>hur mycket el ledningarna mellan elområdena och till grannländerna klarar, och att elnätet kan byggas ut. Med så mycket ny vindkraft blir det oftare fullt, så el från parkerna i norr hade ibland inte kommit fram</li>
+<li>eventuellt statligt stöd, som någon måste betala</li>
+<li>att färre parker byggs om priserna blir för låga</li>
+</ul>
+
+<h2>8. En vald dag</h2>
+<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för alla 26 parker.</p>
+
+<h2>9. Alla parker och källor</h2>
+<div class="scroll"><table><thead><tr><th>Park</th><th>Verk</th><th>MW</th><th>MW per verk</th><th>Planerat, TWh/år</th><th>Modellen, TWh</th><th>Källa</th></tr></thead><tbody>${[...farms].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(f => `<tr><td>${esc(f.name)}</td><td>${f.turbines}</td><td>${nf(f.mw)}${f.basis === 'assumed' ? '*' : ''}</td><td>${nf(f.unit, f.unit % 1 ? 1 : 0)}</td><td>${[...new Set(f.twh)].map(x => nf(x, x % 1 ? 1 : 0)).join('–')}</td><td>${nf(sum.year[f.id], 1)}</td><td><a href="${esc(f.url)}">länk</a></td></tr>`).join('')}</tbody></table></div>
+<p>* Antagen kapacitet. ”Modellen” gäller december 2025 – november 2026.</p>
+<h2>10. Datakällor</h2>
+<ul>
+<li><a href="https://open-meteo.com/">Open-Meteo</a>: vind, nu och bakåt i tiden</li>
+<li><a href="https://www.elprisetjustnu.se/">Elpriset just nu.se</a>: elpriser för dagen och valda dagar</li>
+<li><a href="https://www.energy-charts.info/">Energy-Charts</a>: prishistorik samt tysk och finsk vindkraft</li>
+<li><a href="https://opendata.esett.com/">eSett</a>: svensk elproduktion och elanvändning</li>
+<li><a href="https://www.energidataservice.dk/">Energi Data Service</a>: dansk vindkraft</li>
+<li><a href="https://emodnet.ec.europa.eu/en/human-activities">EMODnet</a>: parkernas områden</li>
+<li><a href="https://www.regeringen.se/regeringens-politik/miljo-och-klimat/havsbaserad-vindkraft/">Regeringskansliet</a>: ansökningar och beslut</li>
+<li>Natural Earth: kustlinjer</li>
+</ul>
+<p><a href="#">← Tillbaka till kartan</a></p>`
+}
+const OOS = '60–78'

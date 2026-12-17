@@ -261,6 +261,10 @@ const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
   if (show) {
     request.uri = '/index.html';
   }
+  // the offshore wind site (../../havsvind) is one page, wind.html
+  if (request.uri === '/wind' || request.uri === '/wind/') {
+    request.uri = '/wind.html';
+  }
   return request;
 }
 `,

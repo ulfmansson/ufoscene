@@ -1,0 +1,6 @@
+# Built by scripts/build-standalone.mjs
+/havsvind.html
+
+# Test copy and local tool settings
+/public/test.html
+.claude/

@@ -45,3 +45,9 @@
   from = "/musikhjalpen"
   to = "/index.html"
   status = 200
+
+# The offshore wind site (havsvind/).
+[[redirects]]
+  from = "/wind"
+  to = "/wind.html"
+  status = 200

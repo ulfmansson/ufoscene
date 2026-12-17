@@ -87,6 +87,17 @@ if [[ -f "$DIST/guides.html" ]]; then
   META="$META" perl -0pi -e 's#(</title>)#$1\n$ENV{META}#' "$DIST/guides.html"
   grep -qF '<meta property="og:url"' "$DIST/guides.html" || { print -u2 "build.sh: could not add the meta tags to guides.html"; exit 1; }
 fi
+# /wind: the offshore wind site (havsvind/), bundled into one page of its own.
+command -v node >/dev/null || { print -u2 "build.sh: node is needed to build wind.html"; exit 1; }
+node "$ROOT/havsvind/scripts/build-standalone.mjs" "$DIST/wind.html"
+WIND_URL="${SITE_URL%/}/wind"
+META="<link rel=\"canonical\" href=\"$WIND_URL\">
+<meta property=\"og:type\" content=\"website\">
+<meta property=\"og:url\" content=\"$WIND_URL\">
+<meta property=\"og:title\" content=\"Havsvinden som Tidö sade nej till\">
+<meta property=\"og:description\" content=\"Vad 26 nekade havsvindparker kunde ha producerat i vinden just nu.\">"
+META="$META" perl -0pi -e 's#(</title>)#$1\n$ENV{META}#' "$DIST/wind.html"
+grep -qF '<meta property="og:url"' "$DIST/wind.html" || { print -u2 "build.sh: could not add the meta tags to wind.html"; exit 1; }
 # Settings for this site: site/config.json (yours, see config.example.json) or the empty example.
 CONFIG="$SITE/config.json"
 [[ -f "$CONFIG" ]] || CONFIG="$SITE/config.example.json"
@@ -123,6 +134,7 @@ TODAY="$(date -u +%Y-%m-%d)"
   print '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
   print "  <url><loc>$SITE_URL</loc><lastmod>$TODAY</lastmod></url>"
   [[ -f "$DIST/guides.html" ]] && print "  <url><loc>${SITE_URL%/}/guides.html</loc><lastmod>$TODAY</lastmod></url>"
+  print "  <url><loc>$WIND_URL</loc><lastmod>$TODAY</lastmod></url>"
   print '</urlset>'
 } > "$DIST/sitemap.xml"
 
