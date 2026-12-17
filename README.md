@@ -166,6 +166,7 @@ back into BlackHole, which would loop the sound.
 | **K** | Kite at Dalhalla, 87 minutes, as long as the record (below); **K** again ends it |
 | **S** | Svensk fest, an hour of Swedish 80s and 90s party hits on the concert stage (below); **S** again ends it |
 | **A** | MTV Unplugged, Nirvana's acoustic night in New York, 54 minutes, as long as the record (below); **A** again ends it |
+| **L** | Rage Against the Machine at the Hultsfred festival, 71 minutes, as long as the record (below); **L** again ends it |
 | **M** | Musikhjälpen live, a glass studio that follows the broadcast it hears (below); **M** again ends it |
 | **F** | fullscreen (or double-click; double-tap on a phone) |
 | **P** / **Esc** | pause everything (demo, radio, Spotify) and show the settings panel; **P** again carries on |
@@ -176,9 +177,9 @@ and **Start** carries on. **🥁 Tap the beat** in the settings does what **D** 
 on the screen are the beat.
 
 `http://127.0.0.1:8100/#42` opens demo 42. Each show has an address of its own that goes
-straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite` and
-`/unplugged`, such as <https://ufoscene.net/kite>; `#queen`, `#ukraine`, `#kite`, `#party` and
-`#unplugged` do the same.
+straight into it, no Start needed: `/queen` (or `/concert`), `/ukraine`, `/kite`,
+`/unplugged` and `/hultsfred`, such as <https://ufoscene.net/kite>; `#queen`, `#ukraine`, `#kite`,
+`#party`, `#unplugged` and `#hultsfred` do the same.
 
 ## The 30-minute concert
 
@@ -278,6 +279,40 @@ With Spotify connected, **A** plays the album *MTV Unplugged In New York* itself
 `# album:`, and falls back to its songs one by one). Without song names the acts follow the
 record's own track lengths. As in the other shows, the players are pixel people rather than
 portraits; only the staging nods to the original.
+
+### Rage at Hultsfred
+
+Press **L** (or **✊ Rage at Hultsfred**, or <https://ufoscene.net/hultsfred>) for a concert that
+never was: Rage Against the Machine's record *Live at the Grand Olympic Auditorium* (Los Angeles,
+September 2000), all 16 songs and 1:10:51 of it, played on Hawaii, the big stage of the Hultsfred
+festival in Småland, as it looked in July 2009. The band did play Hawaii in other years (1997,
+2000 and 2008), but not in 2009.
+
+The stage has a module of its own
+([`demo/src/fx/concert/hultsfred.rs`](demo/src/fx/concert/hultsfred.rs)): a black truss roof with
+tall video screens and speaker lines at the sides, lake Hulingen with its boats and the big tree
+on the left, spruces and the camping on the right, and a Swedish summer night that goes from
+sunset to deep blue but never black. The December snow stays away from it.
+
+The stage listens. The harder the music plays, the more the band jumps, the blinders flash and
+the field moves, and when it goes off a circle pit opens in the crowd. Each song is an act of its
+own, named in the corner as it starts:
+
+- a red star behind the band for *Bulls on Parade*, *Testify* and *War Within a Breath*; in
+  *Bullet in the Head*, *Calm Like a Bomb* and *Know Your Enemy* it fills up as the song builds
+- blue and slow, with lighters up, for *Born of a Broken Man*
+- two fists on the backdrop and fists all over the field for *Killing in the Name*
+- columns of fire for *Bombtrack* and *Sleep Now in the Fire*
+- a golden sun for *I'm Housin'* and *People of the Sun*
+- green rings going out from the star for *Guerrilla Radio* and *No Shelter*, strobes for *Kick
+  Out the Jams*
+- everything at once in *Freedom*, then the bow and *TACK HULTSFRED! GOD NATT*
+
+With Spotify connected, **L** plays the record itself, in order (the setlist
+[`web/playlists/hultsfred.txt`](web/playlists/hultsfred.txt) names it with `# album:`, and falls
+back to its songs one by one). Without song names the acts follow the record's own track lengths.
+The players are pixel people rather than portraits, and the star and the fists are drawn for this
+show.
 
 ### Musikhjälpen live
 
@@ -396,15 +431,15 @@ redirect URI too.
 The simplest way needs no account on the page: open a show's address on the phone, such as
 <https://ufoscene.net/kite>, and tap **▶ Play it in Spotify**. That opens the show's music in the
 Spotify app (a public playlist or record, Free or Premium) and starts the show again in the
-same tap, so the acts keep time with the music: Kite at Dalhalla and MTV Unplugged follow their
-records' own song lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
+same tap, so the acts keep time with the music: Kite at Dalhalla, MTV Unplugged and Rage at
+Hultsfred follow their records' own song lengths, the other shows change acts on the clock (and with the songs, when Last.fm names
 them). Press play in Spotify and come back: **🎤 Sync to the music via microphone** lets the
 microphone hear the music, so the lights follow its beat. Spotify Free plays most albums and playlists
 shuffled on a phone; with Premium the songs come in the show's order.
 
 The shows' links live in `web/playlists/index.json` (group `show`, not listed in the panel)
-once `site/publish-playlists.mjs` has made them (below). Until then Kite and MTV Unplugged open a Spotify
-search for their records, and the other shows say to put the music on.
+once `site/publish-playlists.mjs` has made them (below). Until then MTV Unplugged and Rage at Hultsfred
+open a Spotify search for their records, and the other shows say to put the music on.
 
 ### Spotify connected on a phone
 
@@ -472,7 +507,7 @@ starts on a random song, shuffles, and starts over when it reaches the end. **Op
 leaves shuffle and repeat to the Spotify app.
 
 The shows' setlists are in the same index under the group `show`: the panel does not list
-them, a show opens its own (**▶ Play it in Spotify**). A setlist with `# album:` (Kite's, MTV Unplugged's) links
+them, a show opens its own (**▶ Play it in Spotify**). A setlist with `# album:` (Kite's, MTV Unplugged's, Rage at Hultsfred's) links
 the record itself instead of a playlist, so it plays as it was on the night.
 
 To publish them (the site owner, once), stop `./run.sh` and run:

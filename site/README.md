@@ -339,7 +339,7 @@ logged and nothing is stored in the browser, so the counts are views, not unique
 | --- | --- |
 | `home` | `/`, `/index.html` |
 | `guides` | `/guides.html` |
-| `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `musikhjalpen` | the show's own address |
+| `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `hultsfred`, `musikhjalpen` | the show's own address |
 | `missing` | anything else (the 404 page) |
 
 `/callback`, where the Spotify login returns, is not counted again. Neither are browsers driven

@@ -152,5 +152,12 @@
     "title": "MTV Unplugged",
     "file": "unplugged.txt",
     "spotify": ""
+  },
+  {
+    "id": "show-hultsfred",
+    "group": "show",
+    "title": "Rage at Hultsfred",
+    "file": "hultsfred.txt",
+    "spotify": ""
   }
 ]

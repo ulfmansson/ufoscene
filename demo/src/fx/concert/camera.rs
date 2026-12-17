@@ -148,6 +148,11 @@ fn aims(act: Option<Act>) -> &'static [Aim] {
         Some(Act::Tree) => &[Stage, Stage, Wall, Singer, Crowd],
         Some(Act::Stefania) => &[Singer, Singer, Guitar, LeftWing, Wall, Crowd, Stage],
         Some(Act::Finale) => &[Stage, Stage, Lights, Crowd, Floor, Singer, Wall, Drums],
+        // Hultsfred: fast and close, and often out in the crowd
+        Some(Act::Riot | Act::Fists | Act::Burn | Act::Radio | Act::Strobe) => &[Stage, Singer, Singer, Guitar, Bass, Drums, Crowd, Crowd, LeftWing, Wall],
+        Some(Act::Build | Act::Sun) => &[Stage, Singer, Singer, Guitar, Bass, Drums, Wall, Crowd, LeftWing],
+        Some(Act::Brood) => &[Singer, Singer, Stage, LeftWing, Crowd, Guitar],
+        Some(Act::Freedom) => &[Stage, Singer, Guitar, Bass, Drums, Crowd, Crowd, Wall],
         // Kite's acts play on the quarry stage, which the camera does not film
         Some(_) => &[Stage, Crowd],
     }
