@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Havsvinden som Sverige sade nej till</title>
+<title>Havsvinden som Tidö sade nej till</title>
 <meta name="description" content="Se vad 26 nekade svenska havsvindparker skulle ha kunnat producera i vinden just nu eller en vald dag, och hur elpriset i SE1–SE4 kunde ha påverkats.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%230b7a68' stroke-width='3' stroke-linecap='round'><path d='M16 14v15M16 13V2M16 13l10 6M16 13L6 19'/></g></svg>">
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
   </section>
   <div class="panel">
     <header>
-      <h1>Havsvinden som Sverige sade nej till</h1>
+      <h1>Havsvinden som Tidö sade nej till</h1>
       <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. <a href="#metod">Så räknar vi</a></p>
     </header>
     <div id="error" class="error" hidden></div>
@@ -46,6 +46,8 @@
     </section>
     <section>
       <h2 id="pricehead">Elpriset just nu, med parkerna</h2>
+      <p class="seglabel" id="qlabel">Så stor del av parkerna byggs</p>
+      <div class="seg even" role="group" aria-labelledby="qlabel"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
       <div id="prices" class="prices"></div>
       <p id="range" class="note"></p>
       <div id="pricechart" class="chart"></div>

@@ -297,7 +297,9 @@ farms = a.farms; approved = a.approved; land = l; sum = s; year = unpack(y)
 farms.forEach(f => { f.path = path(f.rings); f.box = box(f.rings.flat()) }); approved.forEach(p => p.path = path(p.rings)); landPath = path(land.flatMap(c => c.rings))
 usePreset('distinct'); theme(); mapEvents(); new ResizeObserver(resize).observe(cv)
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); draw() })
-$('q').oninput = e => { S.q = +e.target.value; $('qv').textContent = S.q + ' %'; renderTotals(); renderPrices(); renderYear() }
+const showQ = () => { $('q').value = S.q; $('qv').textContent = S.q + ' %'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === S.q)) }
+const setQ = q => { S.q = q; showQ(); renderTotals(); renderPrices(); renderYear() } // the slider and the buttons by the prices
+$('q').oninput = e => setQ(+e.target.value); document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(+b.dataset.q)); showQ()
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
 $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)

@@ -94,7 +94,7 @@ WIND_URL="${SITE_URL%/}/wind"
 META="<link rel=\"canonical\" href=\"$WIND_URL\">
 <meta property=\"og:type\" content=\"website\">
 <meta property=\"og:url\" content=\"$WIND_URL\">
-<meta property=\"og:title\" content=\"Havsvinden som Sverige sade nej till\">
+<meta property=\"og:title\" content=\"Havsvinden som Tidö sade nej till\">
 <meta property=\"og:description\" content=\"Vad 26 nekade havsvindparker kunde ha producerat i vinden just nu.\">"
 META="$META" perl -0pi -e 's#(</title>)#$1\n$ENV{META}#' "$DIST/wind.html"
 grep -qF '<meta property="og:url"' "$DIST/wind.html" || { print -u2 "build.sh: could not add the meta tags to wind.html"; exit 1; }

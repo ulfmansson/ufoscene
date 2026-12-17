@@ -68,3 +68,4 @@ details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointe
 .doc .f{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;white-space:pre}
 .doc .scroll{margin:14px 0}
 @media(max-width:900px){#farms .meter{display:none}}
+.seg.even{grid-template-columns:repeat(3,1fr);margin-bottom:12px}.seglabel{margin:8px 0 6px;font-size:14px}
