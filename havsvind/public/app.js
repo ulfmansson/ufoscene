@@ -43,14 +43,14 @@ async function loadPrices(date) {
   const all = await Promise.all(ZONES.map(z => get(priceUrl(date, z))))
   return Object.fromEntries(ZONES.map((z, i) => [z, all[i].map(r => ({ t: Date.parse(r.time_start), e: Date.parse(r.time_end), p: r.SEK_per_kWh * 100 }))]))
 }
-function added(k) { // GW fed into the north and south in hour k, or now / on average over the chosen day
+function added(k, q = S.q) { // GW fed into the north and south in hour k, or now / on average over the chosen day
   let n = 0, s = 0
-  for (const f of farms) if (counted(f)) { const w = S.wind.farm[f.id], x = (k === undefined ? w.now : w.mw[Math.min(k, w.mw.length - 1)]) / 1000 * S.q / 100; f.group === 'N' ? n += x : s += x }
+  for (const f of farms) if (counted(f)) { const w = S.wind.farm[f.id], x = (k === undefined ? w.now : w.mw[Math.min(k, w.mw.length - 1)]) / 1000 * q / 100; f.group === 'N' ? n += x : s += x }
   return [n, s]
 }
-function priceSeries(z) { // actual and estimated price through the day
+function priceSeries(z, q) { // actual and estimated price through the day
   const P = S.price[z], mid = P[0].t, hour = r => Math.floor((r.t - mid) / 36e5)
-  return { x: P.map(r => (r.t - mid) / 36e5), hour: P.map(hour), act: P.map(r => r.p), est: P.map(r => newPrice(r.p, z, ...added(hour(r)), sum.coef)) }
+  return { x: P.map(r => (r.t - mid) / 36e5), hour: P.map(hour), act: P.map(r => r.p), est: P.map(r => newPrice(r.p, z, ...added(hour(r), q), sum.coef)) }
 }
 function unpack(y) {
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), o = { n: y.n, cf: {}, price: {} }
@@ -222,6 +222,7 @@ function renderTotals() {
   lineChart($('daychart'), { label: 'Möjlig produktion, GW', x: hrs.map((_, i) => i), series: [{ name: 'GW', y: hrs, color: 'var(--accent)', area: true }], pos: S.date ? null : w.pos, fmt: v => nf(v, 1) + ' GW' })
 }
 function renderPrices() {
+  renderDayTable()
   $('pricehead').textContent = S.date ? 'Dygnets medelpris, med parkerna' : 'Elpriset just nu, med parkerna'
   const el = $('prices'); if (!S.price || !S.wind) return
   const t = Date.now(), [n, s] = added(), d1 = v => nf(v, Math.abs(v) < 10 ? 1 : 0)
@@ -238,9 +239,15 @@ function renderPrices() {
   const avg = (a, k) => mean(a.filter((_, i) => A.hour[i] === k))
   $('hours').innerHTML = `<thead><tr><th>Timme</th><th>Produktion, GW</th><th>${S.zone} verkligt, öre</th><th>Med parkerna, öre</th></tr></thead><tbody>${Array.from({ length: S.wind.hours }, (_, k) => `<tr><td>${String(k).padStart(2, '0')}–${String(k + 1).padStart(2, '0')}</td><td>${nf(added(k)[0] + added(k)[1], 1)}</td><td>${nf(avg(A.act, k), 1)}</td><td>${nf(avg(A.est, k), 1)}</td></tr>`).join('')}</tbody>`
 }
-function renderYear() {
-  const pick = [...new Set([10, 50, S.q, 100])].sort((a, b) => a - b), f = v => nf(v * sum.rate / 10), row = (name, o, b) => `<tr><td>${b ? '<b>' : ''}${name}${b ? '</b>' : ''}</td>${ZONES.map(z => `<td>${b ? '<b>' : ''}${f(o[z])}${b ? '</b>' : ''}</td>`).join('')}</tr>`
-  $('year').innerHTML = `<thead><tr><th>öre/kWh</th>${ZONES.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>${row('Verkligt', yearPrices(0))}${S.on.size ? pick.map(q => row(`Om ${q} % byggs`, yearPrices(q / 100), q === S.q)).join('') : ''}</tbody>`
+function priceTable(el, at, f) { // at(q): mean price per area if a share q of the chosen farms had existed
+  const pick = [...new Set([10, 50, S.q, 100])].sort((a, b) => a - b), row = (name, o, b) => `<tr><td>${b ? '<b>' : ''}${name}${b ? '</b>' : ''}</td>${ZONES.map(z => `<td>${b ? '<b>' : ''}${f(o[z])}${b ? '</b>' : ''}</td>`).join('')}</tr>`
+  el.innerHTML = `<thead><tr><th>öre/kWh</th>${ZONES.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>${row('Verkligt', at(0))}${S.on.size ? pick.map(q => row(`Om ${q} % byggs`, at(q / 100), q === S.q)).join('') : ''}</tbody>`
+}
+const renderYear = () => priceTable($('year'), yearPrices, v => nf(v * sum.rate / 10))
+function renderDayTable() { // the whole chosen day, or the whole of today with the wind forecast for the hours left
+  const ok = S.price && S.wind; $('daybox').hidden = !ok; if (!ok) return
+  $('dayhead').textContent = S.date ? `Medelpris ${longDate(S.date)}` : 'Medelpris i dag, hela dygnet'
+  priceTable($('daytable'), q => Object.fromEntries(ZONES.map(z => [z, mean(priceSeries(z, q * 100).est)])), v => nf(v, Math.abs(v) < 10 ? 1 : 0))
 }
 function renderFarms() {
   const rows = [...farms].sort((a, b) => S.wind ? S.wind.farm[b.id].now - S.wind.farm[a.id].now : b.mw - a.mw)

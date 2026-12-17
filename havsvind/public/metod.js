@@ -71,7 +71,7 @@ export function methodPage({ farms, sum, nf, esc, powerShare, losses, newPrice }
 </ul>
 
 <h2>8. En vald dag</h2>
-<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för alla 26 parker.</p>
+<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för alla 26 parker.</p>
 
 <h2>9. Alla parker och källor</h2>
 <div class="scroll"><table><thead><tr><th>Park</th><th>Verk</th><th>MW</th><th>MW per verk</th><th>Planerat, TWh/år</th><th>Modellen, TWh</th><th>Källa</th></tr></thead><tbody>${[...farms].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(f => `<tr><td>${esc(f.name)}</td><td>${f.turbines}</td><td>${nf(f.mw)}${f.basis === 'assumed' ? '*' : ''}</td><td>${nf(f.unit, f.unit % 1 ? 1 : 0)}</td><td>${[...new Set(f.twh)].map(x => nf(x, x % 1 ? 1 : 0)).join('–')}</td><td>${nf(sum.year[f.id], 1)}</td><td><a href="${esc(f.url)}">länk</a></td></tr>`).join('')}</tbody></table></div>
