@@ -1,0 +1,307 @@
+import { farmMW, turbineWinds, turbineMW, newPrice, powerShare, OTHER_LOSSES } from './model.js'
+import { methodPage } from './metod.js'
+const $ = id => document.getElementById(id), ZONES = ['SE1', 'SE2', 'SE3', 'SE4'], TZ = 'Europe/Stockholm'
+const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(`${new URL(u, location).host} svarade ${r.status}`); return r.json() }
+const nf = (v, d = 0) => v.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d })
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const compass = d => ['nordlig', 'nordostlig', 'ostlig', 'sydostlig', 'sydlig', 'sydvästlig', 'västlig', 'nordvästlig'][Math.round(d / 45) % 8]
+const cap = s => s[0].toUpperCase() + s.slice(1)
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date())
+const shift = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
+const longDate = (d, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', ...o })
+// date: null = live. on: the farms that count.
+const S = { on: new Set(), q: 100, zone: 'SE3', sel: null, wind: null, price: null, date: null }
+let farms = [], approved = [], land = [], sum = null, year = null, job = 0
+
+const counted = f => S.on.has(f.id)
+const byId = id => farms.find(f => f.id === id)
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0
+
+// ---------- data ----------
+const VARS = 'wind_speed_120m,wind_speed_180m,wind_direction_120m', UNITS = '&wind_speed_unit=ms&timezone=Europe%2FStockholm'
+const places = () => 'latitude=' + farms.map(f => f.c[1]) + '&longitude=' + farms.map(f => f.c[0])
+const LIVE = 'https://api.open-meteo.com/v1/forecast?', PAST = 'https://historical-forecast-api.open-meteo.com/v1/forecast?'
+async function loadWind(date) {
+  const d = await get(date ? `${PAST}${places()}&hourly=${VARS}&start_date=${date}&end_date=${date}${UNITS}` : `${LIVE}${places()}&current=${VARS}&hourly=${VARS}&forecast_days=1${UNITS}`)
+  const n = d[0].hourly.time.length, w = { hours: n, farm: {}, pos: n }
+  if (!date) { w.time = d[0].current.time.slice(11); const [h, m] = w.time.split(':').map(Number); w.pos = h + m / 60 }
+  farms.forEach((f, i) => {
+    const c = d[i].current, y = d[i].hourly
+    const hrs = y.time.map((_, k) => ({ v: (y.wind_speed_120m[k] + y.wind_speed_180m[k]) / 2, d: y.wind_direction_120m[k] }))
+    const mw = hrs.map(x => farmMW(f, x.v, x.d)), total = soFar(mw, w.pos)
+    if (date) { // the day's averages; direction as a vector mean
+      const a = hrs.map(h => h.d * Math.PI / 180), dir = Math.atan2(mean(a.map((x, k) => Math.sin(x) * hrs[k].v)), mean(a.map((x, k) => Math.cos(x) * hrs[k].v))) * 180 / Math.PI
+      w.farm[f.id] = { v: mean(hrs.map(h => h.v)), d: (dir + 360) % 360, now: mean(mw), hrs, mw, today: total }
+    } else { const v = (c.wind_speed_120m + c.wind_speed_180m) / 2; w.farm[f.id] = { v, d: c.wind_direction_120m, now: farmMW(f, v, c.wind_direction_120m), hrs, mw, today: total } }
+  })
+  return w
+}
+const soFar = (a, pos) => a.reduce((s, x, i) => s + x * Math.max(0, Math.min(1, pos - i)), 0)
+const priceUrl = (date, z) => `https://www.elprisetjustnu.se/api/v1/prices/${date.slice(0, 4)}/${date.slice(5)}_${z}.json`
+async function loadPrices(date) {
+  const all = await Promise.all(ZONES.map(z => get(priceUrl(date, z))))
+  return Object.fromEntries(ZONES.map((z, i) => [z, all[i].map(r => ({ t: Date.parse(r.time_start), e: Date.parse(r.time_end), p: r.SEK_per_kWh * 100 }))]))
+}
+function added(k) { // GW fed into the north and south in hour k, or now / on average over the chosen day
+  let n = 0, s = 0
+  for (const f of farms) if (counted(f)) { const w = S.wind.farm[f.id], x = (k === undefined ? w.now : w.mw[Math.min(k, w.mw.length - 1)]) / 1000 * S.q / 100; f.group === 'N' ? n += x : s += x }
+  return [n, s]
+}
+function priceSeries(z) { // actual and estimated price through the day
+  const P = S.price[z], mid = P[0].t, hour = r => Math.floor((r.t - mid) / 36e5)
+  return { x: P.map(r => (r.t - mid) / 36e5), hour: P.map(hour), act: P.map(r => r.p), est: P.map(r => newPrice(r.p, z, ...added(hour(r)), sum.coef)) }
+}
+function unpack(y) {
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), o = { n: y.n, cf: {}, price: {} }
+  for (const k in y.cf) o.cf[k] = bytes(y.cf[k]); for (const z in y.price) o.price[z] = new Int16Array(bytes(y.price[z]).buffer)
+  return o
+}
+function yearPrices(q) { // mean price over the past year, €/MWh, if a share q of the chosen farms had existed
+  const out = Object.fromEntries(ZONES.map(z => [z, 0])), on = farms.filter(counted)
+  for (let i = 0; i < year.n; i++) {
+    let n = 0, s = 0; if (q) for (const f of on) { const x = year.cf[f.id][i] * f.mw / 250000 * q; f.group === 'N' ? n += x : s += x }
+    for (const z of ZONES) out[z] += newPrice(year.price[z][i] / 10, z, n, s, sum.coef)
+  }
+  for (const z of ZONES) out[z] /= year.n
+  return out
+}
+
+// ---------- map ----------
+const cv = $('map'), ctx = cv.getContext('2d'), X = l => l, Y = l => -Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * 180 / Math.PI
+const CITIES = [['Stockholm', 18.07, 59.33], ['Göteborg', 11.97, 57.71], ['Malmö', 13.0, 55.6], ['Visby', 18.29, 57.64], ['Gävle', 17.14, 60.67], ['Sundsvall', 17.31, 62.39], ['Umeå', 20.26, 63.83], ['Luleå', 22.15, 65.58], ['Karlskrona', 15.59, 56.16], ['Halmstad', 12.86, 56.67], ['Norrköping', 16.19, 58.59]]
+const view = { k: 1, x: 0, y: 0 }; let W = 0, Hh = 0, landPath, hover = null, turb = null, C = {}
+const path = rings => { const p = new Path2D(); for (const r of rings) { r.forEach(([a, b], i) => i ? p.lineTo(X(a), Y(b)) : p.moveTo(X(a), Y(b))); p.closePath() } return p }
+const box = pts => { const a = pts.map(p => X(p[0])), b = pts.map(p => Y(p[1])); return [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)] }
+function fit(b, pad = 40) { view.k = Math.min((W - 2 * pad) / (b[2] - b[0]), (Hh - 2 * pad) / (b[3] - b[1])); view.x = W / 2 - view.k * (b[0] + b[2]) / 2; view.y = Hh / 2 - view.k * (b[1] + b[3]) / 2; draw() }
+const home = () => fit(box([[10, 54.75], [24.3, 66]]), 20)
+const sx = l => view.x + view.k * X(l), sy = l => view.y + view.k * Y(l)
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+const ramp = t => { const a = hex(C.lo), b = hex(C.hi); t = Math.max(0, Math.min(1, t)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})` }
+function theme() { for (const n of ['lo', 'hi', 'land', 'sea', 'coast', 'ink', 'ink2', 'base', 'accent', 'card']) C[n] = css('--' + n) }
+function resize() { const r = cv.getBoundingClientRect(), first = !W, cx = (W / 2 - view.x) / view.k, cy = (Hh / 2 - view.y) / view.k; W = r.width; Hh = r.height; const d = devicePixelRatio || 1; cv.width = W * d; cv.height = Hh * d; if (first) home(); else { view.x = W / 2 - cx * view.k; view.y = Hh / 2 - cy * view.k; draw() } }
+let queued = false
+function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint() }) } }
+function paint() {
+  if (!landPath || !W) return
+  const d = devicePixelRatio || 1, k = view.k
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = C.sea; ctx.fillRect(0, 0, W, Hh)
+  const world = () => ctx.setTransform(d * k, 0, 0, d * k, d * view.x, d * view.y)
+  world(); ctx.fillStyle = C.land; ctx.fill(landPath); ctx.strokeStyle = C.coast; ctx.lineWidth = .8 / k; ctx.setLineDash([]); ctx.stroke(landPath)
+  ctx.setLineDash([5 / k, 4 / k]); ctx.strokeStyle = C.base; ctx.lineWidth = 1.3 / k; for (const a of approved) ctx.stroke(a.path)
+  const order = [...farms].sort((a, b) => counted(a) - counted(b) || b.km2 - a.km2)
+  for (const f of order) {
+    const w = S.wind?.farm[f.id], on = counted(f), act = f.id === S.sel || f.id === hover?.id, detail = f.id === S.sel && turb
+    ctx.globalAlpha = detail ? .16 : on ? .9 : .28; ctx.fillStyle = w ? ramp(w.now / f.mw) : C.base; ctx.fill(f.path)
+    ctx.globalAlpha = 1; ctx.setLineDash(on ? [] : [1.5 / k, 3 / k]); ctx.strokeStyle = act ? C.ink : C.accent; ctx.lineWidth = (act ? 2.2 : 1.2) / k; ctx.stroke(f.path)
+  }
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.setLineDash([])
+  for (const f of farms) { // individual turbines once there is room for them
+    const gap = f.spacing / 111.2 / Math.cos(f.c[1] * Math.PI / 180) * k; if (gap < 5 && f.id !== S.sel) continue
+    const r = Math.max(1.4, Math.min(6, gap * .26)), own = f.id === S.sel && turb
+    f.pts.forEach((p, i) => { const x = sx(p[0]), y = sy(p[1]); if (x < -9 || y < -9 || x > W + 9 || y > Hh + 9) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = own ? ramp(turb.mw[i] / (f.unit * (1 - OTHER_LOSSES))) : C.card; ctx.fill(); if (own) { ctx.lineWidth = hover?.t === i ? 2.5 : .8; ctx.strokeStyle = hover?.t === i ? C.ink : C.accent; ctx.stroke() } })
+  }
+  const used = [], free = b => b[0] > 2 && b[2] < W - 2 && !used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])
+  ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
+  const text = (s, x, y, font, color, halo, dot, left = 7) => { ctx.font = font; const tw = ctx.measureText(s).width; for (const [ox, oy] of dot ? [[7, 0], [-tw - left, 0]] : [[-tw / 2, 0], [-tw / 2, -14], [-tw / 2, 14]]) { const b = [x + ox - 3, y + oy - 8, x + ox + tw + 3, y + oy + 8]; if (!free(b)) continue; used.push(b); ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(s, x + ox, y + oy); ctx.fillStyle = color; ctx.fillText(s, x + ox, y + oy); return true } }
+  const F = '-apple-system,"Segoe UI",Roboto,sans-serif'
+  for (const f of [...farms].sort((a, b) => (b.id === S.sel) - (a.id === S.sel) || (b.id === hover?.id) - (a.id === hover?.id) || counted(b) - counted(a) || b.mw - a.mw)) {
+    if (f.id === S.sel && turb) { const b = f.box; text(f.name, view.x + k * (b[0] + b[2]) / 2, view.y + k * b[1] - 14, `600 14px ${F}`, C.ink, C.sea); continue }
+    if (k > 45 || f.id === hover?.id || f.mw > 3000) { const b = f.box, right = view.x + k * b[2] + 4, y = view.y + k * (b[1] + b[3]) / 2; text(f.name, right - 5, y, `600 12px ${F}`, C.ink, C.sea, true, k * (b[2] - b[0]) + 6) }
+  }
+  for (const [n, a, b] of CITIES) { const x = sx(a), y = sy(b); if (x < 0 || y < 0 || x > W || y > Hh) continue; if (text(n, x, y, `12px ${F}`, C.ink2, C.land, true)) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fillStyle = C.ink2; ctx.fill() } }
+}
+function hit(px, py) {
+  if (S.sel && turb) { const f = byId(S.sel); let best = null, bd = 14; f.pts.forEach((p, i) => { const e = Math.hypot(sx(p[0]) - px, sy(p[1]) - py); if (e < bd) { bd = e; best = i } }); if (best !== null) return { id: f.id, t: best } }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); const x = (px - view.x) / view.k, y = (py - view.y) / view.k
+  for (const f of [...farms].sort((a, b) => counted(b) - counted(a) || a.km2 - b.km2)) if (ctx.isPointInPath(f.path, x, y)) return { id: f.id }
+  for (const a of approved) if (ctx.isPointInPath(a.path, x, y)) return { ap: a.name }
+  return null
+}
+function tip(px, py) {
+  const t = $('tip'); if (!hover) { t.hidden = true; return }
+  if (hover.ap) t.innerHTML = `<b>${esc(hover.ap)}</b>Fick tillstånd av samma regering. Räknas inte med här.`
+  else {
+    const f = byId(hover.id), w = S.wind?.farm[f.id]
+    if (!w) t.innerHTML = `<b>${esc(f.name)}</b>Ingen vinddata än`
+    else if (hover.t !== undefined) t.innerHTML = `<b>Vindkraftverk ${hover.t + 1} av ${f.turbines}</b>${nf(turb.mw[hover.t], 1)} MW ${S.date ? 'i snitt' : 'just nu'} i ${nf(turb.v[hover.t], 1)} m/s<br>${nf(turb.today[hover.t])} MWh ${S.date ? 'under dygnet' : 'hittills i dag'}`
+    else t.innerHTML = `<b>${esc(f.name)}</b>${nf(w.now)} av ${nf(f.mw)} MW ${S.date ? 'i snitt' : 'just nu'}<br>${cap(compass(w.d))} vind, ${nf(w.v, 1)} m/s${counted(f) ? '' : '<br>Inte medräknad'}`
+  }
+  t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = Math.max(6, Math.min(W - r.width - 6, px + 14)) + 'px'; t.style.top = (py + r.height + 20 > Hh ? py - r.height - 12 : py + 14) + 'px'
+}
+const zoomAt = (x, y, s) => { const k = Math.max(15, Math.min(6000, view.k * s)), q = k / view.k; view.x = x - (x - view.x) * q; view.y = y - (y - view.y) * q; view.k = k; draw() }
+function mapEvents() {
+  const pts = new Map(); let moved = 0
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); if (pts.size === 1) moved = 0 })
+  cv.addEventListener('pointermove', e => {
+    const p = at(e), o = pts.get(e.pointerId)
+    if (!o) { hover = hit(...p); cv.style.cursor = hover ? 'pointer' : 'grab'; tip(...p); draw(); return }
+    if (pts.size === 1) { view.x += p[0] - o[0]; view.y += p[1] - o[1] }
+    else { const q = [...pts].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(o[0] - q[0], o[1] - q[1]), b = Math.hypot(p[0] - q[0], p[1] - q[1]); if (a > 5) zoomAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, b / a) }
+    moved += Math.hypot(p[0] - o[0], p[1] - o[1]); pts.set(e.pointerId, p); if (moved > 5) { hover = null; tip() } draw()
+  })
+  const up = e => { const p = at(e), had = pts.delete(e.pointerId); if (e.type === 'pointerup' && had && moved < 6) { const h = hit(...p); hover = h; if (h?.id && h.id !== S.sel) select(h.id); else if (!h && S.sel) select(null); tip(...p); draw() } }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
+  cv.addEventListener('pointerleave', () => { if (!pts.size) { hover = null; tip(); draw() } })
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(...at(e), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0022))) }, { passive: false })
+  cv.addEventListener('keydown', e => { const m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m) { view.x += m[0]; view.y += m[1]; draw(); e.preventDefault() } else if (e.key === '+' || e.key === '=') zoomAt(W / 2, Hh / 2, 1.4); else if (e.key === '-') zoomAt(W / 2, Hh / 2, .7); else if (e.key === 'Escape') select(null) })
+  $('zin').onclick = () => zoomAt(W / 2, Hh / 2, 1.6); $('zout').onclick = () => zoomAt(W / 2, Hh / 2, .625); $('zall').onclick = () => { select(null); home() }
+}
+function select(id) {
+  S.sel = id; turb = null; hover = null; tip()
+  if (id) { computeTurbines(); fit(byId(id).box, Math.min(W, Hh) * .16); if (innerWidth > 900) document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' }) }
+  renderDetail(); draw()
+}
+function computeTurbines() {
+  const f = byId(S.sel), w = S.wind?.farm[S.sel]; if (!w) { turb = null; return }
+  const today = new Float64Array(f.turbines), vs = new Float64Array(f.turbines)
+  w.hrs.forEach((h, i) => { const part = Math.max(0, Math.min(1, S.wind.pos - i)); if (part) turbineWinds(f, h.v, h.d).forEach((x, j) => { today[j] += turbineMW(f, x) * part; vs[j] += x / w.hrs.length }) })
+  if (S.date) turb = { v: vs, mw: [...today].map(x => x / w.hrs.length), today }
+  else { const v = turbineWinds(f, w.v, w.d); turb = { v, mw: [...v].map(x => turbineMW(f, x)), today } }
+}
+
+// ---------- day picker ----------
+let month = null, filled = {}
+const firstDay = () => sum.days[0][0]
+function renderDay() {
+  const t = today(); $('daybtn').textContent = S.date ? cap(longDate(S.date)) : `Just nu, ${longDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}`
+  $('prev').disabled = (S.date ?? t) <= firstDay(); $('next').disabled = !S.date; $('live').hidden = !S.date
+}
+function renderPicker() {
+  const el = $('picker'); if (el.hidden) return
+  month ??= (S.date ?? today()).slice(0, 7)
+  const days = sum.days.filter(d => d[0].startsWith(month) && d[0] < today()).reverse(), zi = ZONES.indexOf(S.zone) + 1, prev = shift(month + '-01', -1).slice(0, 7), next = shift(month + '-28', 5).slice(0, 7)
+  el.innerHTML = `<div class="mon"><button data-m="${prev}" aria-label="Föregående månad" ${prev < firstDay().slice(0, 7) ? 'disabled' : ''}>‹</button><b>${cap(longDate(month + '-01', { month: 'long', year: 'numeric' }))}</b><button data-m="${next}" aria-label="Nästa månad" ${next > today().slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="zones" role="group" aria-label="Elområde för priset">${ZONES.map(z => `<button data-z="${z}" aria-pressed="${z === S.zone}">${z}</button>`).join('')}</div>
+    <div class="dayhead"><span>Dag</span><span>Högsta pris, öre/kWh</span><span>Medelvind</span></div>
+    <div class="days">${days.map(d => `<button data-d="${d[0]}" aria-pressed="${d[0] === S.date}"><span>${cap(longDate(d[0], { weekday: 'short', day: 'numeric', month: 'short' }))}</span><span>${d[zi] == null ? '–' : nf(d[zi])}</span><span>${d[5] == null ? '–' : nf(d[5], 1) + ' m/s'}</span></button>`).join('') || '<p class="note">Inga avslutade dagar den här månaden än.</p>'}</div>`
+  el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { month = b.dataset.m; renderPicker() })
+  el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { S.zone = b.dataset.z; renderPicker(); renderPrices(); fillDays() })
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { openPicker(false); setDay(b.dataset.d) })
+}
+function openPicker(open) { $('picker').hidden = !open; $('daybtn').setAttribute('aria-expanded', open); if (open) { month = null; renderPicker(); fillDays() } }
+async function fillDays() { // days newer than the stored index, at most a month of them
+  const last = shift(today(), -1); let d = sum.days.at(-1)[0]
+  while (d < last) { d = shift(d, 1); sum.days.push([d, null, null, null, null, null]) }
+  const zi = ZONES.indexOf(S.zone) + 1, windy = sum.days.filter(x => x[5] == null).slice(-31), priced = sum.days.filter(x => x[zi] == null).slice(-31)
+  if (filled[S.zone] || !(windy.length + priced.length)) return
+  filled[S.zone] = true; renderPicker()
+  const jobs = priced.map(async x => { x[zi] = Math.round(Math.max(...(await get(priceUrl(x[0], ZONES[zi - 1]))).map(r => r.SEK_per_kWh * 100))) })
+  if (windy.length) jobs.push((async () => { const r = await get(`${PAST}${places()}&hourly=${VARS}&start_date=${windy[0][0]}&end_date=${windy.at(-1)[0]}${UNITS}`); for (const x of windy) x[5] = mean(r.flatMap(p => p.hourly.time.flatMap((t, k) => t.startsWith(x[0]) ? [(p.hourly.wind_speed_120m[k] + p.hourly.wind_speed_180m[k]) / 2] : []))) })())
+  await Promise.allSettled(jobs); renderPicker()
+}
+function setDay(d) { S.date = d && d < today() ? d : null; renderDay(); refresh() }
+
+// ---------- panel ----------
+function renderDetail() {
+  const el = $('detail'); if (!S.sel) { el.hidden = true; return }
+  const f = byId(S.sel), w = S.wind?.farm[f.id], o = sum.groups.find(g => g.includes(f.id))?.filter(x => x !== f.id), t = turb ? [...turb.mw].sort((a, b) => a - b) : null
+  const p1 = t && nf(t[0], 1), p2 = t && nf(t.at(-1), 1)
+  el.hidden = false
+  el.innerHTML = `<h2>${esc(f.name)}</h2><button class="close">Stäng</button>` + (w ? `<dl>
+    <div><dt>Produktion ${S.date ? 'i snitt' : 'just nu'}</dt><dd>${nf(w.now)} MW</dd></div><div><dt>${S.date ? 'Under dygnet' : 'Hittills i dag'}</dt><dd>${nf(w.today / 1000, 1)} GWh</dd></div><div><dt>${cap(compass(w.d))} vind</dt><dd>${nf(w.v, 1)} m/s</dd></div>
+    <div><dt>Per verk ${S.date ? 'i snitt' : 'just nu'}</dt><dd>${p1 === p2 ? p1 : p1 + '–' + p2} MW</dd></div><div><dt>Per verk ${S.date ? 'under dygnet' : 'hittills'}</dt><dd>${nf(w.today / f.turbines)} MWh</dd></div><div><dt>Elområde</dt><dd>${f.zone.replace('/', ' eller ')}</dd></div></dl>` : '') +
+    `<p><label class="check"><input type="checkbox" ${counted(f) ? 'checked' : ''}> Räkna med parken i summan och elpriset</label></p>
+    <p>${f.turbines} vindkraftverk, ${nf(f.mw)} MW${f.basis === 'assumed' ? ` (vi antar ${f.unit} MW per verk)` : ''}, på ${nf(f.km2)} km². Avslag den ${longDate(f.date, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+    <p>Planerad produktion: ${f.twh.map(x => nf(x, x % 1 ? 1 : 0)).filter((x, i, a) => a.indexOf(x) === i).join('–')} TWh per år. Vår modell ger ${nf(sum.year[f.id], 1)} TWh för det senaste året. <a href="${esc(f.url)}">Källa</a></p>${o ? `<p>Området överlappar ${o.map(x => esc(byId(x).name)).join(' och ')}.</p>` : ''}<p>Peka på ett vindkraftverk på kartan för att se dess egna siffror. Placeringen är ungefärlig.</p>`
+  el.querySelector('.close').onclick = () => { select(null); home() }
+  el.querySelector('input').onchange = e => toggle(f.id, e.target.checked)
+}
+function renderTotals() {
+  const pre = [...S.on], same = (a, b) => a.length === b.length && a.every(x => b.includes(x)), dis = farms.filter(f => !sum.overlap[f.id]).map(f => f.id)
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === 'distinct' ? same(pre, dis) : b.dataset.set === 'all' ? pre.length === farms.length : !pre.length))
+  const clash = sum.groups.map(g => g.filter(x => S.on.has(x)).map(x => byId(x).name)).filter(g => g.length > 1), o = $('overlap')
+  o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
+  const twh = pre.reduce((s, id) => s + sum.year[id], 0) * S.q / 100, use = sum.observed.loadMean * 8.76
+  $('yearsum').textContent = pre.length ? `${pre.length} ${pre.length === 1 ? 'park' : 'parker'} valda. De hade kunnat ge ${nf(twh, twh < 10 ? 1 : 0)} TWh det senaste året. Sverige använde ${nf(use)} TWh.` : 'Inga parker valda.'
+  if (!S.wind) return
+  const w = S.wind, hrs = Array.from({ length: w.hours }, (_, k) => { const [n, s] = added(k); return n + s }), [n, s] = added(), now = n + s, mx = farms.filter(counted).reduce((a, f) => a + f.mw, 0) / 1000 * S.q / 100, r = now / sum.observed.loadMean
+  $('gw').textContent = nf(now, 1); $('gwunit').textContent = S.date ? 'GW i snitt' : 'GW just nu'
+  $('nowtext').textContent = mx ? `${nf(now / mx * 100)} % av parkernas kapacitet på ${nf(mx, 1)} GW. Det motsvarar ${r >= 1 ? nf(r, 1) + ' gånger' : nf(r * 100) + ' % av'} Sveriges genomsnittliga elanvändning. ${nf(soFar(hrs, w.pos))} GWh ${S.date ? 'under dygnet' : `hittills i dag. Vinddata från kl. ${w.time}`}.` : 'Välj minst en park för att se produktionen.'
+  lineChart($('daychart'), { label: 'Möjlig produktion, GW', x: hrs.map((_, i) => i), series: [{ name: 'GW', y: hrs, color: 'var(--accent)', area: true }], pos: S.date ? null : w.pos, fmt: v => nf(v, 1) + ' GW' })
+}
+function renderPrices() {
+  $('pricehead').textContent = S.date ? 'Dygnets medelpris, med parkerna' : 'Elpriset just nu, med parkerna'
+  const el = $('prices'); if (!S.price || !S.wind) return
+  const t = Date.now(), [n, s] = added(), d1 = v => nf(v, Math.abs(v) < 10 ? 1 : 0)
+  el.innerHTML = ZONES.map(z => {
+    let a, b; if (S.date) { const p = priceSeries(z); a = mean(p.act); b = mean(p.est) } else { a = (S.price[z].find(r => r.t <= t && t < r.e) ?? S.price[z].at(-1)).p; b = newPrice(a, z, n, s, sum.coef) }
+    const c = a > 0 ? Math.round((1 - b / a) * 100) : 0
+    return `<button data-z="${z}" aria-pressed="${z === S.zone}"><span>${z}</span><b>${d1(b)}</b><span>öre/kWh</span><span>Verkligt: ${d1(a)}</span><span>${c < 1 ? 'Ingen skillnad' : c > 98 ? 'Över 98 % lägre' : c + ' % lägre'}</span></button>` }).join('')
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { S.zone = b.dataset.z; renderPrices(); renderPicker() })
+  const o = sum.observed, wild = n + o.northMean > o.northMax || s + o.southMean > o.southMax, p = $('range')
+  p.className = 'note' + (wild ? ' warn' : '')
+  p.textContent = wild ? `Långt utanför det som har mätts. Parkerna ger ${nf(n + s, 1)} GW extra, och Sverige har som mest haft ${nf(o.totalMax)} GW vindkraft samtidigt det senaste året. Läs priset som ”mycket lågt”, inte som en exakt siffra.` : n + s ? 'Inom den mängd vindkraft som Sverige redan har haft. Uppskattningen bygger därför på uppmätta priser.' : ''
+  const A = priceSeries(S.zone)
+  lineChart($('pricechart'), { label: `${S.zone}, öre/kWh`, x: A.x, series: [{ name: 'Verkligt', y: A.act, color: 'var(--ink)' }, { name: 'Med parkerna', y: A.est, color: 'var(--accent)' }], pos: S.date ? null : S.wind.pos, step: true, fmt: v => d1(v) + ' öre' })
+  const avg = (a, k) => mean(a.filter((_, i) => A.hour[i] === k))
+  $('hours').innerHTML = `<thead><tr><th>Timme</th><th>Produktion, GW</th><th>${S.zone} verkligt, öre</th><th>Med parkerna, öre</th></tr></thead><tbody>${Array.from({ length: S.wind.hours }, (_, k) => `<tr><td>${String(k).padStart(2, '0')}–${String(k + 1).padStart(2, '0')}</td><td>${nf(added(k)[0] + added(k)[1], 1)}</td><td>${nf(avg(A.act, k), 1)}</td><td>${nf(avg(A.est, k), 1)}</td></tr>`).join('')}</tbody>`
+}
+function renderYear() {
+  const pick = [...new Set([10, 50, S.q, 100])].sort((a, b) => a - b), f = v => nf(v * sum.rate / 10), row = (name, o, b) => `<tr><td>${b ? '<b>' : ''}${name}${b ? '</b>' : ''}</td>${ZONES.map(z => `<td>${b ? '<b>' : ''}${f(o[z])}${b ? '</b>' : ''}</td>`).join('')}</tr>`
+  $('year').innerHTML = `<thead><tr><th>öre/kWh</th>${ZONES.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>${row('Verkligt', yearPrices(0))}${S.on.size ? pick.map(q => row(`Om ${q} % byggs`, yearPrices(q / 100), q === S.q)).join('') : ''}</tbody>`
+}
+function renderFarms() {
+  const rows = [...farms].sort((a, b) => S.wind ? S.wind.farm[b.id].now - S.wind.farm[a.id].now : b.mw - a.mw)
+  $('farms').innerHTML = `<thead><tr><th>Räkna med</th><th>Vind</th><th>${S.date ? 'MW i snitt' : 'MW nu'}</th><th>${S.date ? 'GWh' : 'GWh i dag'}</th></tr></thead><tbody>${rows.map(f => { const w = S.wind?.farm[f.id]; return `<tr data-id="${f.id}" class="${counted(f) ? '' : 'off'}"><td><div class="fcell"><input type="checkbox" ${counted(f) ? 'checked' : ''} aria-label="Räkna med ${esc(f.name)}"><div><button class="name">${esc(f.name)}</button><span class="sub">${f.zone}, ${f.turbines} verk${sum.groups.some(g => g.includes(f.id)) ? ', överlappar' : ''}</span></div></div></td><td>${w ? nf(w.v, 1) + ' m/s' : '–'}</td><td>${w ? nf(w.now) : '–'}<span class="meter"><i style="width:${w ? w.now / f.mw * 100 : 0}%"></i></span></td><td>${w ? nf(w.today / 1000, 1) : '–'}</td></tr>` }).join('')}</tbody>`
+  $('farms').querySelectorAll('tbody tr').forEach(r => {
+    r.querySelector('.name').onclick = () => { select(r.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) }
+    r.querySelector('input').onchange = e => toggle(r.dataset.id, e.target.checked)
+  })
+}
+function recount() { // after a change in which farms count; the farm table is updated in place so focus stays put
+  $('farms').querySelectorAll('tbody tr').forEach(r => { const on = S.on.has(r.dataset.id); r.className = on ? '' : 'off'; r.querySelector('input').checked = on })
+  renderTotals(); renderPrices(); renderYear(); if (S.sel) $('detail').querySelector('input').checked = S.on.has(S.sel); draw()
+}
+function toggle(id, on) { on ? S.on.add(id) : S.on.delete(id); recount() }
+const PRESET = { distinct: () => farms.filter(f => !sum.overlap[f.id]), all: () => farms, none: () => [] }
+const usePreset = k => { S.on = new Set(PRESET[k]().map(f => f.id)) }
+const renderAll = () => { renderDay(); renderTotals(); renderPrices(); renderYear(); renderFarms(); if (S.sel) { computeTurbines(); renderDetail() } draw() }
+
+function lineChart(el, o) {
+  const w = Math.max(260, el.clientWidth), h = 150, L = 34, R = 8, T = 22, B = 20, n = o.x.length, end = 24
+  const hi = Math.max(1, ...o.series.flatMap(s => s.y)), lo = Math.min(0, ...o.series.flatMap(s => s.y)), raw = (hi - lo) / 3, m = 10 ** Math.floor(Math.log10(raw)), stp = [1, 2, 5, 10].map(a => a * m).find(a => a >= raw), top = Math.ceil(hi / stp) * stp, bot = Math.floor(lo / stp) * stp
+  const x = v => L + (w - L - R) * v / end, y = v => T + (h - T - B) * (1 - (v - bot) / (top - bot)), ticks = []; for (let v = bot; v <= top + 1e-9; v += stp) ticks.push(v)
+  const line = s => s.y.map((v, i) => o.step ? `${i ? 'H' : 'M'}${x(o.x[i]).toFixed(1)}${i ? 'V' : ' '}${y(v).toFixed(1)}` + (i === n - 1 ? `H${x(end)}` : '') : `${i ? 'L' : 'M'}${x(o.x[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('')
+  const legend = o.series.length > 1 ? o.series.map((s, i) => `<g transform="translate(${w - R - (i ? 100 : 178)},8)"><line x2="14" stroke="${s.color}" stroke-width="2.5"/><text x="19" y="4">${s.name}</text></g>`).join('') : ''
+  el.innerHTML = `<svg height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${o.label}"><text class="dl" y="12">${o.label}</text>${legend}${ticks.map(v => `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v, stp < 1 ? 1 : 0)}</text>`).join('')}${[0, 6, 12, 18, 24].map(v => `<text x="${x(v)}" y="${h - 4}" text-anchor="${v === 24 ? 'end' : 'middle'}">${String(v).padStart(2, '0')}</text>`).join('')}
+  ${o.series.map(s => (s.area ? `<path d="${line(s)}L${x(o.x[n - 1])} ${y(0)}L${x(0)} ${y(0)}Z" fill="${s.color}" opacity=".12"/>` : '') + `<path d="${line(s)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`).join('')}
+  ${o.pos === null ? '' : `<line x1="${x(o.pos)}" x2="${x(o.pos)}" y1="${T}" y2="${h - B}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${x(o.pos) + (o.pos > 20 ? -4 : 4)}" y="${T + 9}" text-anchor="${o.pos > 20 ? 'end' : 'start'}">nu</text>`}
+  <g class="cross" visibility="hidden"><line y1="${T}" y2="${h - B}" stroke="var(--ink2)"/>${o.series.map(s => `<circle r="4" fill="${s.color}" stroke="var(--bg)" stroke-width="2"/>`).join('')}</g></svg><div class="tip" hidden></div>`
+  const svg = el.firstChild, cross = svg.querySelector('.cross'), tp = el.lastChild
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect(), v = (e.clientX - r.left - L) / (w - L - R) * end; let i = 0; o.x.forEach((a, j) => { if (o.step ? a <= v : Math.abs(a - v) < Math.abs(o.x[i] - v)) i = j }); const px = x(o.x[i]); cross.setAttribute('visibility', 'visible'); cross.firstChild.setAttribute('x1', px); cross.firstChild.setAttribute('x2', px); cross.querySelectorAll('circle').forEach((c, j) => { c.setAttribute('cx', px); c.setAttribute('cy', y(o.series[j].y[i])) })
+    const hh = Math.floor(o.x[i]), mm = Math.round((o.x[i] - hh) * 60); tp.innerHTML = `<b>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b>${o.series.map(s => (o.series.length > 1 ? s.name + ': ' : '') + o.fmt(s.y[i])).join('<br>')}`; tp.hidden = false; const tw = tp.offsetWidth; tp.style.left = (px + tw + 14 > w ? px - tw - 10 : px + 10) + 'px'; tp.style.top = T + 'px' }
+  svg.onpointerleave = () => { cross.setAttribute('visibility', 'hidden'); tp.hidden = true }
+}
+
+// ---------- start ----------
+async function refresh() {
+  const me = ++job, date = S.date, r = await Promise.allSettled([loadWind(date), loadPrices(date ?? today())])
+  if (me !== job) return // another day was chosen meanwhile
+  r.forEach(x => x.reason && console.error(x.reason))
+  const bad = r.map((x, i) => x.status === 'rejected' && ['vinddata', 'elpriser'][i]).filter(Boolean), e = $('error')
+  S.wind = r[0].value ?? (S.loaded === date ? S.wind : null); S.price = r[1].value ?? (S.loaded === date ? S.price : null); S.loaded = date
+  e.hidden = !bad.length
+  if (bad.length) { e.innerHTML = `Det gick inte att hämta ${bad.join(' och ')}.<button>Försök igen</button>`; e.querySelector('button').onclick = refresh }
+  if (!S.wind) { turb = null; $('gw').textContent = '–'; $('nowtext').textContent = 'Utan vinddata går det inte att räkna ut något.'; $('daychart').innerHTML = '' }
+  if (!S.price || !S.wind) { $('prices').innerHTML = '<p class="note">Elpriset kan inte visas just nu.</p>'; $('pricechart').innerHTML = $('hours').innerHTML = $('range').textContent = '' }
+  renderAll()
+}
+function route() {
+  const doc = location.hash === '#metod'; $('metod').hidden = !doc; $('app').hidden = doc
+  if (doc) { $('metod').innerHTML = methodPage({ farms, sum, nf, esc, powerShare, losses: OTHER_LOSSES, newPrice }); scrollTo(0, 0); $('metod').querySelector('h1').focus() }
+}
+const [a, l, s, y] = await Promise.all(['farms', 'land', 'summary', 'year'].map(n => get(`data/${n}.json`)))
+farms = a.farms; approved = a.approved; land = l; sum = s; year = unpack(y)
+farms.forEach(f => { f.path = path(f.rings); f.box = box(f.rings.flat()) }); approved.forEach(p => p.path = path(p.rings)); landPath = path(land.flatMap(c => c.rings))
+usePreset('distinct'); theme(); mapEvents(); new ResizeObserver(resize).observe(cv)
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); draw() })
+$('q').oninput = e => { S.q = +e.target.value; $('qv').textContent = S.q + ' %'; renderTotals(); renderPrices(); renderYear() }
+document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
+$('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
+$('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
+$('prev').onclick = () => setDay(shift(S.date ?? today(), -1)); $('next').onclick = () => setDay(shift(S.date, 1))
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderTotals(); renderPrices() }, 150) })
+addEventListener('hashchange', () => { route(); if (!$('app').hidden) renderAll() }); route()
+renderDay(); renderTotals(); renderYear(); renderFarms(); await refresh(); setInterval(() => { if (!S.date) refresh() }, 15 * 60e3)
