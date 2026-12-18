@@ -1,5 +1,5 @@
 import { farmMW, turbineWinds, turbineMW, newPrice, powerShare, unpackYear, yearSeries, OTHER_LOSSES } from './model.js'
-import { farmEconomy, nuclearEconomy, income, seaOf, mostProfitable } from './economy.js'
+import { farmEconomy, nuclearEconomy, income, seaOf, mostProfitable, SUPPORT } from './economy.js'
 import { methodPage } from './metod.js'
 import { windPage, startWindPage } from './windpage.js'
 const $ = id => document.getElementById(id), ZONES = ['SE1', 'SE2', 'SE3', 'SE4'], TZ = 'Europe/Stockholm'
@@ -74,7 +74,7 @@ function yearPrices(list) { // mean price over the past year, €/MWh, if these 
 // ---------- map ----------
 const cv = $('map'), ctx = cv.getContext('2d'), X = l => l, Y = l => -Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * 180 / Math.PI
 const CITIES = [['Stockholm', 18.07, 59.33], ['Göteborg', 11.97, 57.71], ['Malmö', 13.0, 55.6], ['Visby', 18.29, 57.64], ['Gävle', 17.14, 60.67], ['Sundsvall', 17.31, 62.39], ['Umeå', 20.26, 63.83], ['Luleå', 22.15, 65.58], ['Karlskrona', 15.59, 56.16], ['Halmstad', 12.86, 56.67], ['Norrköping', 16.19, 58.59]]
-const view = { k: 1, x: 0, y: 0 }; let W = 0, Hh = 0, landPath, hover = null, turb = null, C = {}, atHome = false
+const view = { k: 1, x: 0, y: 0 }; let W = 0, Hh = 0, landPath, hover = null, turb = null, C = {}, atHome = false, pointed = null // pointed: a farm that the mouse or the keyboard is on in one of the lists
 const path = rings => { const p = new Path2D(); for (const r of rings) { r.forEach(([a, b], i) => i ? p.lineTo(X(a), Y(b)) : p.moveTo(X(a), Y(b))); p.closePath() } return p }
 const box = pts => { const a = pts.map(p => X(p[0])), b = pts.map(p => Y(p[1])); return [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)] }
 // The boxes that lie on top of the map, in its own pixels: the choices, the legend and the zoom buttons. On small screens the first two are below it instead.
@@ -115,11 +115,15 @@ function paint() {
   ctx.setLineDash([5 / k, 4 / k]); ctx.strokeStyle = C.base; ctx.lineWidth = 1.3 / k; for (const a of approved) ctx.stroke(a.path)
   const profit = S.color === 'profit' && money, line = f => f.paused ? C.paused : profit ? economy(f).win ? C.accent : C.loss2 : counted(f) ? C.accent : C.ink2, order = [...farms].sort((a, b) => counted(a) - counted(b) || b.km2 - a.km2) // chosen farms: full colour and a solid dark outline; the others: grey, or the faint colour of their result, and dotted
   for (const f of order) {
-    const w = S.wind?.farm[f.id], on = counted(f), act = f.id === S.sel || f.id === hover?.id, detail = f.id === S.sel && turb
+    const w = S.wind?.farm[f.id], on = counted(f), act = f.id === S.sel || f.id === hover?.id || f.id === pointed, detail = f.id === S.sel && turb
     ctx.globalAlpha = detail ? .16 : on ? .95 : profit ? .3 : .45; ctx.fillStyle = profit ? profitColor(economy(f)) : !on ? C.base : w ? ramp(w.now / f.mw, f) : C.base; ctx.fill(f.path)
     ctx.globalAlpha = 1; ctx.setLineDash(on ? [] : [1.5 / k, 3 / k]); ctx.strokeStyle = act || on ? C.ink : line(f); ctx.lineWidth = (act ? 2.6 : 1.2) / k; ctx.stroke(f.path)
   }
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.setLineDash([])
+  if (pointed) { // a ring around it, so that a small farm is found too
+    const b = byId(pointed).box, r = k * Math.hypot(b[2] - b[0], b[3] - b[1]) / 2
+    if (r < 70) { ctx.beginPath(); ctx.arc(view.x + k * (b[0] + b[2]) / 2, view.y + k * (b[1] + b[3]) / 2, Math.max(16, r + 8), 0, 7); ctx.lineWidth = 5; ctx.strokeStyle = C.sea; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = C.ink; ctx.stroke() }
+  }
   for (const f of farms) { // individual turbines once there is room for them
     const gap = f.spacing / 111.2 / Math.cos(f.c[1] * Math.PI / 180) * k; if (gap < 5 && f.id !== S.sel) continue
     const r = Math.max(1.4, Math.min(6, gap * .26)), own = f.id === S.sel && turb
@@ -130,9 +134,9 @@ function paint() {
   const text = (s, x, y, font, color, halo, dot, left = 7, west) => { ctx.font = font; const tw = ctx.measureText(s).width; for (const [ox, oy] of dot ? west ? [[-tw - left, 0], [7, 0]] : [[7, 0], [-tw - left, 0]] : [[-tw / 2, 0], [-tw / 2, -14], [-tw / 2, 14]]) { const b = [x + ox - 3, y + oy - 8, x + ox + tw + 3, y + oy + 8]; if (!free(b)) continue; used.push(b); ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(s, x + ox, y + oy); ctx.fillStyle = color; ctx.fillText(s, x + ox, y + oy); return true } }
   const F = '-apple-system,"Segoe UI",Roboto,sans-serif'
   const tag = f => f.name + (profit ? ' ' + signed(economy(f).margin) : ''), rest = []
-  for (const f of [...farms].sort((a, b) => (b.id === S.sel) - (a.id === S.sel) || (b.id === hover?.id) - (a.id === hover?.id) || counted(b) - counted(a) || b.mw - a.mw)) {
+  for (const f of [...farms].sort((a, b) => (b.id === S.sel) - (a.id === S.sel) || (b.id === pointed) - (a.id === pointed) || (b.id === hover?.id) - (a.id === hover?.id) || counted(b) - counted(a) || b.mw - a.mw)) {
     if (f.id === S.sel && turb) { const b = f.box; text(tag(f), view.x + k * (b[0] + b[2]) / 2, view.y + k * b[1] - 14, `600 14px ${F}`, C.ink, C.sea); continue }
-    if (k > 45 || f.id === hover?.id || f.mw > 3000 || f.paused) { const b = f.box, right = view.x + k * b[2] + 4, y = view.y + k * (b[1] + b[3]) / 2; text(tag(f), right - 5, y, `600 12px ${F}`, counted(f) ? C.ink : C.ink2, C.sea, true, k * (b[2] - b[0]) + 6, f.paused) } // to the west, or Kriegers Flak's name covers its neighbours
+    if (k > 45 || f.id === hover?.id || f.id === pointed || f.mw > 3000 || f.paused) { const b = f.box, right = view.x + k * b[2] + 4, y = view.y + k * (b[1] + b[3]) / 2; text(tag(f), right - 5, y, `600 12px ${F}`, counted(f) ? C.ink : C.ink2, C.sea, true, k * (b[2] - b[0]) + 6, f.paused) } // to the west, or Kriegers Flak's name covers its neighbours
     else if (profit) rest.push(f)
   }
   for (const f of rest) { const b = f.box; text(signed(economy(f).margin), view.x + k * (b[0] + b[2]) / 2, view.y + k * (b[1] + b[3]) / 2, `600 12px ${F}`, counted(f) ? C.ink : C.ink2, C.sea) }
@@ -341,13 +345,27 @@ function renderMoney() {
   const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
   $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${['utan stöd', 'med stöd', 'med sitt eget stöd'][S.aid]}`, N)}</tr></tbody>`
   $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id) })
+  renderWhy(all)
   renderFarmMoney()
+}
+// With support, how a farm's price comes about: what it sells its power for, and what the state adds or takes. The parts are rounded so that they add up.
+function priceParts(f, who) {
+  if (!S.aid) return ''
+  const e = economy(f), { avg, got } = money.pay[f.id], sold = Math.round(got), top = Math.round(e.price) - sold, goal = SUPPORT.strike, start = `${who} säljer sin el för ${nf(sold)} öre/kWh i snitt.`, mean = `Medelpriset över året i ${f.zone.replace('/', ' och ')} blir ${nf(avg)} öre`
+  if (S.aid === 2) return `${start} Staten fyller på de timmar då elen kostar under ${goal} öre, i snitt med ${nf(top)} öre. Parken får ${nf(e.price)} öre.`
+  return top >= 0 ? `${start} ${mean}, så staten lägger till ${nf(top)} öre. Parken får ${nf(e.price)} öre.` : `${start} ${mean}. Det är över ${goal} öre, så parken betalar ${nf(-top)} öre till staten och får ${nf(e.price)} öre.`
+}
+function renderWhy(all) { // above the farms' table: why the price they get is not the guaranteed one
+  const p = $('why'), goal = SUPPORT.strike; p.hidden = !S.aid || !all.length; if (p.hidden) return
+  const ex = `Exempel: ${priceParts(all[0].f, esc(all[0].f.name))}`
+  p.innerHTML = S.aid === 2 ? `<b>Så räknas minimipriset.</b> Staten fyller på varje timme som elen kostar under ${goal} öre. De timmar elen är dyrare behåller parken hela priset, så snittet blir över ${goal} öre. ${ex}`
+    : `<b>${all.every(x => Math.round(x.e.price) < goal) ? `Därför får parkerna inte ${goal} öre.` : 'Så räknas garantin.'}</b> Garantin betalar skillnaden mellan ${goal} öre och elens medelpris över året, inte det som parken själv säljer för. När det blåser är elen billigare än medelpriset, så en vindkraftpark hamnar under ${goal} öre. Kärnkraft producerar jämnt och hamnar på ${goal}. ${ex}`
 }
 function renderFarmMoney() { // the chosen farm's own sums
   const el = $('farmmoney'); if (!el || !money || !S.sel) return
   const f = byId(S.sel), e = economy(f), s = seaOf(f), pc = v => v === null ? 'pengarna kommer inte tillbaka' : nf(v * 100, 1) + ' % per år'
   el.innerHTML = `<h3>Hade den gått ihop ${caseText()}?</h3><dl><div><dt>Kostar</dt><dd>${nf(e.cost)} öre/kWh</dd></div><div><dt>Får</dt><dd>${nf(e.price)} öre/kWh</dd></div><div><dt>Resultat</dt><dd>${signed(e.year, 1)} mdr kr/år</dd></div></dl>
-    <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" data-to="simulering">Ändra stödet</a></p>`
+    <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} ${priceParts(f, 'Parken')} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" data-to="simulering">Ändra stödet</a></p>`
 }
 function renderFarms() {
   const rows = [...farms].sort((a, b) => S.wind ? S.wind.farm[b.id].now - S.wind.farm[a.id].now : b.mw - a.mw)
@@ -433,6 +451,12 @@ document.querySelectorAll('[name=aid]').forEach(r => r.onchange = () => { S.aid 
 document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => setColor(b.dataset.color))
 $('onlywin').onchange = e => { S.pick = e.target.checked; if (S.pick) { S.q ??= 100; setColor('profit') } recount() } // only the farms that break even, on the terms chosen
 document.querySelectorAll('[data-alone]').forEach(b => b.onclick = () => { S.alone = b.dataset.alone === '1'; recount() })
+// A farm's row in a list under the mouse or the keyboard: the map shows which one it is
+const point = id => { if (id !== pointed) { pointed = id; draw() } }, rowId = e => { const r = e.target.closest?.('tr'); return r?.dataset.id ?? r?.querySelector('[data-id]')?.dataset.id ?? null }
+for (const t of [$('farms'), $('profit')]) {
+  t.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') point(rowId(e)) }); t.addEventListener('pointerleave', () => point(null))
+  t.addEventListener('focusin', e => point(rowId(e))); t.addEventListener('focusout', () => point(null))
+}
 addEventListener('click', e => { const a = e.target.closest?.('a[data-to]'); if (!a) return; const to = $(a.dataset.to); e.preventDefault(); if (to.tagName === 'DETAILS') to.open = true; to.scrollIntoView({ behavior: 'smooth' }) }) // links within the page
 const fitted = new ResizeObserver(() => { if (W) atHome ? home() : draw() }); document.querySelectorAll('.mode,.legend').forEach(el => fitted.observe(el)) // a box on the map changed size
 const setClick = c => { S.click = c; document.querySelectorAll('[data-click]').forEach(b => b.setAttribute('aria-pressed', b.dataset.click === c)) }
