@@ -1,5 +1,6 @@
 // The documentation page (#metod). Numbers come from the same data files and model as the site.
-export function methodPage({ farms, sum, nf, esc, powerShare, losses, newPrice }) {
+export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, newPrice }) {
+  const farms = every.filter(f => !f.paused), stopped = every.filter(f => f.paused), day = d => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
   const Z = ['SE1', 'SE2', 'SE3', 'SE4'], pc = (v, d = 0) => nf((1 - Math.exp(v)) * 100, d), o = sum.observed, L = 1 - losses
   const name = id => esc(farms.find(f => f.id === id).name), v = 8, mw = 15 * powerShare(v), span = (a, d = 0) => `${pc(a[1], d)}–${pc(a[0], d)}`
   const coef = (z, k) => sum.coef[z][k] ? `${pc(sum.coef[z][k])} % (${span(sum.coef[z][k + '_range'])})` : 'ingen'
@@ -71,12 +72,24 @@ export function methodPage({ farms, sum, nf, esc, powerShare, losses, newPrice }
 </ul>
 
 <h2>8. En vald dag</h2>
-<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för alla 26 parker.</p>
+<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för de 26 nekade parkerna.</p>
 
-<h2>9. Alla parker och källor</h2>
+<h2>9. Parker som pausades</h2>
+<p>Från 2022 hade Svenska kraftnät i uppdrag att bygga ut stamnätet till havs, vilket skulle göra det billigare att ansluta havsvind. <a href="https://data.riksdagen.se/dokument/hda1dnr1641">Regeringen tog bort uppdraget 2023</a>. Bolagen får i stället betala hela anslutningen själva, ungefär 15–30 % av vad en park kostar.</p>
+<p>Två parker med tillstånd har sedan stoppats av ett bolag som själv angav det saknade elnätet till havs som ett huvudskäl. De visas i lila. De ingår inte i de 26 och räknas bara med om du väljer det.</p>
+<div class="scroll"><table><thead><tr><th>Park</th><th>Tillstånd</th><th>Pausad</th><th>Verk</th><th>MW</th><th>Plan, TWh/år</th><th>Modellen</th><th>Källor</th></tr></thead><tbody>${stopped.map(f => `<tr><td>${esc(f.name)}</td><td>${day(f.date)}</td><td>${day(f.paused.date)}</td><td>${f.turbines}</td><td>${nf(f.mw)}</td><td>${nf(f.twh[0], 1)}</td><td>${nf(sum.year[f.id], 1)}</td><td><a href="${esc(f.url)}">parken</a>, <a href="${esc(f.paused.url)}">pausen</a></td></tr>`).join('')}</tbody></table></div>
+<ul>
+<li><b>Kriegers Flak</b> fick tillstånd av den förra regeringen. Vattenfall kallade anslutningen den viktigaste förutsättningen för att bygga parken.</li>
+<li><b>Vidar</b> fick tillstånd i juli 2026. Dagen efter sade Vattenfalls vd att kalkylen inte går ihop, för att det saknas ett stamnät till havs och för att elpriset är för lågt.</li>
+<li><b>Kablarna är inte hela förklaringen.</b> Vid samma tillfälle sade vd:n att havsvind inte skulle bli lönsam ens om stödet till anslutningen kom tillbaka.</li>
+<li><b>Parker vi inte har tagit med:</b> <a href="https://www.ox2.com/sv/sverige/projekt/galatea-galene">Galene bromsades 2026</a>, men OX2 hänvisar till ekonomin och det politiska stödet i stort. <a href="https://www.nyteknik.se/energi/vindkraftspark-far-ja-men-saftig-nota-kan-satta-stopp-for-satsningen/4348271">Vattenfall har varnat</a> för att även Kattegatt Syd kan pausas, men det har vi inte sett något beslut om. <a href="https://www.eolus.com/en/projects/blekinge-offshore">Blekinge Offshore</a> drog tillbaka sin ansökan 2025 efter nej från Försvarsmakten.</li>
+<li>Området för Kriegers Flak kommer från EMODnet, där det står under Danmark. Vi räknar med det högsta antalet verk, 50. Grannparkerna på den danska och tyska sidan skymmer en del vind, och det räknar vi inte med.</li>
+</ul>
+
+<h2>10. Alla nekade parker och källor</h2>
 <div class="scroll"><table><thead><tr><th>Park</th><th>Verk</th><th>MW</th><th>MW per verk</th><th>Planerat, TWh/år</th><th>Modellen, TWh</th><th>Källa</th></tr></thead><tbody>${[...farms].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(f => `<tr><td>${esc(f.name)}</td><td>${f.turbines}</td><td>${nf(f.mw)}${f.basis === 'assumed' ? '*' : ''}</td><td>${nf(f.unit, f.unit % 1 ? 1 : 0)}</td><td>${[...new Set(f.twh)].map(x => nf(x, x % 1 ? 1 : 0)).join('–')}</td><td>${nf(sum.year[f.id], 1)}</td><td><a href="${esc(f.url)}">länk</a></td></tr>`).join('')}</tbody></table></div>
 <p>* Antagen kapacitet. ”Modellen” gäller december 2025 – november 2026.</p>
-<h2>10. Datakällor</h2>
+<h2>11. Datakällor</h2>
 <ul>
 <li><a href="https://open-meteo.com/">Open-Meteo</a>: vind, nu och bakåt i tiden</li>
 <li><a href="https://www.elprisetjustnu.se/">Elpriset just nu.se</a>: elpriser för dagen och valda dagar</li>

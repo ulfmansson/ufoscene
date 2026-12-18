@@ -2,7 +2,7 @@
 // usage: node build-farms.mjs <emodnet.json> <naturalearth.json>
 import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url'
 const out=path.join(path.dirname(fileURLToPath(import.meta.url)),'../public/data')
-const em=JSON.parse(fs.readFileSync(process.argv[2])).features.filter(f=>f.properties.country==='Sweden')
+const em=JSON.parse(fs.readFileSync(process.argv[2])).features.filter(f=>f.properties.country==='Sweden'||f.properties.name==='Kriegers Flak II') // EMODnet files Sweden's Kriegers Flak under Denmark
 const ne=JSON.parse(fs.readFileSync(process.argv[3])).features
 const SVT='https://www.svt.se/nyheter/inrikes/regeringen-sager-nej-till-13-havsbaserade-vindkraftsparker'
 const D1='2023-07-27',D2='2024-03-21',D3='2024-11-04',D4='2026-07-16'
@@ -35,7 +35,13 @@ const F=[
 ['sylen','Sylen','Sylen',D4,'SE2','N',347,6940,'assumed',[29,29],'https://www.sveavindoffshore.se/sylen'],
 ['vastvind','Västvind','Västvind',D4,'SE3','S',50,1000,'stated',[4,4.5],'https://eolus.com/en/projects/vastvind-vindkraftpark'],
 ]
-const APPROVED=[['Galene','Galene'],['Kattegatt Syd','Kattegatt Syd'],['Poseidon','Poseidon'],['Fyrskeppet Offshore','Vindkraftpark Fyrskeppet'],['Vidar','Vidar']]
+// Had a permit, but paused by the developer, which gave the missing state-paid offshore grid as a main reason. Same columns
+// (the date is that of the permit), then: paused on, reason shown on the site, its source.
+const PAUSED=[
+['kriegers-flak','Kriegers Flak','Kriegers Flak II','2022-05-19','SE4','S',50,650,'stated',[2.7,2.7],'https://projekt.vattenfall.se/vindprojekt/projekt/hav/kriegers-flak','2024-09-02','Det viktigaste skälet var att staten inte längre betalar elnätet till havs.','https://www.svt.se/nyheter/inrikes/vattenfall-pausar-vindkraftprojekt'],
+['vidar','Vidar','Vidar','2026-07-16','SE3','S',75,2000,'stated',[7.8,7.8],'https://www.offshorewind.biz/2026/07/24/sweden-greenlights-two-rejects-11-offshore-wind-farms-over-defence-concerns-vattenfall-halts-approved-project','2026-07-17','Vattenfall gav två huvudskäl: det saknas ett stamnät till havs, och elpriset är för lågt.','https://www.oedigital.com/news/541305-vattenfall-drops-planned-vidar-offshore-wind-project-in-sweden'],
+]
+const APPROVED=[['Galene','Galene'],['Kattegatt Syd','Kattegatt Syd'],['Poseidon','Poseidon'],['Fyrskeppet Offshore','Vindkraftpark Fyrskeppet']]
 // --- geometry helpers (local km plane)
 const R=111.195, proj=(lat0)=>([x,y])=>[x*R*Math.cos(lat0*Math.PI/180),y*R], un=(lat0)=>([x,y])=>[x/(R*Math.cos(lat0*Math.PI/180)),y/R]
 const area=r=>Math.abs(r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2)
@@ -64,17 +70,17 @@ function layout(rs,n){ // staggered grid filling the area with exactly n positio
  while(g.length>n){let w=0,m=-1;g.forEach((p,i)=>{const e=Math.hypot(p[0]-c[0],p[1]-c[1]);if(e>m){m=e;w=i}});g.splice(w,1)}
  return {spacing:rnd(best.d,2),pts:g.map(U).map(p=>[rnd(p[0]),rnd(p[1])]),c:U(c).map(v=>rnd(v)),km2:rnd(rk.reduce((s,r)=>s+area(r),0),0)}
 }
-const farms=F.map(([id,name,src,date,zone,group,n,mw,basis,twh,url])=>{
+const farms=[...F,...PAUSED].map(([id,name,src,date,zone,group,n,mw,basis,twh,url,stopped,why,whyUrl])=>{
  let rs=id==='langgrund'?langgrund():id==='stora-middelgrund'?[SMG]:rings(src), geo=id==='langgrund'?'digitised':id==='stora-middelgrund'?'decision':'emodnet'
  if(id==='lambda-north'){const r=rs[0],A=area(r.map(proj(61.6)));let lo=61.47,hi=61.74;for(let i=0;i<30;i++){const m=(lo+hi)/2;area(clipLat(r,m).map(proj(61.6)))/A>74/172?lo=m:hi=m}rs=[clipLat(r,lo)];geo='clipped'}
  const l=layout(rs,n)
- return {id,name,date,zone,group,turbines:n,mw,unit:rnd(mw/n,2),basis,twh,url,geo,km2:l.km2,spacing:l.spacing,c:l.c,rings:rs.map(r=>r.map(p=>p.map(v=>rnd(v)))),pts:l.pts}
+ return {id,name,date,zone,group,turbines:n,mw,unit:rnd(mw/n,2),basis,twh,url,geo,km2:l.km2,spacing:l.spacing,c:l.c,rings:rs.map(r=>r.map(p=>p.map(v=>rnd(v)))),pts:l.pts,...(stopped&&{paused:{date:stopped,why,url:whyUrl}})}
 })
 // overlaps
 const ov=[];for(const a of farms)for(const b of farms)if(a.id!==b.id){const k=a.pts.filter(p=>b.rings.some(r=>inside(p,r))).length;if(k)ov.push(`${a.name} in ${b.name}: ${k}/${a.turbines}`)}
 console.log('overlaps',ov)
 for(const f of farms)console.log(f.id.padEnd(20),f.zone.padEnd(8),String(f.turbines).padStart(4),String(f.mw).padStart(5),'MW',f.unit,'km2',f.km2,'spacing',f.spacing,'c',f.c.join(','))
-console.log('total',farms.reduce((s,f)=>s+f.turbines,0),'turbines',farms.reduce((s,f)=>s+f.mw,0),'MW; claimed TWh',farms.reduce((s,f)=>s+(f.twh[0]+f.twh[1])/2,0))
+const no=farms.filter(f=>!f.paused);console.log('refused total',no.reduce((s,f)=>s+f.turbines,0),'turbines',no.reduce((s,f)=>s+f.mw,0),'MW; claimed TWh',no.reduce((s,f)=>s+(f.twh[0]+f.twh[1])/2,0))
 fs.writeFileSync(out+'/farms.json',JSON.stringify({farms,approved:APPROVED.map(([name,s])=>({name,rings:rings(s).map(r=>r.map(p=>p.map(v=>rnd(v))))}))}))
 // land, clipped to the Baltic/Nordic box and simplified
 const B=[-12,46,50,74],keep=(r)=>{const b=r.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[999,999,-999,-999]);return b[2]>B[0]&&b[0]<B[2]&&b[3]>B[1]&&b[1]<B[3]}
