@@ -241,7 +241,7 @@ function renderPrices() {
   el.innerHTML = ZONES.map(z => {
     let a, b; if (S.date) { const p = priceSeries(z); a = mean(p.act); b = mean(p.est) } else { a = (S.price[z].find(r => r.t <= t && t < r.e) ?? S.price[z].at(-1)).p; b = newPrice(a, z, n, s, sum.coef) }
     const c = a > 0 ? Math.round((1 - b / a) * 100) : 0
-    return `<button data-z="${z}" aria-pressed="${z === S.zone}"><span>${z}</span><b>${d1(b)}</b><span>öre/kWh</span><span>Verkligt: ${d1(a)}</span><span>${c < 1 ? 'Ingen skillnad' : c > 98 ? 'Över 98 % lägre' : c + ' % lägre'}</span></button>` }).join('')
+    return `<button data-z="${z}" aria-pressed="${z === S.zone}"><span class="zone">${z}</span><span>${S.date ? 'Verkligt' : 'Just nu'}</span><i>${d1(a)}</i><span>Med parkerna</span><b>${d1(b)}</b><em class="${c < 1 ? 'same' : ''}">${c < 1 ? 'Ingen skillnad' : (c > 98 ? '>98' : c) + ' % lägre'}</em></button>` }).join('') + '<p>Öre per kWh</p>'
   el.querySelectorAll('button').forEach(b => b.onclick = () => { S.zone = b.dataset.z; renderPrices(); renderPicker() })
   const o = sum.observed, wild = n + o.northMean > o.northMax || s + o.southMean > o.southMax, p = $('range')
   p.className = 'note' + (wild ? ' warn' : '')

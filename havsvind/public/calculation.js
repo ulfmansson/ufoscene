@@ -9,6 +9,12 @@ const [{ farms }, sum, raw, days, modelCode, economyCode] = await Promise.all(['
 const year = unpackYear(raw), base = farms.filter(f => !f.paused && !sum.overlap[f.id]), mean = a => a.reduce((s, x) => s + x, 0) / a.length
 const cache = {}, prices = (q, coef = sum.coef, key = q) => cache[key] ??= yearSeries(year, base, q, coef)
 const eco = (f, q, support, change) => farmEconomy(f, { ...income(f, year, prices(q), sum.rate), twh: sum.year[f.id] }, support, change), BOTH = { aid: true, cables: true }, NONE = { aid: false, cables: false }
+function dear(f, q) { // output (TWh) and income in the hours above the guaranteed price, and the mean price with a plain minimum price each hour
+  const P = prices(q), zones = f.zone.split('/'), cf = year.cf[f.id], o = { out: 0, highOut: 0, pay: 0, highPay: 0, floor: 0 }
+  for (let i = 0; i < year.n; i++) { const p = zones.reduce((s, z) => s + P[z][i], 0) / zones.length * sum.rate / 10, high = p > SUPPORT.strike; o.out += cf[i]; o.pay += p * cf[i]; o.floor += Math.max(SUPPORT.strike, p) * cf[i]; if (high) { o.highOut += cf[i]; o.highPay += p * cf[i] } }
+  const all = o.out, k = sum.year[f.id] / all; for (const n in o) o[n] *= n === 'floor' ? 1 / all : k
+  return o
+}
 const table = (head, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 const a = (u, t) => `<a href="${esc(u)}">${t}</a>`, pct = v => v === null ? '–' : nf(v * 100, 1) + ' %'
 const L = {
@@ -94,6 +100,8 @@ kostnad = bygge × (B − skatt × A / T) / ((1 − skatt) × A) / fullasttimmar
 med garanti:  eget medelpris + (${S.strike} − årets medelpris i elområdet)</code>
 <p><b>Går ihop</b> betyder att intäkten minus kostnaden, avrundad till hela ören, är noll eller mer.</p>
 <p><b>Statens kostnad per år</b> = (${S.strike} − årets medelpris) × produktion. Blir medelpriset högre än ${S.strike} öre betalar bolaget till staten.</p>
+<p><b>Timmar över ${S.strike} öre</b> ingår i parkens eget medelpris, eftersom varje timme räknas med sitt pris. Tabellen visar hur stor del av elen och av elintäkten de står för, och hur många av de ${base.length} parkerna som går ihop. Kolumnen Minimipris är en jämförelse och inte kärnkraftens villkor: staten fyller på varje timme under ${S.strike} öre, och bolaget behåller allt över.</p>
+${table(['Byggs', `El över ${S.strike} öre`, 'Av intäkten', 'Garanti', 'Minimipris'], [.1, .5, 1].map(q => { const r = base.map(f => ({ ...dear(f, q), e: eco(f, q, BOTH) })), sum2 = k => r.reduce((s, x) => s + x[k], 0); return [nf(q * 100) + ' %', pct(sum2('highOut') / sum2('out')), pct(sum2('highPay') / sum2('pay')), r.filter(x => x.e.win).length, r.filter(x => Math.round(x.floor - x.e.cost) >= 0).length] }))}
 <p><b>Ägarnas avkastning</b> är internräntan på ägarnas 25 %, efter ränta, amortering och skatt. Räntan under byggtiden läggs till lånet. Amorteringen är lika stor varje år.</p>
 
 <h2 id="s4">4. Alla konstanter</h2>
