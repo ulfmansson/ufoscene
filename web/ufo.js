@@ -139,10 +139,10 @@ if (eggHash) history.replaceState(null, '', location.pathname + location.search)
 const fromHash = parseInt(location.hash.slice(1), 10);
 if (fromHash >= 1 && fromHash <= demos.length) ex.ufo_set_demo(demo, fromHash - 1);
 // A show's own address starts it as soon as the page is ready (see the end of this file):
-// ufoscene.net/kite, /queen (or /concert), /ukraine, /unplugged, /pianobasso and /musikhjalpen, or
-// #kite, #queen, #concert, #ukraine, #party, #unplugged, #pianobasso, #musikhjalpen.
-const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', pianobasso: 'pianobasso', musikhjalpen: 'musikhjalpen' };
-const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|pianobasso|musikhjalpen)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
+// ufoscene.net/kite, /queen (or /concert), /ukraine, /unplugged, /hultsfred, /pianobasso and /musikhjalpen, or
+// #kite, #queen, #concert, #ukraine, #party, #unplugged, #hultsfred, #pianobasso, #musikhjalpen.
+const SHOW_LINKS = { kite: 'kite', queen: 'rock', concert: 'rock', ukraine: 'ukraine', party: 'party', unplugged: 'unplugged', hultsfred: 'hultsfred', pianobasso: 'pianobasso', musikhjalpen: 'musikhjalpen' };
+const linkWord = (location.pathname.match(/\/(kite|queen|concert|ukraine|unplugged|hultsfred|pianobasso|musikhjalpen)\/?$/i)?.[1] || location.hash.slice(1)).toLowerCase();
 let showOnStart = Object.hasOwn(SHOW_LINKS, linkWord) ? SHOW_LINKS[linkWord] : null;
 /** The address that opens `show` (…/#kite): where the Spotify login comes back to, into the show. */
 const showAddress = (show) => {
@@ -469,6 +469,8 @@ $('tap-go').addEventListener('click', () => {
 // K: Kite at Dalhalla, as long as the record Live At Dalhalla (playlists/kite-dalhalla.txt).
 // S: Svensk fest, an hour of Swedish 80s and 90s party hits, one per artist (playlists/party.txt).
 // A: Nirvana's MTV Unplugged in New York, as long as the record (playlists/unplugged.txt).
+// L: Rage Against the Machine's Live at the Grand Olympic Auditorium, as long as the record
+// (playlists/hultsfred.txt), on the Hawaii stage of the Hultsfred festival in 2009.
 // BASSO typed in a demo or a show (eggs.js), an easter egg with no button: PianoBasso, piano and ståbas, the record Tranquillo IV
 // (playlists/pianobasso.txt, not in the playlists' index.json).
 // M: Musikhjälpen live from a glass studio on a snowy square (ufoscene.net/musikhjalpen). No
@@ -488,6 +490,7 @@ const SHOWS = {
   unplugged: { id: 5, setlist: 'playlists/unplugged.txt', key: 'A', name: 'MTV Unplugged' },
   pianobasso: { id: 6, setlist: 'playlists/pianobasso.txt', key: 'BASSO', name: 'PianoBasso' },
   musikhjalpen: { id: 7, setlist: null, broadcast: true, key: 'M', name: 'Musikhjälpen live' },
+  hultsfred: { id: 8, setlist: 'playlists/hultsfred.txt', key: 'L', name: 'Rage at Hultsfred' },
 };
 let secretOpen = false; // a right secret link, or a public concert, opened it on this page
 let showNote = ''; // the dedication for the next show's LED wall
@@ -695,7 +698,7 @@ function listenToBroadcast() {
   mhHelp.open();
 }
 
-/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', 'pianobasso', 'musikhjalpen', or 'secret' once unlocked); the same show again ends it. */
+/** Start `show` ('rock', 'ukraine', 'kite', 'party', 'unplugged', 'hultsfred', 'pianobasso', 'musikhjalpen', or 'secret' once unlocked); the same show again ends it. */
 function concert(show = 'rock') {
   if (!SHOWS[show] || (show === 'secret' && !secretOpen)) return;
   if (inConcert() && currentShow === show) {
@@ -732,6 +735,7 @@ $('ukraine-go').addEventListener('click', () => concert('ukraine'));
 $('kite-go').addEventListener('click', () => concert('kite'));
 $('party-go').addEventListener('click', () => concert('party'));
 $('unplugged-go').addEventListener('click', () => concert('unplugged'));
+$('hultsfred-go').addEventListener('click', () => concert('hultsfred'));
 $('musikhjalpen-go').addEventListener('click', () => concert('musikhjalpen'));
 
 // Share: the system share sheet where there is one, otherwise copy the link. A page on this
@@ -981,6 +985,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'k') concert('kite');
   else if (k === 's') concert('party');
   else if (k === 'a') concert('unplugged'); // the cheat code's last key goes to the egg instead
+  else if (k === 'l') concert('hultsfred');
   else if (k === 'm') concert('musikhjalpen');
   else if (k === 't') {
     setTv(!tvmode.checked);
@@ -1154,7 +1159,7 @@ $('connect').onclick = () => {
 // The phone logs in on ufoscene.net, so a Spotify app made for ./run.sh on this computer
 // needs that site's redirect URI as well. With a show on, the link is the show's own address
 // (ufoscene.net/kite#spotify=…): the phone logs in there and comes back into the show.
-const SHOW_PATHS = { kite: 'kite', rock: 'queen', ukraine: 'ukraine', unplugged: 'unplugged' };
+const SHOW_PATHS = { kite: 'kite', rock: 'queen', ukraine: 'ukraine', unplugged: 'unplugged', hultsfred: 'hultsfred' };
 function phoneLink() {
   const path = inConcert() ? SHOW_PATHS[currentShow] || '' : '';
   return `${new URL(path, LOCAL ? SITE : spotify.pageBase()).href}#spotify=${spotify.clientId()}`;

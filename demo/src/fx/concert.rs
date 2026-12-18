@@ -51,6 +51,12 @@
 //! shows a concert with the crowd dancing outside while music plays, and the hosts at their
 //! desk while they talk (`Audio::talk`).
 //!
+//! A ninth, HULTSFRED LIVE (L on the page, `ufoscene.net/hultsfred`), puts Rage Against the
+//! Machine's *Live at the Grand Olympic Auditorium* (Los Angeles, 2000; 16 songs, 1:10:51) on the
+//! Hawaii stage of the Hultsfred festival as it looked in 2009: a black festival stage by
+//! lake Hulingen on a light July night, one act per song, with a circle pit in the crowd. It
+//! has a stage of its own (`hultsfred`), filmed by the same camera crew as the rock stage.
+//!
 //! The four shows on the rock stage are filmed rather than shown from one seat: the stage
 //! is drawn whole and a camera crew (`camera`) cuts between the band, the LED wall and the
 //! crowd on the beat, flies over the stage between shots and sways a little like a hand-held
@@ -67,6 +73,7 @@ use crate::font;
 use camera::{Camera, Cue, Spots};
 
 mod dalhalla;
+mod hultsfred;
 mod musikhjalpen;
 mod pianobasso;
 mod unplugged;
@@ -140,8 +147,31 @@ pub const PIANOBASSO_SECONDS: f32 = 1883.0;
 /// How long the Musikhjälpen show lasts: an evening in front of the broadcast. The page can
 /// start it again; the broadcast itself goes on for six days.
 pub const MUSIKHJALPEN_SECONDS: f32 = 6.0 * 60.0 * 60.0;
+/// Hultsfred: the songs of Rage Against the Machine's record *Live at the Grand Olympic
+/// Auditorium* (recorded on 12 and 13 September 2000), in the record's order, with their
+/// lengths in seconds.
+pub const HULTSFRED_SONGS: [(&str, f32); 16] = [
+    ("BULLS ON PARADE", 317.0),
+    ("BULLET IN THE HEAD", 329.0),
+    ("BORN OF A BROKEN MAN", 260.0),
+    ("KILLING IN THE NAME", 303.0),
+    ("CALM LIKE A BOMB", 290.0),
+    ("TESTIFY", 202.0),
+    ("BOMBTRACK", 246.0),
+    ("WAR WITHIN A BREATH", 202.0),
+    ("I'M HOUSIN'", 287.0),
+    ("SLEEP NOW IN THE FIRE", 251.0),
+    ("PEOPLE OF THE SUN", 147.0),
+    ("GUERRILLA RADIO", 234.0),
+    ("KICK OUT THE JAMS", 201.0),
+    ("KNOW YOUR ENEMY", 318.0),
+    ("NO SHELTER", 239.0),
+    ("FREEDOM", 425.0),
+];
+/// How long the Hultsfred show lasts: the whole record, 1:10:51.
+pub const HULTSFRED_SECONDS: f32 = 4251.0;
 /// The shows the page can start (`Demo::concert`): the scene's name and its length.
-pub const SHOWS: [(&str, f32); 8] = [
+pub const SHOWS: [(&str, f32); 9] = [
     ("LIVE CONCERT", SECONDS),
     ("UKRAINE LIVE", UKRAINE_SECONDS),
     ("SECRET SHOW", SECRET_SECONDS),
@@ -150,6 +180,7 @@ pub const SHOWS: [(&str, f32); 8] = [
     ("UNPLUGGED LIVE", UNPLUGGED_SECONDS),
     ("PIANOBASSO", PIANOBASSO_SECONDS),
     ("MUSIKHJÄLPEN", MUSIKHJALPEN_SECONDS),
+    ("HULTSFRED LIVE", HULTSFRED_SECONDS),
 ];
 /// Every show starts from this seed and plays in this palette, so the crowd, the camera's
 /// cuts and the light colours are the same each time it is put on.
@@ -201,6 +232,10 @@ pub fn musikhjalpen_def() -> Def {
     Def { name: SHOWS[7].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Musikhjalpen)) }
 }
 
+pub fn hultsfred_def() -> Def {
+    Def { name: SHOWS[8].0, flags: VECTOR | OWN_TEXT, make: |s| Box::new(Concert::new(s, Show::Hultsfred)) }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Show {
     Rock,
@@ -216,6 +251,8 @@ enum Show {
     PianoBasso,
     /// Musikhjälpen: the glass studio on the square, music or talk as the broadcast goes.
     Musikhjalpen,
+    /// Hultsfred: the Hawaii stage by the lake in July 2009, Rage Against the Machine's set.
+    Hultsfred,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -270,6 +307,22 @@ enum Act {
     Interlude,
     /// PianoBasso, the Largo: the last piece, the church going down to the candles.
     Largo,
+    /// Hultsfred: the whole band flat out, red and white, the star on the backdrop.
+    Riot,
+    /// Hultsfred: a song that simmers and then goes off; the star fills up as it gets loud.
+    Build,
+    /// Hultsfred, Born of a Broken Man: blue, slow, lighters up.
+    Brood,
+    /// Hultsfred, Killing in the Name: a fist on the backdrop and fists all over the crowd.
+    Fists,
+    /// Hultsfred, Bombtrack and Sleep Now in the Fire: columns of fire, the star burning.
+    Burn,
+    /// Hultsfred, I'm Housin' and People of the Sun: a golden sun turning behind the band.
+    Sun,
+    /// Hultsfred, Guerrilla Radio and No Shelter: rings going out from the star, green light.
+    Radio,
+    /// Hultsfred, Freedom: the last song, from simmering to everything at once.
+    Freedom,
 }
 
 /// How a show runs: its acts (the finale last), how long it lasts, how long an act lasts
@@ -384,6 +437,33 @@ const MUSIKHJALPEN: Plan = Plan {
     songs: &[],
 };
 
+/// Hultsfred: one act per song of `HULTSFRED_SONGS`; Freedom is the finale.
+const HULTSFRED: Plan = Plan {
+    acts: &[
+        Act::Riot,
+        Act::Build,
+        Act::Brood,
+        Act::Fists,
+        Act::Build,
+        Act::Riot,
+        Act::Burn,
+        Act::Riot,
+        Act::Sun,
+        Act::Burn,
+        Act::Sun,
+        Act::Radio,
+        Act::Strobe,
+        Act::Build,
+        Act::Radio,
+        Act::Freedom,
+    ],
+    length: HULTSFRED_SECONDS,
+    slot: 265.0,
+    round_until: HULTSFRED_SECONDS - 600.0,
+    finale_from: HULTSFRED_SECONDS - 425.0,
+    songs: &HULTSFRED_SONGS,
+};
+
 const SECRET: Plan = Plan {
     acts: &[Act::Lights, Act::Disco, Act::Pyro, Act::Stadium, Act::Solo, Act::Finale],
     length: SECRET_SECONDS,
@@ -415,6 +495,7 @@ impl Show {
             Show::Unplugged => &UNPLUGGED,
             Show::PianoBasso => &PIANOBASSO,
             Show::Musikhjalpen => &MUSIKHJALPEN,
+            Show::Hultsfred => &HULTSFRED,
         }
     }
 }
@@ -550,6 +631,8 @@ pub struct Concert {
     cam: Camera,
     /// Musikhjälpen: talk or music, and who speaks.
     mh: musikhjalpen::State,
+    /// Hultsfred: how hard the band is playing right now.
+    hf: hultsfred::State,
 }
 
 impl Concert {
@@ -566,7 +649,7 @@ impl Concert {
         }
         let dots = (0..70).map(|_| (rng.f(), 6.0 + rng.f() * 200.0, rng.f())).collect();
         let gold = Palette::cosine([0.95, 0.85, 0.45], [0.05, 0.15, 0.4], [1.0, 1.0, 1.0], [0.0, 0.0, 0.0]);
-        Concert { show, act: 0, act_t0: 0.0, song: None, skips: None, back_at: -1.0, by_song: false, fans, bits: Vec::new(), flames: [0.0; 4], dots, gold, rng, stage: Fb::new(), cam: Camera::new(seed), mh: musikhjalpen::State::default() }
+        Concert { show, act: 0, act_t0: 0.0, song: None, skips: None, back_at: -1.0, by_song: false, fans, bits: Vec::new(), flames: [0.0; 4], dots, gold, rng, stage: Fb::new(), cam: Camera::new(seed), mh: musikhjalpen::State::default(), hf: hultsfred::State::default() }
     }
 
     /// ← during a show: back to the act before (the first act starts again).
@@ -904,6 +987,14 @@ impl Concert {
             Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests | Act::Duo | Act::Interlude | Act::Largo) => rgb(255, 190, 120),
             Some(Act::Hush) => rgb(110, 130, 220),
             Some(Act::Sleep) => rgb(230, 110, 70),
+            Some(Act::Riot) => if i.is_multiple_of(2) { rgb(255, 30, 25) } else { rgb(255, 225, 200) },
+            Some(Act::Build) => if i.is_multiple_of(2) { rgb(255, 35, 30) } else { rgb(120, 255, 60) },
+            Some(Act::Brood) => rgb(80, 110, 255),
+            Some(Act::Fists) => rgb(255, 25, 20),
+            Some(Act::Burn) => mix(rgb(255, 90, 15), rgb(255, 200, 70), (i % 3) as f32 / 2.0),
+            Some(Act::Sun) => mix(rgb(255, 150, 30), rgb(255, 225, 120), (i % 2) as f32),
+            Some(Act::Radio) => if i.is_multiple_of(2) { rgb(60, 255, 90) } else { rgb(235, 255, 225) },
+            Some(Act::Freedom) => [rgb(255, 30, 25), rgb(255, 235, 215), rgb(255, 120, 30)][i % 3],
         }
     }
 
@@ -933,6 +1024,13 @@ impl Concert {
             Some(Act::Candles | Act::Accordion | Act::Alone | Act::Guests | Act::Duo | Act::Interlude | Act::Largo) => rgb(150, 90, 40),
             Some(Act::Hush) => rgb(30, 40, 110),
             Some(Act::Sleep) => rgb(140, 40, 30),
+            Some(Act::Riot | Act::Fists) => rgb(205, 25, 25),
+            Some(Act::Build) => rgb(170, 40, 25),
+            Some(Act::Brood) => rgb(35, 50, 150),
+            Some(Act::Burn) => rgb(225, 85, 20),
+            Some(Act::Sun) => rgb(215, 130, 35),
+            Some(Act::Radio) => rgb(35, 150, 60),
+            Some(Act::Freedom) => rgb(210, 45, 25),
         }
     }
 
@@ -949,45 +1047,73 @@ impl Concert {
     }
 
     fn crowd(&self, fb: &mut Fb, c: &Ctx, act: Option<Act>, wash: u32, goodbye: bool) {
-        let (t, a) = (c.t, c.a);
+        let a = c.a;
         // haze lit by the stage behind the crowd, so the people stand out against it
         let haze = mix(scale(wash, 0.55 + 0.2 * a.pulse), rgb(90, 80, 100), 0.25);
         for y in CROWD_TOP..HI {
             let k = (y - CROWD_TOP) as f32 / (HI - CROWD_TOP) as f32;
             fb.row(y, mix(haze, rgb(6, 5, 10), k.sqrt()));
         }
+        self.fans(fb, c, act, wash, goodbye, 0..4, 0.0);
+        // stomp, stomp, clap: the clap lights up the crowd
+        if act == Some(Act::Clap) && c.beats % 3 == 2 && c.phase < 0.5 {
+            for y in CROWD_TOP..HI {
+                fb.hspan_blend(0, WI, y, rgb(255, 255, 255), 0.06 * (1.0 - c.phase * 2.0));
+            }
+        }
+    }
+
+    /// The people in `rows` of the crowd (0 the farthest). `open` (pixels) pushes those in
+    /// the middle rows aside, to make room for a circle pit around the centre.
+    #[allow(clippy::too_many_arguments)]
+    fn fans(&self, fb: &mut Fb, c: &Ctx, act: Option<Act>, wash: u32, goodbye: bool, rows: std::ops::Range<usize>, open: f32) {
+        let (t, a) = (c.t, c.a);
         let clap = c.beats % 3 == 2 && c.phase < 0.5;
         let sway = (t * TAU / (c.a.period * 4.0)).sin();
-        for f in &self.fans {
+        for f in self.fans.iter().filter(|f| rows.contains(&f.row)) {
+            // the closer to the middle, the farther out they are pushed; at the edges, not at all
+            let from = f.x - 192.0;
+            let aside = if open > 0.0 && (1..3).contains(&f.row) { open * (1.0 - (from.abs() / 192.0).min(1.0)) } else { 0.0 };
+            let x = f.x + aside * from.signum();
             let r = 3.0 + f.row as f32;
             let base = 160.0 + f.row as f32 * 15.0;
-            let jumpy = !matches!(act, None | Some(Act::Ballad | Act::Tree | Act::Dusk | Act::Spot));
+            let jumpy = !matches!(act, None | Some(Act::Ballad | Act::Tree | Act::Dusk | Act::Spot | Act::Brood));
             let bounce = if jumpy { a.pulse * (1.5 + f.row as f32) * f.jump * 1.6 } else { (t * 1.3 + f.ph).sin() * 0.6 };
             let hy = base - bounce;
             let shade = rgb(5, 4, 9);
+            // indoors they are shadows; on a light summer night hair and shirts show
+            let (hair, shade) = match self.show {
+                Show::Hultsfred => hultsfred::evening_look((f.ph * 1000.0) as u32, t, wash, a.pulse),
+                _ => (shade, shade),
+            };
             let rim = mix(mix(shade, wash, 0.7 + a.pulse * 0.3), rgb(255, 255, 255), 0.15);
             // shoulders, then the head with stage light on top
-            ellipse(fb, f.x, hy + r * 2.2, r * 2.0, r * 1.4, shade);
-            fb.fill_rect((f.x - r * 2.0) as i32, (hy + r * 2.2) as i32, (r * 4.0) as i32 + 1, 18, shade);
-            ellipse(fb, f.x, hy, r, r, shade);
-            fb.hspan((f.x - r * 0.6) as i32, (f.x + r * 0.6) as i32 + 1, (hy - r + 0.5) as i32, rim);
-            fb.put((f.x - r * 0.85) as i32, (hy - r * 0.5) as i32, rim);
-            fb.put((f.x + r * 0.85) as i32, (hy - r * 0.5) as i32, rim);
-            let sh = (hy + r * 1.4, f.x - r * 1.4, f.x + r * 1.4);
+            ellipse(fb, x, hy + r * 2.2, r * 2.0, r * 1.4, shade);
+            fb.fill_rect((x - r * 2.0) as i32, (hy + r * 2.2) as i32, (r * 4.0) as i32 + 1, 18, shade);
+            ellipse(fb, x, hy, r, r, hair);
+            fb.hspan((x - r * 0.6) as i32, (x + r * 0.6) as i32 + 1, (hy - r + 0.5) as i32, rim);
+            fb.put((x - r * 0.85) as i32, (hy - r * 0.5) as i32, rim);
+            fb.put((x + r * 0.85) as i32, (hy - r * 0.5) as i32, rim);
+            let sh = (hy + r * 1.4, x - r * 1.4, x + r * 1.4);
             let reach = r * 2.6 + 4.0;
             let up = |dx: f32| (sh.1 + dx, sh.0 - reach);
             let (hands, light): (Option<Hands>, bool) = match act {
                 _ if goodbye => (Some(((sh.1 - 3.0 + sway * 3.0, sh.0 - reach), (sh.2 + 3.0 + sway * 3.0, sh.0 - reach))), false),
                 None => (f.light.then_some(((sh.1, sh.0 + 2.0), (sh.2 + 1.0, sh.0 - reach + 2.0))), f.light),
-                Some(Act::Ballad | Act::Tree | Act::Spot) => {
+                Some(Act::Ballad | Act::Tree | Act::Spot | Act::Brood) => {
                     let s = (t * 1.1 + f.ph * 0.3).sin() * 4.0;
                     (f.light.then_some(((sh.1, sh.0 + 2.0), (sh.2 + s, sh.0 - reach))), f.light)
                 }
                 // the opener: phones up, filming the lights coming up over the quarry
                 Some(Act::Dusk) => (f.light.then_some(((sh.1, sh.0 + 2.0), (sh.2 + 1.0, sh.0 - reach + 2.0))), f.light),
                 Some(Act::Clap) => {
-                    let pos = if clap { ((f.x - 1.0, sh.0 - reach - 1.0), (f.x + 1.0, sh.0 - reach - 1.0)) } else { (up(-3.0), (sh.2 + 3.0, sh.0 - reach + 3.0)) };
+                    let pos = if clap { ((x - 1.0, sh.0 - reach - 1.0), (x + 1.0, sh.0 - reach - 1.0)) } else { (up(-3.0), (sh.2 + 3.0, sh.0 - reach + 3.0)) };
                     (Some(pos), false)
+                }
+                // one fist each, punching the air on the beat
+                Some(Act::Fists) => {
+                    let punch = reach - 5.0 + 5.0 * a.pulse;
+                    (Some(((sh.1, sh.0 + 4.0), (sh.2 + 1.0, sh.0 - punch))), false)
                 }
                 Some(Act::Stadium | Act::Finale | Act::Stefania | Act::Fireworks | Act::Flares) => {
                     // most wave their arms in time, the rest jump on the beat
@@ -1019,10 +1145,52 @@ impl Concert {
                 }
             }
         }
-        // stomp, stomp, clap: the clap lights up the crowd
-        if act == Some(Act::Clap) && clap {
-            for y in CROWD_TOP..HI {
-                fb.hspan_blend(0, WI, y, rgb(255, 255, 255), 0.06 * (1.0 - c.phase * 2.0));
+    }
+
+    /// The four columns of fire (`flames`) at `at` along the front of the stage, burning down.
+    fn burn(&mut self, fb: &mut Fb, t: f32, dt: f32, at: [f32; 4]) {
+        for i in 0..4 {
+            let f = self.flames[i];
+            if f <= 0.0 {
+                continue;
+            }
+            let x = at[i];
+            let h = 74.0 * f.sqrt();
+            for s in 0..h as i32 {
+                let u = s as f32 / h;
+                let half = (6.0 * (1.0 - u) + 1.5) * (0.6 + 0.4 * f) + (t * 40.0 + s as f32 * 0.7).sin();
+                let col = if u < 0.3 { mix(rgb(255, 250, 210), rgb(255, 200, 60), u / 0.3) } else { mix(rgb(255, 170, 40), rgb(200, 40, 10), (u - 0.3) / 0.7) };
+                for px in (x - half) as i32..=(x + half) as i32 {
+                    add_px(fb, px, FLOOR_EDGE - s, col, (1.0 - u * u) * f.min(1.0));
+                }
+            }
+            glow(fb, x, FLOOR_EDGE as f32 - 20.0, 30.0, rgb(255, 140, 40), 0.4 * f);
+            if self.rng.f() < f * 0.5 {
+                self.spawn(x, FLOOR_EDGE as f32 - h, 1, 30.0, rgb(255, 180, 60), 2);
+            }
+            self.flames[i] -= dt / 0.8;
+        }
+    }
+
+    /// Sparks, confetti and embers: on their way, then drawn.
+    fn particles(&mut self, fb: &mut Fb, dt: f32) {
+        for b in self.bits.iter_mut() {
+            b.age += dt;
+            match b.kind {
+                0 => b.vy += 60.0 * dt,
+                2 => b.vy -= 20.0 * dt,
+                _ => b.x += (b.age * 5.0).sin() * 12.0 * dt,
+            }
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+        }
+        self.bits.retain(|b| (b.kind == 1 || b.age < b.life) && b.y < H as f32 + 2.0 && b.y > -40.0);
+        for b in &self.bits {
+            if b.kind == 1 {
+                let w = if (b.age * 7.0).sin() > 0.0 { 2 } else { 1 };
+                fb.fill_rect(b.x as i32, b.y as i32, w, 1, b.col);
+            } else {
+                add_px(fb, b.x as i32, b.y as i32, b.col, 1.0 - b.age / b.life);
             }
         }
     }
@@ -1033,24 +1201,7 @@ impl Concert {
         // the drummer sits behind the kit
         let bob = -a.pulse * 1.5;
         let sh = body(fb, cx, base - 10.0 + bob, &DRUMMER, Pose { bob: 0.0, lean: 0.0, spread: 3.0, sit: false }, k);
-        // cymbals and their stands
-        let stand = scale(rgb(120, 120, 130), k);
-        let shine = scale(rgb(230, 200, 90), (k + a.pulse * 0.5).min(1.0));
-        for (x, y, d) in [(cx - 21.0, base - 30.0, 1.0), (cx + 22.0, base - 33.0, -1.0)] {
-            line(fb, x, y, x, base, stand);
-            let tilt = a.pulse * 2.0 * d;
-            thick(fb, x - 7.0, y + tilt, x + 7.0, y - tilt, shine, 1);
-            fb.hspan((x - 6.0) as i32, (x + 7.0) as i32, (y + 1.0) as i32, shine);
-        }
-        // toms and the bass drum, with the band's name on it
-        let shell = scale(rgb(180, 30, 40), k);
-        ellipse(fb, cx - 8.0, base - 22.0, 5.5, 3.5, shell);
-        ellipse(fb, cx + 8.0, base - 22.0, 5.5, 3.5, shell);
-        ellipse(fb, cx - 8.0, base - 24.0, 5.0, 1.5, scale(rgb(230, 230, 220), k));
-        ellipse(fb, cx + 8.0, base - 24.0, 5.0, 1.5, scale(rgb(230, 230, 220), k));
-        ellipse(fb, cx, base - 11.0, 12.0, 11.0, shell);
-        ellipse(fb, cx, base - 11.0, 10.0, 9.5, scale(rgb(235, 235, 228), k));
-        font::text(fb, "UFO", cx as i32 - 9, base as i32 - 15, 1, true, scale(rgb(180, 30, 40), k));
+        self.kit(fb, a.pulse, k);
         // sticks: one hand on the beat, the other on the off-beat
         let hit = |on: bool| if on { 1.0 - c.phase } else { 0.0 };
         let even = c.beats.is_multiple_of(2);
@@ -1063,6 +1214,29 @@ impl Concert {
             thick(fb, s.0, s.1, h.0, h.1, skin, 2);
             line(fb, h.0, h.1, tip.0, tip.1, scale(rgb(230, 200, 150), k));
         }
+    }
+
+    /// The drum kit on its own, without anybody behind it.
+    fn kit(&self, fb: &mut Fb, pulse: f32, k: f32) {
+        let (cx, base) = (192.0, RISER.1 as f32);
+        // cymbals and their stands
+        let stand = scale(rgb(120, 120, 130), k);
+        let shine = scale(rgb(230, 200, 90), (k + pulse * 0.5).min(1.0));
+        for (x, y, d) in [(cx - 21.0, base - 30.0, 1.0), (cx + 22.0, base - 33.0, -1.0)] {
+            line(fb, x, y, x, base, stand);
+            let tilt = pulse * 2.0 * d;
+            thick(fb, x - 7.0, y + tilt, x + 7.0, y - tilt, shine, 1);
+            fb.hspan((x - 6.0) as i32, (x + 7.0) as i32, (y + 1.0) as i32, shine);
+        }
+        // toms and the bass drum, with the band's name on it
+        let shell = scale(rgb(180, 30, 40), k);
+        ellipse(fb, cx - 8.0, base - 22.0, 5.5, 3.5, shell);
+        ellipse(fb, cx + 8.0, base - 22.0, 5.5, 3.5, shell);
+        ellipse(fb, cx - 8.0, base - 24.0, 5.0, 1.5, scale(rgb(230, 230, 220), k));
+        ellipse(fb, cx + 8.0, base - 24.0, 5.0, 1.5, scale(rgb(230, 230, 220), k));
+        ellipse(fb, cx, base - 11.0, 12.0, 11.0, shell);
+        ellipse(fb, cx, base - 11.0, 10.0, 9.5, scale(rgb(235, 235, 228), k));
+        font::text(fb, "UFO", cx as i32 - 9, base as i32 - 15, 1, true, scale(rgb(180, 30, 40), k));
     }
 
     fn piano(&self, fb: &mut Fb, k: f32) {
@@ -1208,6 +1382,7 @@ impl Concert {
                 Show::Unplugged => "UNPLUGGED", // its own stage (`unplugged`) draws it
                 Show::PianoBasso => "PIANOBASSO", // its own stage (`pianobasso`) draws it
                 Show::Musikhjalpen => "MUSIKHJÄLPEN", // its own stage (`musikhjalpen`) draws it
+                Show::Hultsfred => "HULTSFRED", // its own stage (`hultsfred`) draws it
                 Show::Rock => "TONIGHT",
             };
             let w = font::text_width(line, 2, true);
@@ -1384,7 +1559,7 @@ impl Concert {
                 }
                 Some(Act::Stefania) => (192.0 + 150.0 * (t * 0.9 + fi * 0.8).sin(), 136.0, 14.0, flash),
                 Some(Act::Finale) => (192.0 + 170.0 * (t * 1.1 + fi * 0.9).sin(), 136.0, 14.0, flash),
-                // the Kite show's acts light their own stage (`dalhalla`)
+                // these acts light stages of their own (`dalhalla`, `hultsfred` and the others)
                 Some(
                     Act::Dusk
                     | Act::Lasers
@@ -1403,7 +1578,15 @@ impl Concert {
                     | Act::Sleep
                     | Act::Duo
                     | Act::Interlude
-                    | Act::Largo,
+                    | Act::Largo
+                    | Act::Riot
+                    | Act::Build
+                    | Act::Brood
+                    | Act::Fists
+                    | Act::Burn
+                    | Act::Sun
+                    | Act::Radio
+                    | Act::Freedom,
                 ) => {
                     (0.0, 0.0, 0.0, 0.0)
                 }
@@ -1579,27 +1762,7 @@ impl Concert {
                 }
             }
         }
-        for i in 0..4 {
-            let f = self.flames[i];
-            if f <= 0.0 {
-                continue;
-            }
-            let x = FLAMES[i];
-            let h = 74.0 * f.sqrt();
-            for s in 0..h as i32 {
-                let u = s as f32 / h;
-                let half = (6.0 * (1.0 - u) + 1.5) * (0.6 + 0.4 * f) + (t * 40.0 + s as f32 * 0.7).sin();
-                let col = if u < 0.3 { mix(rgb(255, 250, 210), rgb(255, 200, 60), u / 0.3) } else { mix(rgb(255, 170, 40), rgb(200, 40, 10), (u - 0.3) / 0.7) };
-                for px in (x - half) as i32..=(x + half) as i32 {
-                    add_px(fb, px, FLOOR_EDGE - s, col, (1.0 - u * u) * f.min(1.0));
-                }
-            }
-            glow(fb, x, FLOOR_EDGE as f32 - 20.0, 30.0, rgb(255, 140, 40), 0.4 * f);
-            if self.rng.f() < f * 0.5 {
-                self.spawn(x, FLOOR_EDGE as f32 - h, 1, 30.0, rgb(255, 180, 60), 2);
-            }
-            self.flames[i] -= dt / 0.8;
-        }
+        self.burn(fb, t, dt, FLAMES);
         if matches!(act, Some(Act::Pyro | Act::Finale | Act::WildDances)) && a.pulse > 0.2 {
             fb.flash(0.04 * a.pulse * self.flames.iter().cloned().fold(0.0, f32::max));
         }
@@ -1620,25 +1783,7 @@ impl Concert {
                 }
             }
         }
-        for b in self.bits.iter_mut() {
-            b.age += dt;
-            match b.kind {
-                0 => b.vy += 60.0 * dt,
-                2 => b.vy -= 20.0 * dt,
-                _ => b.x += (b.age * 5.0).sin() * 12.0 * dt,
-            }
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-        }
-        self.bits.retain(|b| (b.kind == 1 || b.age < b.life) && b.y < H as f32 + 2.0 && b.y > -40.0);
-        for b in &self.bits {
-            if b.kind == 1 {
-                let w = if (b.age * 7.0).sin() > 0.0 { 2 } else { 1 };
-                fb.fill_rect(b.x as i32, b.y as i32, w, 1, b.col);
-            } else {
-                add_px(fb, b.x as i32, b.y as i32, b.col, 1.0 - b.age / b.life);
-            }
-        }
+        self.particles(fb, dt);
 
         self.crowd(fb, c, act, wash, goodbye);
 
@@ -1700,6 +1845,10 @@ impl Effect for Concert {
         if self.show == Show::Musikhjalpen {
             // a stage of its own: the glass studio on the square, following the broadcast
             return self.musikhjalpen(fb, c);
+        }
+        if self.show == Show::Hultsfred {
+            // a stage of its own: Hawaii by the lake, filmed by the same camera crew
+            return self.hultsfred(fb, c);
         }
         // the stage goes into a frame of its own, then the camera films it into `fb`
         let mut stage = std::mem::replace(&mut self.stage, Fb { px: Vec::new() });
@@ -2039,6 +2188,63 @@ mod tests {
         assert_eq!(unplugged::song_caption(4), ["5/14 PENNYROYAL TEA", "SOLO"]);
         for s in ["NIRVANA", "UNPLUGGED IN NEW YORK", "18 NOVEMBER 1993", "THANK YOU", "GOOD NIGHT, NEW YORK"] {
             assert_eq!(font::clean(s, 40), s);
+        }
+    }
+
+    fn hultsfred_starts() -> Vec<f32> {
+        HULTSFRED_SONGS.iter().scan(0.0, |t, s| Some(std::mem::replace(t, *t + s.1))).collect()
+    }
+
+    #[test]
+    fn the_hultsfred_show_is_as_long_as_the_record_with_an_act_per_song() {
+        assert_eq!(HULTSFRED.acts.len(), HULTSFRED_SONGS.len());
+        let record: f32 = HULTSFRED_SONGS.iter().map(|s| s.1).sum();
+        assert!((record - HULTSFRED_SECONDS).abs() < 1.0, "the record is {record} s");
+        assert_eq!(SHOWS[8], ("HULTSFRED LIVE", HULTSFRED_SECONDS));
+        assert_eq!(HULTSFRED.acts[2], Act::Brood, "Born of a Broken Man, in blue");
+        assert_eq!(HULTSFRED.acts[3], Act::Fists, "Killing in the Name, fists up");
+        assert_eq!(HULTSFRED.acts.last(), Some(&Act::Freedom));
+        // without song names the acts change exactly as each song of the record ends
+        let (mut fx, mut fb, mut a) = (Concert::new(5, Show::Hultsfred), Fb::new(), Audio::new());
+        let mut changes = vec![(0.0, 0)];
+        let mut t = 0.0;
+        while t < HULTSFRED_SECONDS {
+            frame(&mut fx, &mut fb, &mut a, t, 0);
+            if changes.last().unwrap().1 != fx.act {
+                changes.push((fx.act_t0, fx.act));
+            }
+            t += 1.0;
+        }
+        assert_eq!(changes.len(), HULTSFRED_SONGS.len());
+        for ((at, i), start) in changes.iter().zip(hultsfred_starts()) {
+            assert!((at - start).abs() < 0.01, "song {i} starts at {at}, the record at {start}");
+        }
+    }
+
+    #[test]
+    fn every_hultsfred_act_draws() {
+        let (mut fx, mut fb, mut a) = (Concert::new(8, Show::Hultsfred), Fb::new(), Audio::new());
+        for (i, start) in hultsfred_starts().into_iter().enumerate() {
+            for s in 0..40 {
+                frame(&mut fx, &mut fb, &mut a, start + 10.0 + s as f32 * 3.0, 0);
+                assert!(fb.px.iter().any(|&p| p & 0x00FF_FFFF > 0x0040_4040), "song {i} is not all dark");
+            }
+            assert_eq!(fx.act, i);
+        }
+        for s in 0..60 {
+            frame(&mut fx, &mut fb, &mut a, HULTSFRED_SECONDS - 25.0 + s as f32 * 0.4, 0);
+        }
+        assert!(fb.px.iter().any(|&p| p & 0x00FF_FFFF > 0x0040_4040), "the bow");
+    }
+
+    #[test]
+    fn hultsfred_captions_fit_and_use_letters_the_font_has() {
+        let songs = (0..HULTSFRED_SONGS.len()).map(|i| (hultsfred::song_caption(i), 1));
+        let title = hultsfred::TITLE.iter().enumerate().map(|(i, s)| (s.to_string(), if i == 0 { 2 } else { 1 }));
+        let bye = hultsfred::BYE.iter().map(|s| (s.to_string(), 2));
+        for (s, sc) in songs.chain(title).chain(bye) {
+            assert_eq!(font::clean(&s, 60), s, "{s} has letters the font cannot draw");
+            assert!(9 + font::text_width(&s, sc, true) + 2 < WI, "{s} is too wide");
         }
     }
 

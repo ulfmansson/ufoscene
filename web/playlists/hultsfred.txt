@@ -1,0 +1,41 @@
+# name: ufoscene.net · Rage at Hultsfred
+# description: The setlist for the festival show on ufoscene.net (press L, or open ufoscene.net/hultsfred): Rage Against the Machine's Live at the Grand Olympic Auditorium, Los Angeles, September 2000, played on the Hawaii stage of the Hultsfred festival as it looked in 2009. 1:10:51.
+# album: Live At The Grand Olympic Auditorium
+# One song per line: "Artist - Title", or a Spotify track link. Lines starting with # are comments.
+# The show (L) plays the album "Live At The Grand Olympic Auditorium" in order on Spotify when it
+# finds it, else these songs one by one. Every new song starts the next act; without Spotify the
+# acts follow the record's own track lengths (kept in demo/src/fx/concert.rs, HULTSFRED_SONGS), so
+# the show is as long as the record.
+
+# 1. Bulls On Parade, 5:17: the red star lights up
+Rage Against The Machine - Bulls On Parade - Live At The Grand Olympic Auditorium
+# 2. Bullet In The Head, 5:29: the star fills as it builds
+Rage Against The Machine - Bullet In The Head - Live At The Grand Olympic Auditorium
+# 3. Born Of A Broken Man, 4:20: blue and slow, lighters up
+Rage Against The Machine - Born Of A Broken Man - Live At The Grand Olympic Auditorium
+# 4. Killing In The Name, 5:03: two fists behind the band, and fists all over the field
+Rage Against The Machine - Killing In The Name - Live At The Grand Olympic Auditorium
+# 5. Calm Like A Bomb, 4:50
+Rage Against The Machine - Calm Like A Bomb - Live At The Grand Olympic Auditorium
+# 6. Testify, 3:22
+Rage Against The Machine - Testify - Live At The Grand Olympic Auditorium
+# 7. Bombtrack, 4:06: columns of fire, the star burning
+Rage Against The Machine - Bombtrack - Live At The Grand Olympic Auditorium
+# 8. War Within A Breath, 3:22
+Rage Against The Machine - War Within A Breath - Live At The Grand Olympic Auditorium
+# 9. I'm Housin', 4:47: a golden sun turns behind the band
+Rage Against The Machine - I'm Housin' - Live At The Grand Olympic Auditorium
+# 10. Sleep Now In The Fire, 4:11: the fire again
+Rage Against The Machine - Sleep Now In The Fire - Live At The Grand Olympic Auditorium
+# 11. People Of The Sun, 2:27: the sun again
+Rage Against The Machine - People Of The Sun - Live At The Grand Olympic Auditorium
+# 12. Guerrilla Radio, 3:54: green rings going out from the star
+Rage Against The Machine - Guerrilla Radio - Live At The Grand Olympic Auditorium
+# 13. Kick Out The Jams, 3:21: strobes
+Rage Against The Machine - Kick Out The Jams - Live At The Grand Olympic Auditorium
+# 14. Know Your Enemy, 5:18
+Rage Against The Machine - Know Your Enemy - Live At The Grand Olympic Auditorium
+# 15. No Shelter, 3:59: the rings again
+Rage Against The Machine - No Shelter - Live At The Grand Olympic Auditorium
+# 16. Freedom, 7:05: from a simmer to everything at once, then the bow
+Rage Against The Machine - Freedom - Live At The Grand Olympic Auditorium
