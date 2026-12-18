@@ -55,7 +55,8 @@ from Nix), run `unset DEVELOPER_DIR SDKROOT` first.
 | `deploy.sh` | AWS: `build.sh`, `pulumi up` for a stack, CloudFront invalidation |
 | `playlist-stats.mjs` | AWS: the top list of playlists started from the panel (see *Playlist top list*) |
 | `view-stats.mjs` | AWS: page views per page and per day (see *Page views*) |
-| `stats-query.mjs` | the log-group lookup and Logs Insights query the two stats scripts share |
+| `city-stats.mjs` | AWS: views of `/wind` per city and country (see *Page views*) |
+| `stats-query.mjs` | the log-group lookup and Logs Insights query the stats scripts share |
 | `register-domain.sh`, `domain-contact.example.json` | AWS: buy a domain in Route 53 Domains (asks first) |
 | `wrangler.jsonc`, `deploy-cloudflare.sh` | alternative: Cloudflare Workers static assets |
 | `netlify.toml` | alternative: Netlify |
@@ -354,7 +355,9 @@ by automation (`navigator.webdriver`); a prerendered page counts only once it is
 cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node view-stats.mjs prod --days 30
 ```
 
-This prints the views per page, a line per day and the cities for `/wind`; `--json` gives the same as JSON. As with the
+This prints the views per page, a line per day and the cities for `/wind`; `--json` gives the same as JSON.
+For more about the cities (share, last view, totals per country), use `city-stats.mjs` the same way; it also
+takes `--top 25` and `--country SE`. As with the
 playlist top list, counting starts with the deploy that adds the function code and `views.js`,
 and only the AWS host counts. For what this leaves out (referrers, countries, devices), see
 *Reports & analytics* for the distribution in the CloudFront console.
