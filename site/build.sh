@@ -98,6 +98,8 @@ META="<link rel=\"canonical\" href=\"$WIND_URL\">
 <meta property=\"og:description\" content=\"Vad 26 nekade havsvindparker kunde ha producerat i vinden just nu.\">"
 META="$META" perl -0pi -e 's#(</title>)#$1\n$ENV{META}#' "$DIST/wind.html"
 grep -qF '<meta property="og:url"' "$DIST/wind.html" || { print -u2 "build.sh: could not add the meta tags to wind.html"; exit 1; }
+# the page-view counter; from the root, as the page also answers on /wind/
+fix wind.html 's#</body>\s*</html>\s*$#<script type="module" src="/views.js"></script>\n</body>\n</html>\n#' '<script type="module" src="/views.js"></script>'
 # Settings for this site: site/config.json (yours, see config.example.json) or the empty example.
 CONFIG="$SITE/config.json"
 [[ -f "$CONFIG" ]] || CONFIG="$SITE/config.example.json"

@@ -331,7 +331,7 @@ the panel, is not counted.
 ## Page views
 
 How many times was each page opened? `site/src/views.js`, which `build.sh` adds to `index.html`
-(and so to `404.html`) and `guides.html`, fetches `/stats/view/<page>` once when a page opens.
+(and so to `404.html`), `guides.html` and `wind.html`, fetches `/stats/view/<page>` once when a page opens.
 The CloudFront function answers it with an empty 204 and logs one line, such as `ufo-view queen`,
 to the same log group as the playlist starts. Like those, no IP address, cookie or visitor ID is
 logged and nothing is stored in the browser, so the counts are views, not unique visitors.
@@ -342,6 +342,7 @@ logged and nothing is stored in the browser, so the counts are views, not unique
 | `guides` | `/guides.html` |
 | `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `musikhjalpen` | the show's own address |
 | `missing` | anything else (the 404 page) |
+| `wind` | `/wind` |
 
 `/callback`, where the Spotify login returns, is not counted again. Neither are browsers driven
 by automation (`navigator.webdriver`); a prerendered page counts only once it is shown.
