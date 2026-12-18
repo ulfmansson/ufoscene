@@ -198,7 +198,11 @@ async function fillDays() { // days newer than the stored index, at most a month
   if (windy.length) jobs.push((async () => { const r = await get(`${PAST}${places(refused)}&hourly=${VARS}&start_date=${windy[0][0]}&end_date=${windy.at(-1)[0]}${UNITS}`); for (const x of windy) x[5] = mean(r.flatMap(p => p.hourly.time.flatMap((t, k) => t.startsWith(x[0]) ? [(p.hourly.wind_speed_120m[k] + p.hourly.wind_speed_180m[k]) / 2] : []))) })())
   await Promise.allSettled(jobs); renderPicker()
 }
-function setDay(d) { S.date = d && d < today() ? d : null; renderDay(); refresh() }
+function setDay(d) { S.date = d && d < today() ? d : null; history.replaceState(null, '', '#' + (S.date ?? '')); renderDay(); refresh() }
+function linkedDay() { // the day in an address such as #2026-02-10, if there are figures for it
+  const d = location.hash.slice(1), t = /^\d{4}-\d\d-\d\d$/.test(d) && Date.parse(d + 'T12:00Z')
+  return t && new Date(t).toISOString().startsWith(d) && d >= firstDay() && d < today() ? d : null
+}
 
 // ---------- panel ----------
 function renderDetail() {
@@ -389,5 +393,11 @@ $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ be
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
 $('prev').onclick = () => setDay(shift(S.date ?? today(), -1)); $('next').onclick = () => setDay(shift(S.date, 1))
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderTotals(); renderPrices() }, 150) })
-addEventListener('hashchange', () => { route(); if (!$('app').hidden) renderAll() }); route()
+addEventListener('hashchange', () => {
+  route(); if ($('app').hidden) return
+  renderAll(); const d = linkedDay(); if (!d) return
+  if (d !== S.date) setDay(d)
+  document.querySelector('.panel').scrollTop = 0; scrollTo(0, 0); if (innerWidth <= 900) $('daybtn').scrollIntoView(); $('daybtn').focus({ preventScroll: true })
+})
+route(); S.date = linkedDay()
 renderDay(); renderTotals(); renderYear(); renderMoney(); renderFarms(); await refresh(); setInterval(() => { if (!S.date) refresh() }, 15 * 60e3)

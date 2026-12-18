@@ -72,7 +72,7 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 </ul>
 
 <h2>8. En vald dag</h2>
-<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för de 26 nekade parkerna.</p>
+<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Datumet står i sidans adress, så du kan länka till en viss dag. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för de 26 nekade parkerna.</p>
 
 <h2>9. Parker som pausades</h2>
 <p>Från 2022 hade Svenska kraftnät i uppdrag att bygga ut stamnätet till havs, vilket skulle göra det billigare att ansluta havsvind. <a href="https://data.riksdagen.se/dokument/hda1dnr1641">Regeringen tog bort uppdraget 2023</a>. Bolagen får i stället betala hela anslutningen själva, ungefär 15–30 % av vad en park kostar.</p>
