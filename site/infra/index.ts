@@ -224,7 +224,8 @@ const wwwRedirect =
         : "";
 //
 // /stats/... are two counters. The function logs one line for each and answers 204 itself, so
-// the request never reaches S3 or the cache; nothing about the visitor is logged.
+// the request never reaches S3 or the cache. No IP address or visitor ID is logged; only the wind
+// page's line has the visitor's country and approximate city, from CloudFront (see statsHeaders).
 //  - /stats/play/<playlist>/<play|open>: the playlist picker's Play or Open (ufo-play <id> <how>),
 //    which ../playlist-stats.mjs turns into the top list;
 //  - /stats/view/<page>: one page view, sent once by ../src/views.js when a page opens
@@ -243,7 +244,17 @@ const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
       if (parts[2] === 'play' && parts.length === 5 && (parts[4] === 'play' || parts[4] === 'open')) {
         console.log('ufo-play ' + name + ' ' + parts[4]);
       } else if (parts[2] === 'view' && parts.length === 4) {
-        console.log('ufo-view ' + name);
+        var place = '';
+        if (name === 'wind') {
+          var geo = function (key) {
+            var h = request.headers['cloudfront-viewer-' + key];
+            var v = h ? h.value : '';
+            try { v = decodeURIComponent(v); } catch (e) {}
+            return v.replace(/[\\x00-\\x1f]/g, ' ').trim().slice(0, 60) || '-';
+          };
+          place = ' ' + geo('country') + ' ' + geo('city');
+        }
+        console.log('ufo-view ' + name + place);
       }
     }
     return { statusCode: 204, statusDescription: 'No Content', headers: { 'cache-control': { value: 'no-store' } } };
@@ -316,6 +327,18 @@ const headersPolicy = new aws.cloudfront.ResponseHeadersPolicy("site", {
 });
 
 const originId = "s3-site";
+// Country and approximate city, worked out by CloudFront from the IP address. A function only sees
+// them when a policy asks for them: on /stats/* alone, so no other page's request or cache changes.
+const statsHeaders = new aws.cloudfront.OriginRequestPolicy("stats", {
+    comment: "UFO: country and city for the view counter",
+    cookiesConfig: { cookieBehavior: "none" },
+    headersConfig: {
+        headerBehavior: "whitelist",
+        headers: { items: ["CloudFront-Viewer-Country", "CloudFront-Viewer-City"] },
+    },
+    queryStringsConfig: { queryStringBehavior: "none" },
+});
+
 const distribution = new aws.cloudfront.Distribution(
     "site",
     {
@@ -351,6 +374,20 @@ const distribution = new aws.cloudfront.Distribution(
             responseHeadersPolicyId: headersPolicy.id,
             functionAssociations: [{ eventType: "viewer-request", functionArn: callbackRewrite.arn }],
         },
+        orderedCacheBehaviors: [
+            {
+                pathPattern: "/stats/*",
+                targetOriginId: originId,
+                viewerProtocolPolicy: "redirect-to-https",
+                allowedMethods: ["GET", "HEAD", "OPTIONS"],
+                cachedMethods: ["GET", "HEAD"],
+                compress: true,
+                cachePolicyId: "4135ea2d-6df8-44a3-9df3-4b5a84be39ad", // AWS's managed CachingDisabled
+                originRequestPolicyId: statsHeaders.id,
+                responseHeadersPolicyId: headersPolicy.id,
+                functionAssociations: [{ eventType: "viewer-request", functionArn: callbackRewrite.arn }],
+            },
+        ],
         restrictions: { geoRestriction: { restrictionType: "none", locations: [] } },
         viewerCertificate: certificateArn
             ? { acmCertificateArn: certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" }
