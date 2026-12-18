@@ -9,6 +9,12 @@ const [{ farms }, sum, raw, days, modelCode, economyCode] = await Promise.all(['
 const year = unpackYear(raw), base = farms.filter(f => !f.paused && !sum.overlap[f.id]), mean = a => a.reduce((s, x) => s + x, 0) / a.length
 const cache = {}, prices = (q, coef = sum.coef, key = q) => cache[key] ??= yearSeries(year, base, q, coef)
 const eco = (f, q, support, change) => farmEconomy(f, { ...income(f, year, prices(q), sum.rate), twh: sum.year[f.id] }, support, change), BOTH = { aid: true, cables: true }, NONE = { aid: false, cables: false }
+function dear(f, q) { // output (TWh) and income in the hours above the guaranteed price, and the mean price with a plain minimum price each hour
+  const P = prices(q), zones = f.zone.split('/'), cf = year.cf[f.id], o = { out: 0, highOut: 0, pay: 0, highPay: 0, floor: 0 }
+  for (let i = 0; i < year.n; i++) { const p = zones.reduce((s, z) => s + P[z][i], 0) / zones.length * sum.rate / 10, high = p > SUPPORT.strike; o.out += cf[i]; o.pay += p * cf[i]; o.floor += Math.max(SUPPORT.strike, p) * cf[i]; if (high) { o.highOut += cf[i]; o.highPay += p * cf[i] } }
+  const all = o.out, k = sum.year[f.id] / all; for (const n in o) o[n] *= n === 'floor' ? 1 / all : k
+  return o
+}
 const table = (head, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 const a = (u, t) => `<a href="${esc(u)}">${t}</a>`, pct = v => v === null ? '–' : nf(v * 100, 1) + ' %'
 const L = {
@@ -94,6 +100,8 @@ kostnad = bygge × (B − skatt × A / T) / ((1 − skatt) × A) / fullasttimmar
 med garanti:  eget medelpris + (${S.strike} − årets medelpris i elområdet)</code>
 <p><b>Går ihop</b> betyder att intäkten minus kostnaden, avrundad till hela ören, är noll eller mer.</p>
 <p><b>Statens kostnad per år</b> = (${S.strike} − årets medelpris) × produktion. Blir medelpriset högre än ${S.strike} öre betalar bolaget till staten.</p>
+<p><b>Timmar över ${S.strike} öre</b> ingår i parkens eget medelpris, eftersom varje timme räknas med sitt pris. Tabellen visar hur stor del av elen och av elintäkten de står för, och hur många av de ${base.length} parkerna som går ihop. Kolumnen Minimipris är en jämförelse och inte kärnkraftens villkor: staten fyller på varje timme under ${S.strike} öre, och bolaget behåller allt över.</p>
+${table(['Byggs', `El över ${S.strike} öre`, 'Av intäkten', 'Garanti', 'Minimipris'], [.1, .5, 1].map(q => { const r = base.map(f => ({ ...dear(f, q), e: eco(f, q, BOTH) })), sum2 = k => r.reduce((s, x) => s + x[k], 0); return [nf(q * 100) + ' %', pct(sum2('highOut') / sum2('out')), pct(sum2('highPay') / sum2('pay')), r.filter(x => x.e.win).length, r.filter(x => Math.round(x.floor - x.e.cost) >= 0).length] }))}
 <p><b>Ägarnas avkastning</b> är internräntan på ägarnas 25 %, efter ränta, amortering och skatt. Räntan under byggtiden läggs till lånet. Amorteringen är lika stor varje år.</p>
 
 <h2 id="s4">4. Alla konstanter</h2>
@@ -119,6 +127,8 @@ ${table(['Dec 2025 – nov 2026', 'Modellen', 'Verkligheten', 'Korrelation'], [[
 <p>Så många av ${base.length} parker går ihop med båda stöden om ett antagande ändras:</p>
 ${table(['Ändring', '10 % byggs', '50 % byggs', '100 % byggs'], [['Som på sajten', {}], ['Bygget kostar 20 % mindre', { scale: .8 }], ['Bygget kostar 10 % mindre', { scale: .9 }], ['Bygget kostar 10 % mer', { scale: 1.1 }], ['Bygget kostar 20 % mer', { scale: 1.2 }], ['Garantin är 70 öre', { strike: 70 }], ['Garantin är 90 öre', { strike: 90 }], ['Garantin är 100 öre', { strike: 100 }], ['Bottenfast bara ned till 50 m', { maxDepth: 50 }], ['Bottenfast bara ned till 60 m', { maxDepth: 60 }], ['Krav på 3 % avkastning', { need: .03 }], ['Krav på 5 % avkastning', { need: .05 }]].map(([n, ch]) => [n, ...[.1, .5, 1].map(q => wins(q, BOTH, ch))]))}
 <p><b>Resultatet är känsligt.</b> Många parker ligger nära gränsen, så antalet som går ihop ska läsas som ungefär så många, inte som ett exakt svar. Katalogen anger själv ±10 % för kostnaderna 2025.</p>
+<p><b>Urvalet påverkar svaret.</b> Alla ${base.length} parker bedöms tillsammans, med elpriserna som blir när alla byggs. Knappen ”Bara de som hade lönat sig” väljer dem som går ihop då. Byggs bara de valda blir elpriset högre. Garantin betalar då mindre, och avdraget för att elen säljs när det blåser blir större i öre. Så många går ihop i de två fallen, med båda stöden:</p>
+${table(['Andel som byggs', 'Alla ' + base.length + ' byggs', 'Av dem, om bara de byggs'], [.1, .5, 1].map(q => { const won = base.filter(f => eco(f, q, BOTH).win), p = yearSeries(year, won, q, sum.coef); return [nf(q * 100) + ' %', won.length, won.filter(f => farmEconomy(f, { ...income(f, year, p, sum.rate), twh: sum.year[f.id] }, BOTH).win).length] }))}
 
 <h2 id="s8">8. Indata för varje park</h2>
 ${table(['Park', 'Område', 'Verk', 'MW', 'MW antagen', 'km²', 'Mitt (lat, lon)', 'Djup, m (min–medel–max)', 'Djuppunkter', 'Flytande', 'Km till land', 'TWh modell', 'TWh plan', 'Källa'], list.map(f => { const s = seaOf(f), d = f.sea.d; return [esc(f.name) + (f.paused ? ' (pausad)' : sum.overlap[f.id] ? ' (överlappar)' : ''), f.zone, f.turbines, nf(f.mw), f.basis === 'assumed' ? 'ja' : 'nej', nf(f.km2), `${nf(f.c[1], 3)}, ${nf(f.c[0], 3)}`, `${Math.min(...d)}–${nf(s.mean)}–${Math.max(...d)}`, d.length, nf(s.floating * 100) + ' %', nf(f.sea.km), nf(sum.year[f.id], 2), [...new Set(f.twh)].map(x => nf(x, x % 1 ? 1 : 0)).join('–'), a(f.url, 'länk')] }))}
