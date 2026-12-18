@@ -9,7 +9,7 @@ the site itself under "Så räknar vi" (`public/metod.js`). "Så fungerar havsvi
 the past year's weakest, most typical and strongest day.
 
 A simulation shows whether each farm would have paid off, with or without the support that new nuclear power gets (state loans
-and an 80 öre price guarantee) and with the state paying the connection to land (`public/economy.js`).
+and an 80 öre price guarantee) or a plain minimum price of 80 öre in every hour, and with the state paying the connection to land (`public/economy.js`).
 
 The review page at `/wind/calculation` (`public/calculation.js`) lists every input, constant, assumption, formula and check for someone
 who wants to verify the figures. Nothing links to it and it is `noindex`, but it is not secret. Constants are read from the code, so they

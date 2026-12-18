@@ -13,8 +13,8 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(ne
 const shift = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
 const longDate = (d, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', ...o })
 const MONTH = { month: 'long', year: 'numeric' }, DAY = { day: 'numeric', month: 'long', year: 'numeric' }
-// date: null = live. on: the farms that count. aid, cables: the support in the profit simulation.
-const S = { on: new Set(), q: 100, aid: true, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null, color: 'power', pick: null }
+// date: null = live. on: the farms that count. aid (0 none, 1 as for nuclear, 2 minimum price) and cables: the support in the profit simulation.
+const S = { on: new Set(), q: 100, aid: 1, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null, color: 'power', pick: null }
 let farms = [], refused = [], paused = [], approved = [], land = [], sum = null, year = null, days = null, job = 0
 
 const counted = f => S.on.has(f.id)
@@ -198,7 +198,11 @@ async function fillDays() { // days newer than the stored index, at most a month
   if (windy.length) jobs.push((async () => { const r = await get(`${PAST}${places(refused)}&hourly=${VARS}&start_date=${windy[0][0]}&end_date=${windy.at(-1)[0]}${UNITS}`); for (const x of windy) x[5] = mean(r.flatMap(p => p.hourly.time.flatMap((t, k) => t.startsWith(x[0]) ? [(p.hourly.wind_speed_120m[k] + p.hourly.wind_speed_180m[k]) / 2] : []))) })())
   await Promise.allSettled(jobs); renderPicker()
 }
-function setDay(d) { S.date = d && d < today() ? d : null; renderDay(); refresh() }
+function setDay(d) { S.date = d && d < today() ? d : null; history.replaceState(null, '', '#' + (S.date ?? '')); renderDay(); refresh() }
+function linkedDay() { // the day in an address such as #2026-02-10, if there are figures for it
+  const d = location.hash.slice(1), t = /^\d{4}-\d\d-\d\d$/.test(d) && Date.parse(d + 'T12:00Z')
+  return t && new Date(t).toISOString().startsWith(d) && d >= firstDay() && d < today() ? d : null
+}
 
 // ---------- panel ----------
 function renderDetail() {
@@ -221,7 +225,7 @@ function renderTotals() {
   const pre = [...S.on], same = (a, b) => a.length === b.length && a.every(x => b.includes(x)), own = pre.filter(id => !byId(id).paused), dis = PRESET.distinct().map(f => f.id)
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', !S.pick && (b.dataset.set === 'distinct' ? same(own, dis) : b.dataset.set === 'all' ? own.length === refused.length : !pre.length)))
   const np = pre.length - own.length; $('paused').checked = S.pick ? S.pick.paused : np === paused.length; $('paused').indeterminate = !S.pick && np > 0 && np < paused.length
-  document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pick === +S.aid)); $('pickinfo').hidden = !S.pick
+  document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pick === S.aid)); $('pickinfo').hidden = !S.pick
   document.querySelectorAll('[data-pickgrid]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickgrid === +S.cables))
   const clash = sum.groups.map(g => g.filter(x => S.on.has(x)).map(x => byId(x).name)).filter(g => g.length > 1), o = $('overlap')
   o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
@@ -279,24 +283,24 @@ function renderPick() {
 const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices, sum.rate)), twh: sum.year[f.id] }, support)
 const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
 const bn = v => nf(v, v < 10 ? 1 : 0) + ' miljarder kronor', base = s => s.floating > .95 ? 'flytande' : s.floating > .05 ? `${nf(s.floating * 100)} % flytande` : 'bottenfast'
-const aidText = () => S.aid && S.cables ? 'med båda stöden' : S.aid ? 'med lån och garanterat pris' : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
+const aidText = () => S.aid ? `med ${S.aid === 2 ? 'minimipris' : 'kärnkraftens villkor'}${S.cables ? ' och betalda kablar' : ''}` : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
 function renderMoney() {
   renderPick()
   const on = money.list, all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0) * S.q / 100, N = nuclearEconomy(S.aid)
-  $('aid').checked = S.aid; $('cables').checked = S.cables
-  document.querySelectorAll('[data-aid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.aid === +S.aid)); document.querySelectorAll('[data-grid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grid === +S.cables))
+  document.querySelectorAll('[name=aid]').forEach(r => r.checked = +r.value === S.aid); $('cables').checked = S.cables
+  document.querySelectorAll('[data-aid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.aid === S.aid)); document.querySelectorAll('[data-grid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grid === +S.cables))
   $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop`
   const state = tot('state'), grid = tot('grid'), parts = []
-  if (S.aid) parts.push(state >= 0 ? `garantin kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
+  if (S.aid) parts.push(state >= 0 ? `${S.aid === 2 ? 'minimipriset' : 'garantin'} kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
   if (S.cables) parts.push(`kablarna kostar ${bn(grid)} en gång`)
   const said = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' och ' + parts.at(-1) : parts[0]
   $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av ${S.pick ? `alla ${on.length} parker` : 'parkerna'} byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
-  $('combos').innerHTML = `<thead><tr><th>Stöd</th><th>Går ihop</th><th>Garantin per år</th><th>Kablar</th></tr></thead><tbody>${[['Inget stöd', false, false], ['Bara kablarna', false, true], ['Bara lån och garanterat pris', true, false], ['Båda', true, true]].map(([name, aid, cables]) => {
+  $('combos').innerHTML = `<thead><tr><th>Stöd</th><th>Går ihop</th><th>Garantin per år</th><th>Kablar</th></tr></thead><tbody>${[['Inget stöd', 0, false], ['Bara kablarna', 0, true], ['Som kärnkraft', 1, false], ['Som kärnkraft, och kablarna', 1, true], ['Minimipris', 2, false], ['Minimipris, och kablarna', 2, true]].map(([name, aid, cables]) => {
     const r = on.map(f => economy(f, { aid, cables })), sum = k => r.reduce((s, e) => s + e[k], 0) * S.q / 100, b = aid === S.aid && cables === S.cables ? ['<b>', '</b>'] : ['', '']
     return `<tr>${[name, `${r.filter(e => e.win).length} av ${on.length}`, aid ? nf(sum('state')) + ' mdr kr' : '–', cables ? nf(sum('grid')) + ' mdr kr' : '–'].map(x => `<td>${b[0]}${x}${b[1]}</td>`).join('')}</tr>` }).join('')}</tbody>`
   const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b><i class="sw" style="background:${profitColor(e)}"></i></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
   const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
-  $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${S.aid ? 'med stöd' : 'utan stöd'}`, N)}</tr></tbody>`
+  $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${['utan stöd', 'med stöd', 'med sitt eget stöd'][S.aid]}`, N)}</tr></tbody>`
   $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) })
   renderFarmMoney()
 }
@@ -378,16 +382,22 @@ $('q').oninput = e => setQ(+e.target.value); document.querySelectorAll('[data-q]
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
 $('paused').onchange = e => { if (S.pick) S.pick.paused = e.target.checked; else paused.forEach(f => e.target.checked ? S.on.add(f.id) : S.on.delete(f.id)); recount() }
 const setColor = c => { S.color = c; renderLegend(); tip(); draw() }
-$('aid').onchange = e => { S.aid = e.target.checked; recount() }; $('cables').onchange = e => { S.cables = e.target.checked; recount() }
-document.querySelectorAll('[data-aid]').forEach(b => b.onclick = () => { S.aid = b.dataset.aid === '1'; recount() }); document.querySelectorAll('[data-grid]').forEach(b => b.onclick = () => { S.cables = b.dataset.grid === '1'; recount() })
+document.querySelectorAll('[name=aid]').forEach(r => r.onchange = () => { S.aid = +r.value; recount() }); $('cables').onchange = e => { S.cables = e.target.checked; recount() }
+document.querySelectorAll('[data-aid]').forEach(b => b.onclick = () => { S.aid = +b.dataset.aid; recount() }); document.querySelectorAll('[data-grid]').forEach(b => b.onclick = () => { S.cables = b.dataset.grid === '1'; recount() })
 document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => setColor(b.dataset.color))
 const pick = () => { S.pick ??= { paused: paused.every(counted) }; setColor('profit'); recount() } // only the profitable farms, on the terms chosen
-document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S.aid = b.dataset.pick === '1'; pick() })
+document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S.aid = +b.dataset.pick; pick() })
 document.querySelectorAll('[data-pickgrid]').forEach(b => b.onclick = () => { S.cables = b.dataset.pickgrid === '1'; pick() })
 $('jump').onclick = e => { e.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
 $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
 $('prev').onclick = () => setDay(shift(S.date ?? today(), -1)); $('next').onclick = () => setDay(shift(S.date, 1))
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderTotals(); renderPrices() }, 150) })
-addEventListener('hashchange', () => { route(); if (!$('app').hidden) renderAll() }); route()
+addEventListener('hashchange', () => {
+  route(); if ($('app').hidden) return
+  renderAll(); const d = linkedDay(); if (!d) return
+  if (d !== S.date) setDay(d)
+  document.querySelector('.panel').scrollTop = 0; scrollTo(0, 0); if (innerWidth <= 900) $('daybtn').scrollIntoView(); $('daybtn').focus({ preventScroll: true })
+})
+route(); S.date = linkedDay()
 renderDay(); renderTotals(); renderYear(); renderMoney(); renderFarms(); await refresh(); setInterval(() => { if (!S.date) refresh() }, 15 * 60e3)

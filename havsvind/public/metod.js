@@ -72,7 +72,7 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 </ul>
 
 <h2>8. En vald dag</h2>
-<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för de 26 nekade parkerna.</p>
+<p>När du väljer en dag hämtas vinden och elpriserna för just den dagen, och allt räknas om. Datumet står i sidans adress, så du kan länka till en viss dag. Produktionen visas då som medelvärde och dygnssumma. Tabellen ”Medelpris” visar dygnets medelpris om olika stor andel av parkerna hade byggts. För i dag gäller den hela dygnet, med vindprognosen för de timmar som är kvar. I dagväljaren är ”högsta pris” dygnets dyraste kvart i det valda elområdet, och ”medelvind” är dygnets medelvind på 150 meters höjd för de 26 nekade parkerna.</p>
 
 <h2>9. Parker som pausades</h2>
 <p>Från 2022 hade Svenska kraftnät i uppdrag att bygga ut stamnätet till havs, vilket skulle göra det billigare att ansluta havsvind. <a href="https://data.riksdagen.se/dokument/hda1dnr1641">Regeringen tog bort uppdraget 2023</a>. Bolagen får i stället betala hela anslutningen själva, ungefär 15–30 % av vad en park kostar.</p>
@@ -87,16 +87,17 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 </ul>
 
 <h2>10. Hade det lönat sig?</h2>
-<p>Simuleringen jämför vad elen från varje park kostar med vad parken får betalt. Du kan slå på två sorters stöd:</p>
+<p>Simuleringen jämför vad elen från varje park kostar med vad parken får betalt. Du kan välja mellan två prisstöd, och om staten ska betala kablarna:</p>
 <ul>
 <li><b>Samma stöd som ny kärnkraft.</b> Enligt regeringens förslag lånar staten ut ${nf(SUPPORT.loan * 100)} % av bygget till låg ränta. Staten garanterar också ett pris på ${SUPPORT.strike} öre/kWh i ${SUPPORT.years} år. Garantin betalar skillnaden mellan ${SUPPORT.strike} öre och årets medelpris i elområdet. Blir elen dyrare än så betalar bolaget till staten.</li>
+<li><b>Minimipris.</b> Bolaget får samma lån, men staten fyller på upp till ${SUPPORT.strike} öre varje timme som elen är billigare. Bolaget behåller allt när den är dyrare. Det är vår jämförelse och inget som kärnkraften erbjuds. Det kostar staten mer.</li>
 <li><b>Staten betalar kablarna.</b> Då försvinner transformatorstationen och kabeln till land ur bolagets kostnad. Det liknar det som var planerat innan uppdraget togs bort 2023.</li>
 </ul>
 <p><b>Kostnaden</b> kommer från Energistyrelsen i Danmark. Den beror på havsdjupet och avståndet till land. Ner till ${COST.maxDepth} meter räknar vi med att verken står på botten. Är det djupare måste de flyta, och ett flytande fundament kostar ungefär fem gånger så mycket. Drift ingår, liksom ${LIFE} års livslängd.</p>
 <p><b>Avkastningen</b> ingår också i kostnaden. Utan stöd räknar vi med ${nf(SUPPORT.needWithout * 100, 1)} % per år utöver inflationen, med stöd ${nf(SUPPORT.need * 100)} %. Den lägre nivån är regeringens antagande för kärnkraft, eftersom staten tar över en del av risken.</p>
 <p><b>Havsvind får inte hela ${SUPPORT.strike} öre med garantin.</b> Elen är billigare än vanligt när det blåser, och garantin följer årets medelpris. Kärnkraft påverkas inte på samma sätt.</p>
-<p><b>Dyra timmar räknas med.</b> Parken säljer alltid till timmens pris, även när det är högre än ${SUPPORT.strike} öre. Garantin är ändå inget rent minimipris: den jämför med hela årets medelpris. Är medelpriset över ${SUPPORT.strike} öre betalar bolaget mellanskillnaden till staten.</p>
-<p><b>Därför kan fler parker gå ihop när mer byggs.</b> Priset faller då för alla, och garantin fyller på. Det är staten som betalar, och kostnaden per år växer snabbt.</p>
+<p><b>Dyra timmar räknas med.</b> Parken säljer alltid till timmens pris, även när det är högre än ${SUPPORT.strike} öre. Kärnkraftens garanti är ändå inget rent minimipris: den jämför med hela årets medelpris. Är medelpriset över ${SUPPORT.strike} öre betalar bolaget mellanskillnaden till staten.</p>
+<p><b>Med kärnkraftens garanti kan fler parker gå ihop när mer byggs.</b> Priset faller då för alla, och garantin fyller på. Med minimipris blir det tvärtom, för då försvinner de dyra timmarna som bolaget annars tjänar på. I båda fallen betalar staten, och kostnaden per år växer snabbt.</p>
 <p><b>”Bara de som hade lönat sig”</b> väljer parkerna som går ihop när alla 20 byggs. Byggs bara de valda blir elpriset ett annat, och då kan några av dem sluta gå ihop. Sajten skriver ut hur många. På kartan visar färgen resultatet i öre per kWh: grönt går ihop, orange går inte ihop.</p>
 <p><b>Jämförelsen med kärnkraft</b> bygger på regeringens eget exempel, ${nf(NUCLEAR.capex)} miljoner kronor per MW och ett elpris på ${NUCLEAR.market} öre. Vår beräkning ger ${nf(nuclearEconomy(true).project * 100, 1)} % avkastning med stödet, och regeringen räknade med 4 %. De verkliga villkoren för det första avtalet är inte offentliga i alla delar.</p>
 <p>Det här är det osäkraste på sajten:</p>

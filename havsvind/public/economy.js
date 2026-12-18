@@ -41,25 +41,26 @@ export function irr(flow) { // null when the money never comes back
   for (let i = 0; i < 60; i++) { const m = (a + b) / 2; npv(m) > 0 ? a = m : b = m }
   return a
 }
-// What a farm is paid, öre/kWh. avg: mean price in its area over the year, got: mean price weighted by its own output.
+// What a farm is paid, öre/kWh. avg: mean price in its area over the year, got: mean price weighted by its own output, floor: the same when no hour pays less than the strike price.
 export function income(f, year, prices, rate) {
-  const zones = f.zone.split('/'), cf = year.cf[f.id]; let avg = 0, got = 0, sum = 0
-  for (let i = 0; i < year.n; i++) { const p = zones.reduce((s, z) => s + prices[z][i], 0) / zones.length; avg += p; got += p * cf[i]; sum += cf[i] }
-  return { avg: avg / year.n * rate / 10, got: got / sum * rate / 10 }
+  const zones = f.zone.split('/'), cf = year.cf[f.id], k = rate / 10; let avg = 0, got = 0, floor = 0, sum = 0
+  for (let i = 0; i < year.n; i++) { const p = zones.reduce((s, z) => s + prices[z][i], 0) / zones.length * k; avg += p; got += p * cf[i]; floor += Math.max(SUPPORT.strike, p) * cf[i]; sum += cf[i] }
+  return { avg: avg / year.n, got: got / sum, floor: floor / sum }
 }
 // Depth, share of the turbines that must float, and distance to the mainland, from the sample points in farms.json
 export function seaOf(f, maxDepth = COST.maxDepth) {
   const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0, low = f.sea.d.filter(x => x <= maxDepth)
   return { mean: mean(f.sea.d), depth: mean(low), floating: 1 - low.length / f.sea.d.length, km: f.sea.km }
 }
-// One farm. avg and got from income(), twh: output a year. aid: loans and price guarantee; cables: the state pays the connection.
+// One farm. avg, got and floor from income(), twh: output a year. cables: the state pays the connection.
+// aid: 0 none, 1 loans and price guarantee as for nuclear, 2 the same loans with a plain minimum price: the state tops up each hour below the strike price and gets nothing back.
 // change: other assumptions for the sensitivity table, { scale: investment, strike, need, maxDepth }
-export function farmEconomy(f, { avg, got, twh }, { aid, cables }, change = {}) {
+export function farmEconomy(f, { avg, got, floor, twh }, { aid, cables }, change = {}) {
   const c = farmCost(seaOf(f, change.maxDepth)), scale = change.scale ?? 1, strike = change.strike ?? SUPPORT.strike, need = change.need ?? (aid ? SUPPORT.need : SUPPORT.needWithout)
   const capex = (c.farm + (cables ? 0 : c.grid)) * scale, hours = twh * 1e6 / f.mw, om = c.fixedOM * 1e5 / hours + c.variableOM
-  const price = aid ? got + strike - avg : got // the guarantee pays the gap between the strike price and the year's average, as for nuclear
+  const top = aid === 2 ? floor - got : aid ? strike - avg : 0, price = got + top // top: what the state adds. The guarantee pays the gap between the strike price and the year's average, as for nuclear
   const cost = costPerKWh(capex, hours, om, need), r = returns(capex, hours, om, () => price, { loan: aid ? SUPPORT.loan : 0 }), bn = f.mw / 1000 // MSEK/MW to billion SEK
-  return { hours, om, capex, price, cost, margin: price - cost, win: Math.round(price - cost) >= 0, year: (price - cost) * twh / 100, project: r.project, owners: r.owners, invest: (c.farm + c.grid) * scale * bn, grid: c.grid * scale * bn, state: aid ? (strike - avg) * twh / 100 : 0, loan: aid ? capex * SUPPORT.loan * bn : 0 } // year, invest, grid, state and loan in billion SEK
+  return { hours, om, capex, price, cost, margin: price - cost, win: Math.round(price - cost) >= 0, year: (price - cost) * twh / 100, project: r.project, owners: r.owners, invest: (c.farm + c.grid) * scale * bn, grid: c.grid * scale * bn, state: top * twh / 100, loan: aid ? capex * SUPPORT.loan * bn : 0 } // year, invest, grid, state and loan in billion SEK
 }
 // The government's own example for new nuclear power, on the same terms
 export function nuclearEconomy(aid) {

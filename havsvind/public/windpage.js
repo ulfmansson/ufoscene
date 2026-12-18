@@ -1,7 +1,7 @@
 // The page about how offshore wind works (#havsvind). Figures come from data/days.json, made by scripts/build-days.mjs.
 export function windPage({ days: D, sum, nf, esc, losses, farms, longDate }) {
   const use = sum.observed.loadMean, perDay = use * 24, x = D.days, date = (d, o = { day: 'numeric', month: 'long', year: 'numeric' }) => longDate(d, o), lat = Object.values(D.region).flatMap(r => r.ids).map(id => farms.find(f => f.id === id)).sort((a, b) => a.c[1] - b.c[1]), [south, north] = [lat[0], lat.at(-1)]
-  const card = (k, name) => `<button data-day="${k}"><span>${name}</span><b>${nf(x[k].gwh)} GWh</b><span>${date(x[k].date, { day: 'numeric', month: 'long' })}</span><span>${nf(x[k].gwh / perDay * 100)} % av Sveriges elanvändning</span></button>`
+  const card = (k, name) => `<div><button data-day="${k}"><span>${name}</span><b>${nf(x[k].gwh)} GWh</b><span>${date(x[k].date, { day: 'numeric', month: 'long' })}</span><span>${nf(x[k].gwh / perDay * 100)} % av Sveriges elanvändning</span></button><a href="#${x[k].date}" aria-label="Visa ${date(x[k].date)} på kartan">Visa dagen på kartan</a></div>`
   const least = D.years.reduce((a, b) => b.lowMW < a.lowMW ? b : a), worstDay = D.years.map(y => y.low).reduce((a, b) => b[1] < a[1] ? b : a)
   const [ld, lh] = D.low.at.split(' '), worst = Math.max(...D.region.map(r => r.under)), best = Math.min(...D.region.map(r => r.under))
   return `<p><a href="#">← Tillbaka till kartan</a></p>
