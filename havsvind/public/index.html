@@ -22,7 +22,8 @@
   <div class="panel">
     <header>
       <h1>Havsvinden som Tidö sade nej till</h1>
-      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. I lila visas två parker som fick tillstånd men pausades, bland annat för att staten inte längre betalar elnätet till havs. <a href="#metod">Så räknar vi</a></p>
+      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. I lila visas två parker som fick tillstånd men pausades, bland annat för att staten inte längre betalar elnätet till havs. </p>
+      <p class="links"><a href="#havsvind">Så fungerar havsvind</a><a href="#metod">Så räknar vi</a><a href="#simulering" id="jump">Hade det lönat sig?</a></p>
     </header>
     <div id="error" class="error" hidden></div>
     <section class="day">
@@ -59,6 +60,20 @@
       <h3>Medelpris december 2025 – november 2026</h3>
       <div class="scroll"><table id="year"></table></div>
     </section>
+    <section id="simulering">
+      <h2>Simulering: hade det lönat sig att bygga?</h2>
+      <p class="note">Ny kärnkraft får statligt stöd, men inte havsvind. Här ser du vad som händer om vindbolagen får samma villkor.</p>
+      <label class="check opt"><input type="checkbox" id="aid"><span><b>Samma stöd som ny kärnkraft</b><span class="sub">Staten lånar ut 75 % av kostnaden och garanterar 80 öre/kWh i 40 år.</span></span></label>
+      <label class="check opt"><input type="checkbox" id="cables"><span><b>Staten betalar kablarna</b><span class="sub">Anslutningen från parken till land, med transformatorstation.</span></span></label>
+      <p class="seglabel" id="qlabel2">Så stor del av parkerna byggs</p>
+      <div class="seg even" role="group" aria-labelledby="qlabel2"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
+      <div aria-live="polite"><div class="hero mid"><b id="wins">–</b><span id="winsunit"></span></div><p id="statecost" class="note"></p></div>
+      <h3>Så mycket gör varje stöd</h3>
+      <div class="scroll"><table id="combos"></table></div>
+      <h3>Varje park för sig</h3>
+      <div class="scroll"><table id="profit"></table></div>
+      <p class="note">”Kostar” är allt från bygge till drift, plus avkastningen som regeringen räknar med för kärnkraft. ”Får” är elpriset när det blåser, med garantin om den är vald. Siffrorna är grova: om bygget blir 10 % dyrare går betydligt färre parker ihop. <a href="#metod">Så är det räknat</a></p>
+    </section>
     <section id="parker">
       <h2>Alla parker</h2>
       <div class="scroll"><table id="farms"></table></div>
@@ -69,6 +84,7 @@
         <ul>
           <li><b>Siffrorna är uppskattningar.</b> Vinden kommer från en vädermodell, och produktionen är den som vinden räcker till. Vid mycket låga elpriser stänger verkliga parker ofta av en del.</li>
           <li><b>Parkerna hade inte varit i drift i dag.</b> De planerade startår vi har hittat är 2030 eller senare, och alla hade kanske inte fått finansiering.</li>
+          <li><b>Det blåser nästan alltid någonstans.</b> Under det senaste året gav parkerna tillsammans el varje timme, men ibland väldigt lite. <a href="#havsvind">Se årets svagaste och starkaste dag</a></li>
           <li><b>Vissa ansökningar gäller samma hav.</b> Därför räknas 20 parker med från början: den med störst planerad produktion i varje grupp som överlappar.</li>
           <li><b>Därför fick de nej.</b> 2024 och 2026 var huvudskälet försvarets intressen. Långgrund föll på det kommunala vetot och Stora Middelgrund på natur och sjöfart. Samma regering gav fem andra parker tillstånd.</li>
           <li><b>Därför pausades två med tillstånd.</b> Från 2022 skulle Svenska kraftnät bygga ut stamnätet till havs. Regeringen tog bort uppdraget 2023, så bolagen får betala anslutningen själva. Vattenfall angav det som ett huvudskäl när Kriegers Flak och Vidar stoppades. <a href="#metod">Mer om de två parkerna</a></li>
@@ -79,6 +95,7 @@
   </div>
 </main>
 <article id="metod" class="doc" hidden></article>
+<article id="havsvind" class="doc" hidden></article>
 <script type="module" src="app.js"></script>
 </body>
 </html>

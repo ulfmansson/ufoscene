@@ -13,6 +13,7 @@ function pageName(path) {
   if (p === '/' || p === '/index.html') return 'home';
   if (p === '/guides.html') return 'guides';
   if (p === '/wind' || p === '/wind.html') return 'wind';
+  if (p === '/wind/calculation' || p === '/wind-calculation.html') return 'wind-calculation';
   if (p === '/callback') return null;
   const show = p.slice(1);
   return SHOWS.includes(show) ? show : 'missing'; // anything else got 404.html

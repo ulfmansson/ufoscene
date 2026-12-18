@@ -276,6 +276,10 @@ const callbackRewrite = new aws.cloudfront.Function("callback-rewrite", {
   if (request.uri === '/wind' || request.uri === '/wind/') {
     request.uri = '/wind.html';
   }
+  // ...and its review page: every input, assumption and formula. Not linked from anywhere
+  if (request.uri === '/wind/calculation' || request.uri === '/wind/calculation/') {
+    request.uri = '/wind-calculation.html';
+  }
   return request;
 }
 `,

@@ -51,3 +51,8 @@
   from = "/wind"
   to = "/wind.html"
   status = 200
+
+[[redirects]]
+  from = "/wind/calculation"
+  to = "/wind-calculation.html"
+  status = 200
