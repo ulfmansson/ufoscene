@@ -18,6 +18,7 @@
       <div id="terms" hidden>
         <p id="termslabel">Lån och garanterat pris</p><div class="seg three" role="group" aria-labelledby="termslabel"><button data-aid="0">Utan</button><button data-aid="1">Som kärnkraft</button><button data-aid="2">Minimipris</button></div>
         <p id="cableslabel">Staten betalar kablarna till land</p><div class="seg two" role="group" aria-labelledby="cableslabel"><button data-grid="0">Nej</button><button data-grid="1">Ja</button></div>
+        <p id="alonelabel">Parkerna byggs</p><div class="seg two" role="group" aria-labelledby="alonelabel"><button data-alone="0">Tillsammans</button><button data-alone="1">En och en</button></div>
       </div>
     </div>
     <div class="legend">
@@ -50,6 +51,7 @@
       <p class="seglabel" id="picklabel">Bara de som hade lönat sig</p>
       <div class="seg three" role="group" aria-labelledby="picklabel"><button data-pick="0">Utan stöd</button><button data-pick="1">Som kärnkraft</button><button data-pick="2">Minimipris</button></div>
       <div class="seg two" role="group" aria-label="Vem som betalar kablarna till land"><button data-pickgrid="0">Bolaget betalar kablarna</button><button data-pickgrid="1">Staten betalar kablarna</button></div>
+      <div class="seg two" role="group" aria-label="Om parkerna byggs tillsammans eller var för sig"><button data-pickalone="0">Byggs tillsammans</button><button data-pickalone="1">Byggs en och en</button></div>
       <p id="pickinfo" class="note" aria-live="polite" hidden></p>
       <label class="check extra"><input type="checkbox" id="paused"><span><i class="k paused"></i>Ta med Kriegers Flak och Vidar, som hade tillstånd men pausades</span></label>
       <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" id="tolist">listan längre ned</a>.</p>
@@ -81,8 +83,11 @@
         <label class="check opt"><input type="radio" name="aid" value="2"><span><b>Minimipris</b><span class="sub">Samma lån, men staten fyller på varje timme som elen kostar under 80 öre. Bolaget behåller allt över.</span></span></label>
       </div>
       <label class="check opt apart"><input type="checkbox" id="cables"><span><b>Staten betalar kablarna</b><span class="sub">Anslutningen från parken till land, med transformatorstation.</span></span></label>
-      <p class="seglabel" id="qlabel2">Så stor del av parkerna byggs</p>
-      <div class="seg even" role="group" aria-labelledby="qlabel2"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
+      <p class="seglabel" id="alonelabel2">Parkerna byggs</p>
+      <div class="seg two" role="group" aria-labelledby="alonelabel2"><button data-alone="0">Tillsammans</button><button data-alone="1">En och en</button></div>
+      <p id="alonenote" class="note" hidden>Varje park räknas som om den byggs fullt ut och ingen av de andra finns. Elpriset sänks då bara av parkens egen el.</p>
+      <div id="simshare"><p class="seglabel" id="qlabel2">Så stor del av parkerna byggs</p>
+      <div class="seg even" role="group" aria-labelledby="qlabel2"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div></div>
       <div aria-live="polite"><div class="hero mid"><b id="wins">–</b><span id="winsunit"></span></div><p id="statecost" class="note"></p></div>
       <h3>Så mycket gör varje stöd</h3>
       <div class="scroll"><table id="combos"></table></div>

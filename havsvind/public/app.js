@@ -13,8 +13,8 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(ne
 const shift = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
 const longDate = (d, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', ...o })
 const MONTH = { month: 'long', year: 'numeric' }, DAY = { day: 'numeric', month: 'long', year: 'numeric' }
-// date: null = live. on: the farms that count. aid (0 none, 1 as for nuclear, 2 minimum price) and cables: the support in the profit simulation.
-const S = { on: new Set(), q: 100, aid: 1, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null, color: 'power', pick: null }
+// date: null = live. on: the farms that count. aid (0 none, 1 as for nuclear, 2 minimum price) and cables: the support in the profit simulation. alone: each farm is judged as if it were the only one built.
+const S = { on: new Set(), q: 100, aid: 1, cables: true, alone: false, zone: 'SE3', sel: null, wind: null, price: null, date: null, color: 'power', pick: null }
 let farms = [], refused = [], paused = [], approved = [], land = [], sum = null, year = null, days = null, job = 0
 
 const counted = f => S.on.has(f.id)
@@ -129,7 +129,7 @@ function tip(px, py) {
   if (hover.ap) t.innerHTML = `<b>${esc(hover.ap)}</b>Fick tillstånd av samma regering. Räknas inte med här.`
   else {
     const f = byId(hover.id), w = S.wind?.farm[f.id]
-    if (S.color === 'profit' && money) { const e = economy(f); t.innerHTML = `<b>${esc(f.name)}: ${signed(e.margin)} öre/kWh</b>${e.win ? 'Går ihop' : 'Går inte ihop'} ${aidText()}.<br>Kostar ${nf(e.cost)}, får ${nf(e.price)} öre/kWh${counted(f) ? '' : '<br>Inte medräknad'}` }
+    if (S.color === 'profit' && money) { const e = economy(f); t.innerHTML = `<b>${esc(f.name)}: ${signed(e.margin)} öre/kWh</b>${e.win ? 'Går ihop' : 'Går inte ihop'} ${caseText()}.<br>Kostar ${nf(e.cost)}, får ${nf(e.price)} öre/kWh${counted(f) ? '' : '<br>Inte medräknad'}` }
     else if (!w) t.innerHTML = `<b>${esc(f.name)}</b>Ingen vinddata än`
     else if (hover.t !== undefined) t.innerHTML = `<b>Vindkraftverk ${hover.t + 1} av ${f.turbines}</b>${nf(turb.mw[hover.t], 1)} MW ${S.date ? 'i snitt' : 'just nu'} i ${nf(turb.v[hover.t], 1)} m/s<br>${nf(turb.today[hover.t])} MWh ${S.date ? 'under dygnet' : 'hittills i dag'}`
     else t.innerHTML = `<b>${esc(f.name)}</b>${nf(w.now)} av ${nf(f.mw)} MW ${S.date ? 'i snitt' : 'just nu'}<br>${cap(compass(w.d))} vind, ${nf(w.v, 1)} m/s${f.paused ? `<br>Hade tillstånd, pausad ${longDate(f.paused.date, MONTH)}` : ''}${counted(f) ? '' : '<br>Inte medräknad'}`
@@ -227,10 +227,11 @@ function renderTotals() {
   const np = pre.length - own.length; $('paused').checked = S.pick ? S.pick.paused : np === paused.length; $('paused').indeterminate = !S.pick && np > 0 && np < paused.length
   document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pick === S.aid)); $('pickinfo').hidden = !S.pick
   document.querySelectorAll('[data-pickgrid]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickgrid === +S.cables))
+  document.querySelectorAll('[data-pickalone]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickalone === +S.alone))
   const clash = sum.groups.map(g => g.filter(x => S.on.has(x)).map(x => byId(x).name)).filter(g => g.length > 1), o = $('overlap')
   o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
   const twh = pre.reduce((s, id) => s + sum.year[id], 0) * S.q / 100, use = sum.observed.loadMean * 8.76
-  $('yearsum').textContent = pre.length ? `${pre.length} ${pre.length === 1 ? 'park' : 'parker'} valda. De hade kunnat ge ${nf(twh, twh < 10 ? 1 : 0)} TWh det senaste året. Sverige använde ${nf(use)} TWh.` : 'Inga parker valda.'
+  $('yearsum').textContent = pre.length ? `${pre.length} ${pre.length === 1 ? 'park vald. Den' : 'parker valda. De'} hade kunnat ge ${nf(twh, twh < 10 ? 1 : 0)} TWh det senaste året. Sverige använde ${nf(use)} TWh.` : 'Inga parker valda.'
   if (!S.wind || S.loaded !== S.date) return
   const w = S.wind, hrs = Array.from({ length: w.hours }, (_, k) => { const [n, s] = added(k); return n + s }), [n, s] = added(), now = n + s, mx = farms.filter(counted).reduce((a, f) => a + f.mw, 0) / 1000 * S.q / 100, r = now / sum.observed.loadMean
   $('gw').textContent = nf(now, 1); $('gwunit').textContent = S.date ? 'GW i snitt' : 'GW just nu'
@@ -267,37 +268,41 @@ function renderDayTable() { // the whole chosen day, or the whole of today with 
 }
 // ---------- profit with and without the support that new nuclear power gets ----------
 let money = null // the farms that are judged together, the past year's prices with them, and what each farm is paid
-const priceWith = list => ({ list, prices: yearSeries(year, list, S.q / 100, sum.coef), pay: {} })
-// S.pick: only the profitable farms count. They are judged as part of all 20, as in the simulation, not as if they were alone.
+const priceWith = (list, q = S.q) => { const prices = yearSeries(year, list, q / 100, sum.coef); return { list, prices: () => prices, pay: {} } }
+const payAlone = {} // what each farm is paid when it is built in full and no other is
+// S.pick: only the profitable farms count. They are judged as part of all 20, or one by one if S.alone.
 function judge() {
-  money = priceWith(S.pick ? [...PRESET.distinct(), ...(S.pick.paused ? paused : [])] : farms.filter(counted))
+  const list = S.pick ? [...PRESET.distinct(), ...(S.pick.paused ? paused : [])] : farms.filter(counted)
+  money = S.alone ? { list, prices: f => yearSeries(year, [f], 1, sum.coef), pay: payAlone } : priceWith(list)
   if (S.pick) S.on = new Set(money.list.filter(f => economy(f).win).map(f => f.id))
 }
 function renderPick() {
   if (!S.pick) return
-  const all = money.list, won = all.filter(f => economy(f).win), n = won.length, how = `Om ${S.q} % av parkerna byggs hade`
+  const all = money.list, won = all.filter(f => economy(f).win), n = won.length, how = S.alone ? 'Om varje park byggs ensam hade' : `Om ${S.q} % av parkerna byggs hade`
   if (!n) { const best = all.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin)[0]; $('pickinfo').textContent = `${how} ingen av de ${all.length} gått ihop ${aidText()}. Närmast är ${best.f.name}, som saknar ${nf(-best.e.margin)} öre/kWh.`; return }
-  const alone = priceWith(won), still = won.filter(f => economy(f, S, alone).win).length // with the others gone the electricity price is another
-  $('pickinfo').textContent = `${how} ${n} av ${all.length} gått ihop ${aidText()}.` + (still < n ? ` Om bara de ${n} byggs blir elpriset ett annat. Då går ${still || 'ingen'} av dem ihop.` : '')
+  const only = priceWith(won, S.alone ? 100 : S.q), still = won.filter(f => economy(f, S, only).win).length // with only the chosen ones built, the electricity price is another
+  $('pickinfo').textContent = `${how} ${n} av ${all.length} gått ihop ${aidText()}.` + (still === n ? '' : S.alone ? ` Byggs de ${n} samtidigt blir elpriset lägre. Då går ${still || 'ingen'} av dem ihop.` : still < n ? ` Om bara de ${n} byggs blir elpriset ett annat. Då går ${still || 'ingen'} av dem ihop.` : '')
 }
-const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices, sum.rate)), twh: sum.year[f.id] }, support)
+const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices(f), sum.rate)), twh: sum.year[f.id] }, support)
 const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
 const bn = v => nf(v, v < 10 ? 1 : 0) + ' miljarder kronor', base = s => s.floating > .95 ? 'flytande' : s.floating > .05 ? `${nf(s.floating * 100)} % flytande` : 'bottenfast'
 const aidText = () => S.aid ? `med ${S.aid === 2 ? 'minimipris' : 'kärnkraftens villkor'}${S.cables ? ' och betalda kablar' : ''}` : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
+const caseText = () => aidText() + (!S.alone ? '' : S.cables && !S.aid ? ' och den byggs ensam' : ', om den byggs ensam')
 function renderMoney() {
   renderPick()
   const on = money.list, all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0) * S.q / 100, N = nuclearEconomy(S.aid)
   document.querySelectorAll('[name=aid]').forEach(r => r.checked = +r.value === S.aid); $('cables').checked = S.cables
   document.querySelectorAll('[data-aid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.aid === S.aid)); document.querySelectorAll('[data-grid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grid === +S.cables))
-  $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop`
+  document.querySelectorAll('[data-alone]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.alone === +S.alone)); $('alonenote').hidden = !S.alone; $('simshare').hidden = S.alone
+  $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop${S.alone ? ', var för sig' : ''}`
   const state = tot('state'), grid = tot('grid'), parts = []
   if (S.aid) parts.push(state >= 0 ? `${S.aid === 2 ? 'minimipriset' : 'garantin'} kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
   if (S.cables) parts.push(`kablarna kostar ${bn(grid)} en gång`)
   const said = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' och ' + parts.at(-1) : parts[0]
-  $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av ${S.pick ? `alla ${on.length} parker` : 'parkerna'} byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
+  $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? S.alone ? 'Parkerna räknas var för sig, så statens kostnad går inte att lägga ihop.' : `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av ${S.pick ? `alla ${on.length} parker` : 'parkerna'} byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
   $('combos').innerHTML = `<thead><tr><th>Stöd</th><th>Går ihop</th><th>Garantin per år</th><th>Kablar</th></tr></thead><tbody>${[['Inget stöd', 0, false], ['Bara kablarna', 0, true], ['Som kärnkraft', 1, false], ['Som kärnkraft, och kablarna', 1, true], ['Minimipris', 2, false], ['Minimipris, och kablarna', 2, true]].map(([name, aid, cables]) => {
     const r = on.map(f => economy(f, { aid, cables })), sum = k => r.reduce((s, e) => s + e[k], 0) * S.q / 100, b = aid === S.aid && cables === S.cables ? ['<b>', '</b>'] : ['', '']
-    return `<tr>${[name, `${r.filter(e => e.win).length} av ${on.length}`, aid ? nf(sum('state')) + ' mdr kr' : '–', cables ? nf(sum('grid')) + ' mdr kr' : '–'].map(x => `<td>${b[0]}${x}${b[1]}</td>`).join('')}</tr>` }).join('')}</tbody>`
+    return `<tr>${[name, `${r.filter(e => e.win).length} av ${on.length}`, aid && !S.alone ? nf(sum('state')) + ' mdr kr' : '–', cables && !S.alone ? nf(sum('grid')) + ' mdr kr' : '–'].map(x => `<td>${b[0]}${x}${b[1]}</td>`).join('')}</tr>` }).join('')}</tbody>`
   const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b><i class="sw" style="background:${profitColor(e)}"></i></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
   const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
   $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${['utan stöd', 'med stöd', 'med sitt eget stöd'][S.aid]}`, N)}</tr></tbody>`
@@ -307,7 +312,7 @@ function renderMoney() {
 function renderFarmMoney() { // the chosen farm's own sums
   const el = $('farmmoney'); if (!el || !money || !S.sel) return
   const f = byId(S.sel), e = economy(f), s = seaOf(f), pc = v => v === null ? 'pengarna kommer inte tillbaka' : nf(v * 100, 1) + ' % per år'
-  el.innerHTML = `<h3>Hade den gått ihop ${aidText()}?</h3><dl><div><dt>Kostar</dt><dd>${nf(e.cost)} öre/kWh</dd></div><div><dt>Får</dt><dd>${nf(e.price)} öre/kWh</dd></div><div><dt>Resultat</dt><dd>${signed(e.year, 1)} mdr kr/år</dd></div></dl>
+  el.innerHTML = `<h3>Hade den gått ihop ${caseText()}?</h3><dl><div><dt>Kostar</dt><dd>${nf(e.cost)} öre/kWh</dd></div><div><dt>Får</dt><dd>${nf(e.price)} öre/kWh</dd></div><div><dt>Resultat</dt><dd>${signed(e.year, 1)} mdr kr/år</dd></div></dl>
     <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" id="tomoney">Ändra stödet</a></p>`
   $('tomoney').onclick = ev => { ev.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
 }
@@ -388,6 +393,8 @@ document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => setColo
 const pick = () => { S.pick ??= { paused: paused.every(counted) }; setColor('profit'); recount() } // only the profitable farms, on the terms chosen
 document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S.aid = +b.dataset.pick; pick() })
 document.querySelectorAll('[data-pickgrid]').forEach(b => b.onclick = () => { S.cables = b.dataset.pickgrid === '1'; pick() })
+document.querySelectorAll('[data-pickalone]').forEach(b => b.onclick = () => { S.alone = b.dataset.pickalone === '1'; pick() })
+document.querySelectorAll('[data-alone]').forEach(b => b.onclick = () => { S.alone = b.dataset.alone === '1'; recount() })
 $('jump').onclick = e => { e.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
 $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
