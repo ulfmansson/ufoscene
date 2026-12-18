@@ -39,6 +39,7 @@
     <div id="error" class="error" hidden></div>
     <section class="day">
       <div class="dayrow"><button id="prev" aria-label="Föregående dag">‹</button><button id="daybtn" aria-expanded="false" aria-controls="picker"></button><button id="next" aria-label="Nästa dag">›</button><button id="live">Just nu</button></div>
+      <div id="keydays" class="keydays" role="group" aria-label="Tre dagar från det senaste året"></div>
       <div id="picker" class="picker" hidden></div>
     </section>
     <section id="detail" class="detail" hidden></section>
@@ -79,22 +80,23 @@
       <p class="note">Ny kärnkraft får statligt stöd, men inte havsvind. Välj ett stöd här nedanför, så räknas allt om direkt. En park ”går ihop” när den får minst lika mycket betalt som elen kostar att producera, med avkastning till ägarna inräknad.</p>
       <div role="radiogroup" aria-label="Lån och garanterat pris">
         <label class="check opt"><input type="radio" name="aid" value="0"><span><b>Inga lån och ingen garanti</b><span class="sub">Bolaget får bara marknadspriset.</span></span></label>
-        <label class="check opt"><input type="radio" name="aid" value="1"><span><b>Samma stöd som ny kärnkraft</b><span class="sub">Staten lånar ut 75 % av kostnaden och garanterar 80 öre/kWh i 40 år, räknat på årets medelpris.</span></span></label>
+        <label class="check opt"><input type="radio" name="aid" value="1"><span><b>Samma stöd som ny kärnkraft</b><span class="sub">Staten lånar ut 75 % av kostnaden. I 40 år betalar staten skillnaden mellan 80 öre/kWh och elens medelpris över året.</span></span></label>
         <label class="check opt"><input type="radio" name="aid" value="2"><span><b>Minimipris</b><span class="sub">Samma lån, men staten fyller på varje timme som elen kostar under 80 öre. Bolaget behåller allt över.</span></span></label>
       </div>
       <label class="check opt apart"><input type="checkbox" id="cables"><span><b>Staten betalar kablarna</b><span class="sub">Anslutningen från parken till land, med transformatorstation.</span></span></label>
       <p class="seglabel" id="alonelabel2">Parkerna byggs</p>
       <div class="seg two" role="group" aria-labelledby="alonelabel2"><button data-alone="0">Tillsammans</button><button data-alone="1">En och en</button></div>
       <p id="alonenote" class="note" hidden>Varje park räknas som om den byggs fullt ut och ingen av de andra finns. Elpriset sänks då bara av parkens egen el.</p>
-      <p class="note">Räknat på parkerna som är valda högre upp. <a href="#urval" data-to="urval">Ändra urvalet</a></p>
+      <p id="basis" class="note"></p>
       <div aria-live="polite"><div class="hero mid"><b id="wins">–</b><span id="winsunit"></span></div><p id="statecost" class="note"></p></div>
       <label class="check opt"><input type="checkbox" id="onlywin"><span><b>Räkna bara med parkerna som går ihop</b><span class="sub">Kartan, produktionen och elpriset räknas då om med bara dem.</span></span></label>
       <p id="pickinfo" class="note" aria-live="polite" hidden></p>
       <h3>Så mycket gör varje stöd</h3>
       <div class="scroll"><table id="combos"></table></div>
       <h3>Varje park för sig</h3>
+      <p id="why" class="note" hidden></p>
       <div class="scroll"><table id="profit"></table></div>
-      <p class="note">”Kostar” är allt från bygge till drift, plus avkastningen som regeringen räknar med för kärnkraft. ”Får” är elpriset när det blåser, med garantin eller minimipriset om det är valt. Siffrorna är grova: om bygget blir 10 % dyrare går betydligt färre parker ihop. <a href="#metod">Så är det räknat</a></p>
+      <p class="note">”Kostar” är allt från bygge till drift, plus avkastningen som regeringen räknar med för kärnkraft. ”Får” är det parken säljer sin el för, plus det staten lägger till om ett stöd är valt. Siffrorna är grova: om bygget blir 10 % dyrare går betydligt färre parker ihop. <a href="#metod">Så är det räknat</a></p>
     </section>
     <section id="parker">
       <h2>Alla parker</h2>
