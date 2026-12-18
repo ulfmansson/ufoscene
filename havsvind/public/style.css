@@ -69,3 +69,4 @@ details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointe
 .doc .scroll{margin:14px 0}
 @media(max-width:900px){#farms .meter{display:none}}
 .seg.even{grid-template-columns:repeat(3,1fr);margin-bottom:12px}.seglabel{margin:8px 0 6px;font-size:14px}
+.loading :is(#daychart,#prices,#range,#pricechart,#daybox,#hours,#detail dl,#farms td:not(:first-child)){visibility:hidden}.loading #map{opacity:.45;pointer-events:none}

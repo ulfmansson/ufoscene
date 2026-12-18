@@ -1,5 +1,5 @@
-// Website-only page-view counter, added by site/build.sh to index.html (and so 404.html) and
-// guides.html. When a page opens it fetches /stats/view/<page> once: an empty answer that the
+// Website-only page-view counter, added by site/build.sh to index.html (and so 404.html),
+// guides.html and wind.html. When a page opens it fetches /stats/view/<page> once: an empty answer that the
 // CloudFront function counts (one log line with the page name; no cookie, no visitor ID, no
 // storage). site/view-stats.mjs turns the lines into views per page and per day.
 // Only over https, so a local ./run.sh counts nothing; browsers driven by automation
@@ -12,6 +12,7 @@ function pageName(path) {
   const p = path.toLowerCase().replace(/\/+$/, '') || '/';
   if (p === '/' || p === '/index.html') return 'home';
   if (p === '/guides.html') return 'guides';
+  if (p === '/wind' || p === '/wind.html') return 'wind';
   if (p === '/callback') return null;
   const show = p.slice(1);
   return SHOWS.includes(show) ? show : 'missing'; // anything else got 404.html

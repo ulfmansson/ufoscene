@@ -215,7 +215,7 @@ function renderTotals() {
   o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
   const twh = pre.reduce((s, id) => s + sum.year[id], 0) * S.q / 100, use = sum.observed.loadMean * 8.76
   $('yearsum').textContent = pre.length ? `${pre.length} ${pre.length === 1 ? 'park' : 'parker'} valda. De hade kunnat ge ${nf(twh, twh < 10 ? 1 : 0)} TWh det senaste året. Sverige använde ${nf(use)} TWh.` : 'Inga parker valda.'
-  if (!S.wind) return
+  if (!S.wind || S.loaded !== S.date) return
   const w = S.wind, hrs = Array.from({ length: w.hours }, (_, k) => { const [n, s] = added(k); return n + s }), [n, s] = added(), now = n + s, mx = farms.filter(counted).reduce((a, f) => a + f.mw, 0) / 1000 * S.q / 100, r = now / sum.observed.loadMean
   $('gw').textContent = nf(now, 1); $('gwunit').textContent = S.date ? 'GW i snitt' : 'GW just nu'
   $('nowtext').textContent = mx ? `${nf(now / mx * 100)} % av parkernas kapacitet på ${nf(mx, 1)} GW. Det motsvarar ${r >= 1 ? nf(r, 1) + ' gånger' : nf(r * 100) + ' % av'} Sveriges genomsnittliga elanvändning. ${nf(soFar(hrs, w.pos))} GWh ${S.date ? 'under dygnet' : `hittills i dag. Vinddata från kl. ${w.time}`}.` : 'Välj minst en park för att se produktionen.'
@@ -284,11 +284,15 @@ function lineChart(el, o) {
 
 // ---------- start ----------
 async function refresh() {
-  const me = ++job, date = S.date, r = await Promise.allSettled([loadWind(date), loadPrices(date ?? today())])
+  const me = ++job, date = S.date
+  if (S.loaded !== date) { // another day: no figures from the old one under the new date
+    $('app').classList.add('loading'); $('error').hidden = true; $('gw').textContent = '–'; $('nowtext').textContent = 'Hämtar vind och elpriser…'
+  }
+  const r = await Promise.allSettled([loadWind(date), loadPrices(date ?? today())])
   if (me !== job) return // another day was chosen meanwhile
   r.forEach(x => x.reason && console.error(x.reason))
   const bad = r.map((x, i) => x.status === 'rejected' && ['vinddata', 'elpriser'][i]).filter(Boolean), e = $('error')
-  S.wind = r[0].value ?? (S.loaded === date ? S.wind : null); S.price = r[1].value ?? (S.loaded === date ? S.price : null); S.loaded = date
+  S.wind = r[0].value ?? (S.loaded === date ? S.wind : null); S.price = r[1].value ?? (S.loaded === date ? S.price : null); S.loaded = date; $('app').classList.remove('loading')
   e.hidden = !bad.length
   if (bad.length) { e.innerHTML = `Det gick inte att hämta ${bad.join(' och ')}.<button>Försök igen</button>`; e.querySelector('button').onclick = refresh }
   if (!S.wind) { turb = null; $('gw').textContent = '–'; $('nowtext').textContent = 'Utan vinddata går det inte att räkna ut något.'; $('daychart').innerHTML = '' }
