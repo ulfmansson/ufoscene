@@ -332,7 +332,9 @@ function renderMoney() {
   document.querySelectorAll('[name=aid]').forEach(r => r.checked = +r.value === S.aid); $('cables').checked = S.cables
   renderTerms()
   document.querySelectorAll('[data-alone]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.alone === +S.alone)); $('alonenote').hidden = !S.alone
-  $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop${S.alone ? ', var för sig' : ''}`
+  const n = on.length, these = n === 1 ? 'den park' : `de ${n} parker` // which farms the result counts: the ones that are built, not all of them
+  $('basis').innerHTML = `${!n ? 'Inga parker är valda.' : S.q === null ? `Räknat på ${these} som du har valt.` : S.q === 100 ? `Räknat på alla ${n} parker i urvalet.` : `Räknat på ${these} som byggs: ${S.q} % av ${pool().length}, de mest lönsamma först.`} <a href="#urval" data-to="urval">Ändra urvalet</a>`
+  $('wins').textContent = n ? wins.length : '–'; $('winsunit').textContent = n ? `av ${n} ${n === 1 ? 'park' : 'parker'} som byggs går ihop${S.alone ? ', var för sig' : ''}` : 'inga parker att räkna på'
   const state = tot('state'), grid = tot('grid'), parts = []
   if (S.aid) parts.push(state >= 0 ? `${S.aid === 2 ? 'minimipriset' : 'garantin'} kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
   if (S.cables) parts.push(`kablarna kostar ${bn(grid)} en gång`)
