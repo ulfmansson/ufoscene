@@ -21,7 +21,7 @@ export function windPage({ days: D, sum, nf, esc, losses, farms, longDate }) {
 <li><b>Över 25 m/s</b> stängs verket av för att inte skadas.</li>
 </ul>
 
-<h2>Simulera en lugn, en vanlig och en blåsig dag</h2>
+<h2>Se en lugn, en vanlig och en blåsig dag</h2>
 <p>De här tre dagarna har funnits på riktigt. De är den svagaste, den mest genomsnittliga och den starkaste dagen mellan december 2025 och november 2026, om alla ${farms.filter(f => !f.paused && !sum.overlap[f.id]).length} nekade parker utan överlapp hade varit byggda.</p>
 <div class="daycards" role="group" aria-label="Välj dag">${card('low', 'Minst el')}${card('typical', 'Vanlig dag')}${card('high', 'Mest el')}</div>
 <div class="sim">

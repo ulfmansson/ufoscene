@@ -10,17 +10,18 @@
 </head>
 <body>
 <main id="app">
+  <!-- Small screens: the headline comes before the map. Wide screens show the copy in the panel instead. -->
+  <header class="top">
+    <h1>Havsvinden som Tidö sade nej till</h1>
+    <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits.</p>
+  </header>
   <section class="map" aria-label="Karta över nekade havsvindparker">
     <canvas id="map" tabindex="0" aria-label="Interaktiv karta. Alla parker finns också i tabellen."></canvas>
-    <div class="zoom"><button id="zin" aria-label="Zooma in">+</button><button id="zout" aria-label="Zooma ut">−</button><button id="zall" aria-label="Visa hela Sverige">Allt</button></div>
+    <div class="zoom"><div><button id="zin" aria-label="Zooma in">+</button><button id="zout" aria-label="Zooma ut">−</button></div><button id="zall" hidden>Hela kartan</button></div>
     <div class="mode">
       <div class="seg two" role="group" aria-label="Vad färgen på kartan visar"><button data-color="power">Produktion</button><button data-color="profit">Lönsamhet</button></div>
       <p id="clicklabel">Klick på en park</p><div class="seg two" role="group" aria-labelledby="clicklabel"><button data-click="show">Visar parken</button><button data-click="tick">Bockar i eller ur</button></div>
-      <div id="terms" hidden>
-        <p id="termslabel">Lån och garanterat pris</p><div class="seg three" role="group" aria-labelledby="termslabel"><button data-aid="0">Utan</button><button data-aid="1">Som kärnkraft</button><button data-aid="2">Minimipris</button></div>
-        <p id="cableslabel">Staten betalar kablarna till land</p><div class="seg two" role="group" aria-labelledby="cableslabel"><button data-grid="0">Nej</button><button data-grid="1">Ja</button></div>
-        <p id="alonelabel">Parkerna byggs</p><div class="seg two" role="group" aria-labelledby="alonelabel"><button data-alone="0">Tillsammans</button><button data-alone="1">En och en</button></div>
-      </div>
+      <p id="terms" hidden></p>
     </div>
     <div class="legend">
       <div id="profitramp" hidden><p>Resultat, öre per kWh</p><i></i><div class="ticks"><span>−100</span><span>−25</span><span>0</span><span>+25</span><span>+100</span></div><div class="ends"><span>Går inte ihop</span><span>Går ihop</span></div></div>
@@ -32,8 +33,8 @@
   <div class="panel">
     <header>
       <h1>Havsvinden som Tidö sade nej till</h1>
-      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. I lila visas två parker som fick tillstånd men pausades, bland annat för att staten inte längre betalar elnätet till havs. </p>
-      <p class="links"><a href="#havsvind">Så fungerar havsvind</a><a href="#metod">Så räknar vi</a><a href="#simulering" id="jump">Hade det lönat sig?</a></p>
+      <p><span class="lead">Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. </span>I lila visas två parker som fick tillstånd men pausades, bland annat för att staten inte längre betalar elnätet till havs. Parkerna finns inte, så alla siffror är uppskattningar. <a href="#bra" data-to="bra">Bra att veta</a></p>
+      <p class="links"><a href="#havsvind">Så fungerar havsvind</a><a href="#metod">Så räknar vi</a><a href="#simulering" data-to="simulering">Hade det lönat sig?</a></p>
     </header>
     <div id="error" class="error" hidden></div>
     <section class="day">
@@ -42,31 +43,27 @@
     </section>
     <section id="detail" class="detail" hidden></section>
     <section class="now" aria-live="polite">
+      <p class="herolabel">Om parkerna hade funnits</p>
       <div class="hero"><b id="gw">–</b><span id="gwunit">GW just nu</span></div>
       <p id="nowtext">Hämtar vinddata…</p>
       <div id="daychart" class="chart"></div>
     </section>
-    <section class="controls">
+    <section class="controls" id="urval">
       <h2>Vilka parker ska räknas med?</h2>
       <div class="seg" role="group" aria-label="Snabbval"><button data-set="distinct">20 utan överlapp</button><button data-set="all">Alla 26</button><button data-set="none">Inga</button></div>
-      <p class="seglabel" id="picklabel">Bara de som hade lönat sig</p>
-      <div class="seg three" role="group" aria-labelledby="picklabel"><button data-pick="0">Utan stöd</button><button data-pick="1">Som kärnkraft</button><button data-pick="2">Minimipris</button></div>
-      <div class="seg two" role="group" aria-label="Vem som betalar kablarna till land"><button data-pickgrid="0">Bolaget betalar kablarna</button><button data-pickgrid="1">Staten betalar kablarna</button></div>
-      <div class="seg two" role="group" aria-label="Om parkerna byggs tillsammans eller var för sig"><button data-pickalone="0">Byggs tillsammans</button><button data-pickalone="1">Byggs en och en</button></div>
-      <p id="pickinfo" class="note" aria-live="polite" hidden></p>
+      <p class="note">Vissa ansökningar gäller samma hav. ”Utan överlapp” tar bara med den största parken i varje sådant område.</p>
       <label class="check extra"><input type="checkbox" id="paused"><span><i class="k paused"></i>Ta med Kriegers Flak och Vidar, som hade tillstånd men pausades</span></label>
-      <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" data-tolist>listan längre ned</a>, eller direkt på kartan.</p>
-      <p id="overlap" class="note warn" hidden></p>
-      <label for="q">Så stor del av parkerna byggs <output id="qv">100 %</output></label>
-      <input id="q" type="range" min="5" max="100" step="5" value="100">
+      <p class="seglabel" id="qlabel">Så stor del av parkerna byggs, de mest lönsamma först</p>
+      <div class="seg even" role="group" aria-labelledby="qlabel"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
       <p class="note which" hidden></p>
+      <p class="note">Du kan också bocka för eller ur enskilda parker i <a href="#parker" data-to="parker">listan längre ned</a>, eller direkt på kartan.</p>
+      <p id="overlap" class="note warn" hidden></p>
       <p id="yearsum" class="note"></p>
     </section>
     <section>
       <h2 id="pricehead">Elpriset just nu, med parkerna</h2>
-      <p class="seglabel" id="qlabel">Så stor del av parkerna byggs</p>
-      <div class="seg even" role="group" aria-labelledby="qlabel"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
-      <p class="note which" hidden></p>
+      <p class="note">Sverige har fyra elområden med olika pris: SE1 (Luleå) och SE2 (Sundsvall) i norr, SE3 (Stockholm) och SE4 (Malmö) i söder. Tryck på ett område för att se det i diagrammet.</p>
+      <p id="rangewarn" class="note warn" hidden></p>
       <div id="prices" class="prices"></div>
       <p id="range" class="note"></p>
       <div id="pricechart" class="chart"></div>
@@ -78,8 +75,8 @@
       <div class="scroll"><table id="year"></table></div>
     </section>
     <section id="simulering">
-      <h2>Simulering: hade det lönat sig att bygga?</h2>
-      <p class="note">Ny kärnkraft får statligt stöd, men inte havsvind. Här ser du vad som händer om vindbolagen får samma villkor, eller ett rent minimipris.</p>
+      <h2>Räkna själv: hade det lönat sig att bygga?</h2>
+      <p class="note">Ny kärnkraft får statligt stöd, men inte havsvind. Välj ett stöd här nedanför, så räknas allt om direkt. En park ”går ihop” när den får minst lika mycket betalt som elen kostar att producera, med avkastning till ägarna inräknad.</p>
       <div role="radiogroup" aria-label="Lån och garanterat pris">
         <label class="check opt"><input type="radio" name="aid" value="0"><span><b>Inga lån och ingen garanti</b><span class="sub">Bolaget får bara marknadspriset.</span></span></label>
         <label class="check opt"><input type="radio" name="aid" value="1"><span><b>Samma stöd som ny kärnkraft</b><span class="sub">Staten lånar ut 75 % av kostnaden och garanterar 80 öre/kWh i 40 år, räknat på årets medelpris.</span></span></label>
@@ -89,9 +86,10 @@
       <p class="seglabel" id="alonelabel2">Parkerna byggs</p>
       <div class="seg two" role="group" aria-labelledby="alonelabel2"><button data-alone="0">Tillsammans</button><button data-alone="1">En och en</button></div>
       <p id="alonenote" class="note" hidden>Varje park räknas som om den byggs fullt ut och ingen av de andra finns. Elpriset sänks då bara av parkens egen el.</p>
-      <div id="simshare"><p class="seglabel" id="qlabel2">Så stor del av parkerna byggs</p>
-      <div class="seg even" role="group" aria-labelledby="qlabel2"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div></div>
+      <p class="note">Räknat på parkerna som är valda högre upp. <a href="#urval" data-to="urval">Ändra urvalet</a></p>
       <div aria-live="polite"><div class="hero mid"><b id="wins">–</b><span id="winsunit"></span></div><p id="statecost" class="note"></p></div>
+      <label class="check opt"><input type="checkbox" id="onlywin"><span><b>Räkna bara med parkerna som går ihop</b><span class="sub">Kartan, produktionen och elpriset räknas då om med bara dem.</span></span></label>
+      <p id="pickinfo" class="note" aria-live="polite" hidden></p>
       <h3>Så mycket gör varje stöd</h3>
       <div class="scroll"><table id="combos"></table></div>
       <h3>Varje park för sig</h3>
@@ -104,7 +102,7 @@
     </section>
     <section class="about">
       <details><summary>Timvärden för dagen</summary><div class="scroll"><table id="hours"></table></div></details>
-      <details open><summary>Bra att veta</summary>
+      <details open id="bra"><summary>Bra att veta</summary>
         <ul>
           <li><b>Siffrorna är uppskattningar.</b> Vinden kommer från en vädermodell, och produktionen är den som vinden räcker till. Vid mycket låga elpriser stänger verkliga parker ofta av en del.</li>
           <li><b>Parkerna hade inte varit i drift i dag.</b> De planerade startår vi har hittat är 2030 eller senare, och alla hade kanske inte fått finansiering.</li>
