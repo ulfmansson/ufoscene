@@ -15,6 +15,7 @@
     <div class="zoom"><button id="zin" aria-label="Zooma in">+</button><button id="zout" aria-label="Zooma ut">−</button><button id="zall" aria-label="Visa hela Sverige">Allt</button></div>
     <div class="mode">
       <div class="seg two" role="group" aria-label="Vad färgen på kartan visar"><button data-color="power">Produktion</button><button data-color="profit">Lönsamhet</button></div>
+      <p id="clicklabel">Klick på en park</p><div class="seg two" role="group" aria-labelledby="clicklabel"><button data-click="show">Visar parken</button><button data-click="tick">Bockar i eller ur</button></div>
       <div id="terms" hidden>
         <p id="termslabel">Lån och garanterat pris</p><div class="seg three" role="group" aria-labelledby="termslabel"><button data-aid="0">Utan</button><button data-aid="1">Som kärnkraft</button><button data-aid="2">Minimipris</button></div>
         <p id="cableslabel">Staten betalar kablarna till land</p><div class="seg two" role="group" aria-labelledby="cableslabel"><button data-grid="0">Nej</button><button data-grid="1">Ja</button></div>
@@ -24,7 +25,7 @@
     <div class="legend">
       <div id="profitramp" hidden><p>Resultat, öre per kWh</p><i></i><div class="ticks"><span>−100</span><span>−25</span><span>0</span><span>+25</span><span>+100</span></div><div class="ends"><span>Går inte ihop</span><span>Går ihop</span></div></div>
       <div class="ramp"><span>0 %</span><i id="ramp"></i><span id="ramplabel">100 % av kapaciteten</span></div>
-      <div class="keys"><span><i class="k over"></i>Inte medräknad</span><span><i class="k paused"></i>Hade tillstånd, pausad</span><span><i class="k ok"></i>Fick tillstånd</span></div>
+      <div class="keys"><span><i class="k on"></i>Vald</span><span><i class="k over"></i>Inte vald</span><span><i class="k paused"></i>Hade tillstånd, pausad</span><span><i class="k ok"></i>Fick tillstånd</span></div>
     </div>
     <div id="tip" class="tip" hidden></div>
   </section>
@@ -54,16 +55,18 @@
       <div class="seg two" role="group" aria-label="Om parkerna byggs tillsammans eller var för sig"><button data-pickalone="0">Byggs tillsammans</button><button data-pickalone="1">Byggs en och en</button></div>
       <p id="pickinfo" class="note" aria-live="polite" hidden></p>
       <label class="check extra"><input type="checkbox" id="paused"><span><i class="k paused"></i>Ta med Kriegers Flak och Vidar, som hade tillstånd men pausades</span></label>
-      <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" id="tolist">listan längre ned</a>.</p>
+      <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" data-tolist>listan längre ned</a>, eller direkt på kartan.</p>
       <p id="overlap" class="note warn" hidden></p>
-      <label for="q">Så stor del av dem byggs <output id="qv">100 %</output></label>
+      <label for="q">Så stor del av parkerna byggs <output id="qv">100 %</output></label>
       <input id="q" type="range" min="5" max="100" step="5" value="100">
+      <p class="note which" hidden></p>
       <p id="yearsum" class="note"></p>
     </section>
     <section>
       <h2 id="pricehead">Elpriset just nu, med parkerna</h2>
       <p class="seglabel" id="qlabel">Så stor del av parkerna byggs</p>
       <div class="seg even" role="group" aria-labelledby="qlabel"><button data-q="10">10 %</button><button data-q="50">50 %</button><button data-q="100">100 %</button></div>
+      <p class="note which" hidden></p>
       <div id="prices" class="prices"></div>
       <p id="range" class="note"></p>
       <div id="pricechart" class="chart"></div>

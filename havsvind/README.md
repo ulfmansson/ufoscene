@@ -20,7 +20,9 @@ Live at <https://ufoscene.net/wind>: `site/build.sh` bundles it into `site/dist/
 - `havsvind.html`: the whole site in one file, made by the command below (not in git). Double-click to open; it needs internet for wind and prices.
 - `public/`: the same site as separate files, for a web server: `python3 -m http.server 8410 --directory public`
 - `public/model.js`: turbine, shading and price model, shared by the site and the scripts.
-- `public/economy.js`: costs, support and profit, shared by the site, the review page and `scripts/check-economy.mjs`.
+- `public/economy.js`: costs, support, profit and which farms are built first (`mostProfitable`), shared by the site, the review page and `scripts/check-economy.mjs`.
+
+The shares 10 % and 50 % mean the farms with the best result, or closest to it, on the chosen support, each judged as if it were the only one built. They are built in full. Another kind of support can therefore pick other farms.
 - `public/data/days.json`: the three example days, every day's output, and the lowest hours of six years.
 - `public/data/year.json`: every third hour of the past year (output per farm, prices), so any choice of farms can be recalculated.
 - `public/data/summary.json`: price coefficients, yearly output and the day picker's list. Newer days are fetched when the picker opens, at most 31 of them, so refresh the data about once a month.
