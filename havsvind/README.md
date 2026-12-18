@@ -9,7 +9,7 @@ the site itself under "Så räknar vi" (`public/metod.js`). "Så fungerar havsvi
 the past year's weakest, most typical and strongest day.
 
 A simulation shows whether each farm would have paid off, with or without the support that new nuclear power gets (state loans
-and an 80 öre price guarantee) or a plain minimum price of 80 öre in every hour, and with the state paying the connection to land (`public/economy.js`).
+and an 80 öre price guarantee) or a plain minimum price of 80 öre in every hour, with the farms built together or judged one by one, and with the state paying the connection to land (`public/economy.js`).
 
 The review page at `/wind/calculation` (`public/calculation.js`) lists every input, constant, assumption, formula and check for someone
 who wants to verify the figures. Nothing links to it and it is `noindex`, but it is not secret. Constants are read from the code, so they
@@ -20,7 +20,9 @@ Live at <https://ufoscene.net/wind>: `site/build.sh` bundles it into `site/dist/
 - `havsvind.html`: the whole site in one file, made by the command below (not in git). Double-click to open; it needs internet for wind and prices.
 - `public/`: the same site as separate files, for a web server: `python3 -m http.server 8410 --directory public`
 - `public/model.js`: turbine, shading and price model, shared by the site and the scripts.
-- `public/economy.js`: costs, support and profit, shared by the site, the review page and `scripts/check-economy.mjs`.
+- `public/economy.js`: costs, support, profit and which farms are built first (`mostProfitable`), shared by the site, the review page and `scripts/check-economy.mjs`.
+
+The shares 10 % and 50 % mean the farms with the best result, or closest to it, on the chosen support, each judged as if it were the only one built. They are built in full. Another kind of support can therefore pick other farms.
 - `public/data/days.json`: the three example days, every day's output, and the lowest hours of six years.
 - `public/data/year.json`: every third hour of the past year (output per farm, prices), so any choice of farms can be recalculated.
 - `public/data/summary.json`: price coefficients, yearly output and the day picker's list. Newer days are fetched when the picker opens, at most 31 of them, so refresh the data about once a month.

@@ -62,6 +62,11 @@ export function farmEconomy(f, { avg, got, floor, twh }, { aid, cables }, change
   const cost = costPerKWh(capex, hours, om, need), r = returns(capex, hours, om, () => price, { loan: aid ? SUPPORT.loan : 0 }), bn = f.mw / 1000 // MSEK/MW to billion SEK
   return { hours, om, capex, price, cost, margin: price - cost, win: Math.round(price - cost) >= 0, year: (price - cost) * twh / 100, project: r.project, owners: r.owners, invest: (c.farm + c.grid) * scale * bn, grid: c.grid * scale * bn, state: top * twh / 100, loan: aid ? capex * SUPPORT.loan * bn : 0 } // year, invest, grid, state and loan in billion SEK
 }
+// The share q of the farms that is built: the most profitable first, or those closest to it. margin(f): öre/kWh when the farm is the only one built.
+export function mostProfitable(list, q, margin) {
+  const m = new Map(list.map(f => [f, margin(f)]))
+  return [...list].sort((a, b) => m.get(b) - m.get(a)).slice(0, q > 0 ? Math.max(1, Math.round(list.length * q)) : 0)
+}
 // The government's own example for new nuclear power, on the same terms
 export function nuclearEconomy(aid) {
   const N = NUCLEAR, S = SUPPORT, need = aid ? S.need : S.needWithout, extra = N.market * (N.capture - 1), at = y => (aid && y < S.years ? S.strike : N.market) + extra
