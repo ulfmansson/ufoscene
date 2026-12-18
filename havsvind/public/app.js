@@ -203,6 +203,9 @@ function computeTurbines() {
 let month = null, filled = {}
 const firstDay = () => sum.days[0][0]
 function renderDay() {
+  // the weakest, the typical and the strongest day of the past year, one press away
+  $('keydays').innerHTML = [['low', 'Minst el'], ['typical', 'Vanlig dag'], ['high', 'Mest el']].map(([k, name]) => { const x = days.days[k]; return `<button data-d="${x.date}" aria-pressed="${x.date === S.date}" title="${cap(longDate(x.date))}: ${nf(x.gwh)} GWh från parkerna"><b>${name}</b><span>${longDate(x.date, { day: 'numeric', month: 'long' })}</span></button>` }).join('')
+  $('keydays').querySelectorAll('button').forEach(b => b.onclick = () => { openPicker(false); setDay(b.dataset.d) })
   const t = today(); $('daybtn').textContent = S.date ? cap(longDate(S.date)) : `Just nu, ${longDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}`
   $('prev').disabled = (S.date ?? t) <= firstDay(); $('next').disabled = !S.date; $('live').hidden = !S.date
 }
