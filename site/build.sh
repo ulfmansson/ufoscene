@@ -5,6 +5,9 @@
 #
 #   cd site && ./build.sh
 #
+# UFO_WASM=/path/to/ufo.wasm uses that finished file and skips the wasm build. Only for a file
+# built from the same source (ufoscene-site's scripts/release.sh --wind-only checks that).
+#
 # Then deploy dist/ (see site/README.md). Nothing here publishes anything.
 set -euo pipefail
 SITE="${0:A:h}"
@@ -15,11 +18,17 @@ cd "$ROOT"
 # A stale Nix SDK path in the environment breaks the macOS linker (same guard as run.sh).
 if [[ -n "${DEVELOPER_DIR:-}" && ! -d "$DEVELOPER_DIR" ]]; then unset DEVELOPER_DIR SDKROOT; fi
 
-if ! rustup target list --installed | grep -q '^wasm32-unknown-unknown$'; then
-  rustup target add wasm32-unknown-unknown
+if [[ -n "${UFO_WASM:-}" ]]; then
+  WASM="$UFO_WASM"
+  [[ "$(head -c 4 "$WASM" | xxd -p)" == 0061736d ]] || { print -u2 "build.sh: UFO_WASM=$WASM is not a wasm file"; exit 1; }
+  print "using the finished $WASM"
+else
+  WASM=target/wasm32-unknown-unknown/release/ufo_demo.wasm
+  if ! rustup target list --installed | grep -q '^wasm32-unknown-unknown$'; then
+    rustup target add wasm32-unknown-unknown
+  fi
+  cargo build -p ufo-demo --release --target wasm32-unknown-unknown
 fi
-
-cargo build -p ufo-demo --release --target wasm32-unknown-unknown
 
 rm -rf "$DIST"
 mkdir -p "$DIST"
@@ -32,7 +41,7 @@ done
 for f in index.html ufo.js spotify.js; do
   [[ -f "$DIST/$f" ]] || { print -u2 "build.sh: web/$f is missing"; exit 1; }
 done
-cp target/wasm32-unknown-unknown/release/ufo_demo.wasm "$DIST/ufo.wasm"
+cp "$WASM" "$DIST/ufo.wasm"
 
 # --- website-only adjustments -------------------------------------------------
 # Each change is skipped when the copy already has it, and the build stops if it
