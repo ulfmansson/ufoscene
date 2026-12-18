@@ -100,6 +100,11 @@ META="$META" perl -0pi -e 's#(</title>)#$1\n$ENV{META}#' "$DIST/wind.html"
 grep -qF '<meta property="og:url"' "$DIST/wind.html" || { print -u2 "build.sh: could not add the meta tags to wind.html"; exit 1; }
 # the page-view counter; from the root, as the page also answers on /wind/
 fix wind.html 's#</body>\s*</html>\s*$#<script type="module" src="/views.js"></script>\n</body>\n</html>\n#' '<script type="module" src="/views.js"></script>'
+# /wind/calculation: its review page, with every input, assumption and formula. Nothing links to it, and it
+# is neither in the sitemap nor indexed (noindex in the page), but anyone with the address can open it.
+node "$ROOT/havsvind/scripts/build-standalone.mjs" "$DIST/wind-calculation.html" calculation
+grep -qF '<meta name="robots" content="noindex' "$DIST/wind-calculation.html" || { print -u2 "build.sh: wind-calculation.html must be noindex"; exit 1; }
+fix wind-calculation.html 's#</body>\s*</html>\s*$#<script type="module" src="/views.js"></script>\n</body>\n</html>\n#' '<script type="module" src="/views.js"></script>'
 # Settings for this site: site/config.json (yours, see config.example.json) or the empty example.
 CONFIG="$SITE/config.json"
 [[ -f "$CONFIG" ]] || CONFIG="$SITE/config.example.json"

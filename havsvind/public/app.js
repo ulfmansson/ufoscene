@@ -1,5 +1,7 @@
-import { farmMW, turbineWinds, turbineMW, newPrice, powerShare, OTHER_LOSSES } from './model.js'
+import { farmMW, turbineWinds, turbineMW, newPrice, powerShare, unpackYear, yearSeries, OTHER_LOSSES } from './model.js'
+import { farmEconomy, nuclearEconomy, income, seaOf } from './economy.js'
 import { methodPage } from './metod.js'
+import { windPage, startWindPage } from './windpage.js'
 const $ = id => document.getElementById(id), ZONES = ['SE1', 'SE2', 'SE3', 'SE4'], TZ = 'Europe/Stockholm'
 const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(`${new URL(u, location).host} svarade ${r.status}`); return r.json() }
 const nf = (v, d = 0) => v.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -11,9 +13,9 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(ne
 const shift = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
 const longDate = (d, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', ...o })
 const MONTH = { month: 'long', year: 'numeric' }, DAY = { day: 'numeric', month: 'long', year: 'numeric' }
-// date: null = live. on: the farms that count.
-const S = { on: new Set(), q: 100, zone: 'SE3', sel: null, wind: null, price: null, date: null }
-let farms = [], refused = [], paused = [], approved = [], land = [], sum = null, year = null, job = 0
+// date: null = live. on: the farms that count. aid, cables: the support in the profit simulation.
+const S = { on: new Set(), q: 100, aid: true, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null }
+let farms = [], refused = [], paused = [], approved = [], land = [], sum = null, year = null, days = null, job = 0
 
 const counted = f => S.on.has(f.id)
 const byId = id => farms.find(f => f.id === id)
@@ -53,19 +55,9 @@ function priceSeries(z, q) { // actual and estimated price through the day
   const P = S.price[z], mid = P[0].t, hour = r => Math.floor((r.t - mid) / 36e5)
   return { x: P.map(r => (r.t - mid) / 36e5), hour: P.map(hour), act: P.map(r => r.p), est: P.map(r => newPrice(r.p, z, ...added(hour(r), q), sum.coef)) }
 }
-function unpack(y) {
-  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), o = { n: y.n, cf: {}, price: {} }
-  for (const k in y.cf) o.cf[k] = bytes(y.cf[k]); for (const z in y.price) o.price[z] = new Int16Array(bytes(y.price[z]).buffer)
-  return o
-}
+const series = q => yearSeries(year, farms.filter(counted), q, sum.coef)
 function yearPrices(q) { // mean price over the past year, €/MWh, if a share q of the chosen farms had existed
-  const out = Object.fromEntries(ZONES.map(z => [z, 0])), on = farms.filter(counted)
-  for (let i = 0; i < year.n; i++) {
-    let n = 0, s = 0; if (q) for (const f of on) { const x = year.cf[f.id][i] * f.mw / 250000 * q; f.group === 'N' ? n += x : s += x }
-    for (const z of ZONES) out[z] += newPrice(year.price[z][i] / 10, z, n, s, sum.coef)
-  }
-  for (const z of ZONES) out[z] /= year.n
-  return out
+  const P = series(q); return Object.fromEntries(ZONES.map(z => [z, mean([...P[z]])]))
 }
 
 // ---------- map ----------
@@ -206,7 +198,8 @@ function renderDetail() {
     `<p><label class="check"><input type="checkbox" ${counted(f) ? 'checked' : ''}> Räkna med parken i summan och elpriset</label></p>
     <p>${f.turbines} vindkraftverk, ${nf(f.mw)} MW${f.basis === 'assumed' ? ` (vi antar ${f.unit} MW per verk)` : ''}, på ${nf(f.km2)} km². ${f.paused ? `Tillstånd den ${longDate(f.date, DAY)}.</p>
     <p class="stopped"><b>Pausad av Vattenfall ${longDate(f.paused.date, DAY)}.</b> ${esc(f.paused.why)} <a href="${esc(f.paused.url)}">Källa</a>` : `Avslag den ${longDate(f.date, DAY)}.`}</p>
-    <p>Planerad produktion: ${f.twh.map(x => nf(x, x % 1 ? 1 : 0)).filter((x, i, a) => a.indexOf(x) === i).join('–')} TWh per år. Vår modell ger ${nf(sum.year[f.id], 1)} TWh för det senaste året. <a href="${esc(f.url)}">Källa</a></p>${o ? `<p>Området överlappar ${o.map(x => esc(byId(x).name)).join(' och ')}.</p>` : ''}<p>Peka på ett vindkraftverk på kartan för att se dess egna siffror. Placeringen är ungefärlig.</p>`
+    <p>Planerad produktion: ${f.twh.map(x => nf(x, x % 1 ? 1 : 0)).filter((x, i, a) => a.indexOf(x) === i).join('–')} TWh per år. Vår modell ger ${nf(sum.year[f.id], 1)} TWh för det senaste året. <a href="${esc(f.url)}">Källa</a></p>${o ? `<p>Området överlappar ${o.map(x => esc(byId(x).name)).join(' och ')}.</p>` : ''}<div id="farmmoney"></div><p>Peka på ett vindkraftverk på kartan för att se dess egna siffror. Placeringen är ungefärlig.</p>`
+  renderFarmMoney()
   el.querySelector('.close').onclick = () => { select(null); home() }
   el.querySelector('input').onchange = e => toggle(f.id, e.target.checked)
 }
@@ -252,6 +245,38 @@ function renderDayTable() { // the whole chosen day, or the whole of today with 
   $('dayhead').textContent = S.date ? `Medelpris ${longDate(S.date)}` : 'Medelpris i dag, hela dygnet'
   priceTable($('daytable'), q => Object.fromEntries(ZONES.map(z => [z, mean(priceSeries(z, q * 100).est)])), v => nf(v, Math.abs(v) < 10 ? 1 : 0))
 }
+// ---------- profit with and without the support that new nuclear power gets ----------
+let money = null // the past year's prices with the chosen farms, and what each farm is paid
+const economy = (f, support = S) => farmEconomy(f, { ...(money.pay[f.id] ??= income(f, year, money.prices, sum.rate)), twh: sum.year[f.id] }, support)
+const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
+const bn = v => nf(v, v < 10 ? 1 : 0) + ' miljarder kronor', base = s => s.floating > .95 ? 'flytande' : s.floating > .05 ? `${nf(s.floating * 100)} % flytande` : 'bottenfast'
+const aidText = () => S.aid && S.cables ? 'med båda stöden' : S.aid ? 'med lån och garanterat pris' : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
+function renderMoney() {
+  money = { prices: series(S.q / 100), pay: {} }
+  const on = farms.filter(counted), all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0) * S.q / 100, N = nuclearEconomy(S.aid)
+  $('aid').checked = S.aid; $('cables').checked = S.cables
+  $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop`
+  const state = tot('state'), grid = tot('grid'), parts = []
+  if (S.aid) parts.push(state >= 0 ? `garantin kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
+  if (S.cables) parts.push(`kablarna kostar ${bn(grid)} en gång`)
+  const said = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' och ' + parts.at(-1) : parts[0]
+  $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av parkerna byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
+  $('combos').innerHTML = `<thead><tr><th>Stöd</th><th>Går ihop</th><th>Garantin per år</th><th>Kablar</th></tr></thead><tbody>${[['Inget stöd', false, false], ['Bara kablarna', false, true], ['Bara lån och garanterat pris', true, false], ['Båda', true, true]].map(([name, aid, cables]) => {
+    const r = on.map(f => economy(f, { aid, cables })), sum = k => r.reduce((s, e) => s + e[k], 0) * S.q / 100, b = aid === S.aid && cables === S.cables ? ['<b>', '</b>'] : ['', '']
+    return `<tr>${[name, `${r.filter(e => e.win).length} av ${on.length}`, aid ? nf(sum('state')) + ' mdr kr' : '–', cables ? nf(sum('grid')) + ' mdr kr' : '–'].map(x => `<td>${b[0]}${x}${b[1]}</td>`).join('')}</tr>` }).join('')}</tbody>`
+  const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
+  const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
+  $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${S.aid ? 'med stöd' : 'utan stöd'}`, N)}</tr></tbody>`
+  $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) })
+  renderFarmMoney()
+}
+function renderFarmMoney() { // the chosen farm's own sums
+  const el = $('farmmoney'); if (!el || !money || !S.sel) return
+  const f = byId(S.sel), e = economy(f), s = seaOf(f), pc = v => v === null ? 'pengarna kommer inte tillbaka' : nf(v * 100, 1) + ' % per år'
+  el.innerHTML = `<h3>Hade den gått ihop ${aidText()}?</h3><dl><div><dt>Kostar</dt><dd>${nf(e.cost)} öre/kWh</dd></div><div><dt>Får</dt><dd>${nf(e.price)} öre/kWh</dd></div><div><dt>Resultat</dt><dd>${signed(e.year, 1)} mdr kr/år</dd></div></dl>
+    <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" id="tomoney">Ändra stödet</a></p>`
+  $('tomoney').onclick = ev => { ev.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
+}
 function renderFarms() {
   const rows = [...farms].sort((a, b) => S.wind ? S.wind.farm[b.id].now - S.wind.farm[a.id].now : b.mw - a.mw)
   const tr = f => { const w = S.wind?.farm[f.id]; return `<tr data-id="${f.id}" class="${f.paused ? 'paused ' : ''}${counted(f) ? '' : 'off'}"><td><div class="fcell"><input type="checkbox" ${counted(f) ? 'checked' : ''} aria-label="Räkna med ${esc(f.name)}"><div><button class="name">${esc(f.name)}</button><span class="sub">${f.zone}, ${f.turbines} verk${sum.groups.some(g => g.includes(f.id)) ? ', överlappar' : ''}${f.paused ? `, pausad ${longDate(f.paused.date, MONTH)}` : ''}</span></div></div></td><td>${w ? nf(w.v, 1) + ' m/s' : '–'}</td><td>${w ? nf(w.now) : '–'}<span class="meter"><i style="width:${w ? w.now / f.mw * 100 : 0}%"></i></span></td><td>${w ? nf(w.today / 1000, 1) : '–'}</td></tr>` }
@@ -263,7 +288,7 @@ function renderFarms() {
 }
 function recount() { // after a change in which farms count; the farm table is updated in place so focus stays put
   $('farms').querySelectorAll('tr[data-id]').forEach(r => { const on = S.on.has(r.dataset.id); r.classList.toggle('off', !on); r.querySelector('input').checked = on })
-  renderTotals(); renderPrices(); renderYear(); if (S.sel) $('detail').querySelector('input').checked = S.on.has(S.sel); draw()
+  renderTotals(); renderPrices(); renderYear(); renderMoney(); if (S.sel) $('detail').querySelector('input').checked = S.on.has(S.sel); draw()
 }
 function toggle(id, on) { on ? S.on.add(id) : S.on.delete(id); recount() }
 const PRESET = { distinct: () => refused.filter(f => !sum.overlap[f.id]), all: () => refused, none: () => [] }
@@ -272,7 +297,7 @@ const renderAll = () => { renderDay(); renderTotals(); renderPrices(); renderYea
 
 function lineChart(el, o) {
   const w = Math.max(260, el.clientWidth), h = 150, L = 34, R = 8, T = 22, B = 20, n = o.x.length, end = 24
-  const hi = Math.max(1, ...o.series.flatMap(s => s.y)), lo = Math.min(0, ...o.series.flatMap(s => s.y)), raw = (hi - lo) / 3, m = 10 ** Math.floor(Math.log10(raw)), stp = [1, 2, 5, 10].map(a => a * m).find(a => a >= raw), top = Math.ceil(hi / stp) * stp, bot = Math.floor(lo / stp) * stp
+  const hi = Math.max(1, o.max ?? 0, ...o.series.flatMap(s => s.y)), lo = Math.min(0, ...o.series.flatMap(s => s.y)), raw = (hi - lo) / 3, m = 10 ** Math.floor(Math.log10(raw)), stp = [1, 2, 5, 10].map(a => a * m).find(a => a >= raw), top = Math.ceil(hi / stp) * stp, bot = Math.floor(lo / stp) * stp
   const x = v => L + (w - L - R) * v / end, y = v => T + (h - T - B) * (1 - (v - bot) / (top - bot)), ticks = []; for (let v = bot; v <= top + 1e-9; v += stp) ticks.push(v)
   const line = s => s.y.map((v, i) => o.step ? `${i ? 'H' : 'M'}${x(o.x[i]).toFixed(1)}${i ? 'V' : ' '}${y(v).toFixed(1)}` + (i === n - 1 ? `H${x(end)}` : '') : `${i ? 'L' : 'M'}${x(o.x[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('')
   const legend = o.series.length > 1 ? o.series.map((s, i) => `<g transform="translate(${w - R - (i ? 100 : 178)},8)"><line x2="14" stroke="${s.color}" stroke-width="2.5"/><text x="19" y="4">${s.name}</text></g>`).join('') : ''
@@ -303,23 +328,29 @@ async function refresh() {
   if (!S.price || !S.wind) { $('prices').innerHTML = '<p class="note">Elpriset kan inte visas just nu.</p>'; $('pricechart').innerHTML = $('hours').innerHTML = $('range').textContent = '' }
   renderAll()
 }
+let stopPage = null
 function route() {
-  const doc = location.hash === '#metod'; $('metod').hidden = !doc; $('app').hidden = doc
-  if (doc) { $('metod').innerHTML = methodPage({ farms, sum, nf, esc, powerShare, losses: OTHER_LOSSES, newPrice }); scrollTo(0, 0); $('metod').querySelector('h1').focus() }
+  const page = ['metod', 'havsvind'].find(p => location.hash === '#' + p), o = { farms, sum, days, land, nf, esc, css, longDate, lineChart, powerShare, losses: OTHER_LOSSES, newPrice }
+  stopPage?.(); stopPage = null; $('app').hidden = !!page; $('metod').hidden = page !== 'metod'; $('havsvind').hidden = page !== 'havsvind'
+  if (!page) return
+  const el = $(page); el.innerHTML = (page === 'metod' ? methodPage : windPage)(o); if (page === 'havsvind') stopPage = startWindPage(el, o)
+  scrollTo(0, 0); el.querySelector('h1').focus({ preventScroll: true })
 }
-const [a, l, s, y] = await Promise.all(['farms', 'land', 'summary', 'year'].map(n => get(`data/${n}.json`)))
-farms = a.farms; refused = farms.filter(f => !f.paused); paused = farms.filter(f => f.paused); approved = a.approved; land = l; sum = s; year = unpack(y)
+const [a, l, s, y, d] = await Promise.all(['farms', 'land', 'summary', 'year', 'days'].map(n => get(`data/${n}.json`)))
+farms = a.farms; refused = farms.filter(f => !f.paused); paused = farms.filter(f => f.paused); approved = a.approved; land = l; sum = s; year = unpackYear(y); days = d
 farms.forEach(f => { f.path = path(f.rings); f.box = box(f.rings.flat()) }); approved.forEach(p => p.path = path(p.rings)); landPath = path(land.flatMap(c => c.rings))
 usePreset('distinct'); theme(); mapEvents(); new ResizeObserver(resize).observe(cv)
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); draw() })
 const showQ = () => { $('q').value = S.q; $('qv').textContent = S.q + ' %'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === S.q)) }
-const setQ = q => { S.q = q; showQ(); renderTotals(); renderPrices(); renderYear() } // the slider and the buttons by the prices
+const setQ = q => { S.q = q; showQ(); renderTotals(); renderPrices(); renderYear(); renderMoney() } // the slider and the buttons by the prices
 $('q').oninput = e => setQ(+e.target.value); document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(+b.dataset.q)); showQ()
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
 $('paused').onchange = e => { paused.forEach(f => e.target.checked ? S.on.add(f.id) : S.on.delete(f.id)); recount() }
+$('aid').onchange = e => { S.aid = e.target.checked; renderMoney() }; $('cables').onchange = e => { S.cables = e.target.checked; renderMoney() }
+$('jump').onclick = e => { e.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
 $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
 $('prev').onclick = () => setDay(shift(S.date ?? today(), -1)); $('next').onclick = () => setDay(shift(S.date, 1))
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderTotals(); renderPrices() }, 150) })
 addEventListener('hashchange', () => { route(); if (!$('app').hidden) renderAll() }); route()
-renderDay(); renderTotals(); renderYear(); renderFarms(); await refresh(); setInterval(() => { if (!S.date) refresh() }, 15 * 60e3)
+renderDay(); renderTotals(); renderYear(); renderMoney(); renderFarms(); await refresh(); setInterval(() => { if (!S.date) refresh() }, 15 * 60e3)

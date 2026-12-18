@@ -46,7 +46,7 @@ from Nix), run `unset DEVELOPER_DIR SDKROOT` first.
 | `src/llms.txt` | the [llms.txt](https://llmstxt.org) summary for AI assistants; `build.sh` swaps in `SITE_URL` |
 | `src/site.js`, `src/site.css` | website only: the support link and the optional extra scroll line |
 | (`web/guides.html`) | the step-by-step guides for every setup, copied like the rest of `web/`; `build.sh` gives it its own description tags and canonical address (`<site>/guides.html`) |
-| (`havsvind/`) | the offshore wind site at `/wind` (in Swedish, separate from the demos): `build.sh` bundles it into `wind.html` with `node`, and the CloudFront function answers `/wind` with it |
+| (`havsvind/`) | the offshore wind site at `/wind` (in Swedish, separate from the demos): `build.sh` bundles it into `wind.html` with `node`, and the CloudFront function answers `/wind` with it. Its review page, with every input and formula, is `wind-calculation.html` at `/wind/calculation`: not linked, not in the sitemap and `noindex`, but open to anyone with the address |
 | `config.example.json` | the site's settings; copy to `config.json` |
 | `src/site.js` feature box | the one-line feature request at the bottom of the panel; posts to pi.ufoscene.net `/ideas` (`ideasUrl` in config.json, `""` turns it off) |
 | `src/site.js` party photos | **📸 Party photo** in the panel: a photo and a one-line greeting (140 characters), shrunk in the browser to 2048 px and posted to pi.ufoscene.net `/party-photos`, which strips EXIF/GPS, makes a thumbnail and shows it at once; the latest 12 show as a strip, loaded only when the panel opens. The admin deletes photos under `/admin#party-photos`, and approves the ones that may go into the demos: every 3 minutes, while a demo runs and *show artist pictures* is on, one approved photo (`/party-photos.json?approved=1`) gets its own picture part with `#UFOSCENE PARTY: <greeting>` as the credit (try `ufo.showPartyPhoto()` in the console). `partyPhotosUrl` in config.json changes the address, `""` turns it off |
@@ -343,6 +343,7 @@ logged and nothing is stored in the browser, so the counts are views, not unique
 | `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `musikhjalpen` | the show's own address |
 | `missing` | anything else (the 404 page) |
 | `wind` | `/wind` |
+| `wind-calculation` | `/wind/calculation` |
 
 `/callback`, where the Spotify login returns, is not counted again. Neither are browsers driven
 by automation (`navigator.webdriver`); a prerendered page counts only once it is shown.

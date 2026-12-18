@@ -1,4 +1,5 @@
 // The documentation page (#metod). Numbers come from the same data files and model as the site.
+import { SUPPORT, LIFE, COST, NUCLEAR, nuclearEconomy } from './economy.js'
 export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, newPrice }) {
   const farms = every.filter(f => !f.paused), stopped = every.filter(f => f.paused), day = d => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
   const Z = ['SE1', 'SE2', 'SE3', 'SE4'], pc = (v, d = 0) => nf((1 - Math.exp(v)) * 100, d), o = sum.observed, L = 1 - losses
@@ -6,7 +7,7 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
   const coef = (z, k) => sum.coef[z][k] ? `${pc(sum.coef[z][k])} % (${span(sum.coef[z][k + '_range'])})` : 'ingen'
   return `<p><a href="#">← Tillbaka till kartan</a></p>
 <h1 tabindex="-1">Så räknar vi</h1>
-<p>Sidan svarar på två frågor: hur mycket el de nekade havsvindparkerna skulle ha kunnat producera i den vind som faktiskt blåste, och hur mycket lägre elpriset då kunde ha varit. Produktionen kan vi räkna ut ganska säkert. Priset är betydligt osäkrare.</p>
+<p>Sajten svarar på tre frågor: hur mycket el de nekade havsvindparkerna skulle ha kunnat producera i den vind som faktiskt blåste, hur mycket lägre elpriset då kunde ha varit, och om parkerna hade lönat sig. Produktionen kan vi räkna ut ganska säkert. Priset och lönsamheten är betydligt osäkrare.</p>
 
 <h2>1. Parkerna</h2>
 <p>Listan kommer från Regeringskansliets förteckning över ansökningar om havsbaserad vindkraft. Vi tar med de 26 som fick avslag mellan juli 2023 och juli 2026.</p>
@@ -67,7 +68,6 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 <li>att elanvändning och export ökar när elen blir billig</li>
 <li>att vattenkraften sparar vatten, vilket kan sänka priset även när det inte blåser</li>
 <li>hur mycket el ledningarna mellan elområdena och till grannländerna klarar, och att elnätet kan byggas ut. Med så mycket ny vindkraft blir det oftare fullt, så el från parkerna i norr hade ibland inte kommit fram</li>
-<li>eventuellt statligt stöd, som någon måste betala</li>
 <li>att färre parker byggs om priserna blir för låga</li>
 </ul>
 
@@ -86,10 +86,30 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 <li>Området för Kriegers Flak kommer från EMODnet, där det står under Danmark. Vi räknar med det högsta antalet verk, 50. Grannparkerna på den danska och tyska sidan skymmer en del vind, och det räknar vi inte med.</li>
 </ul>
 
-<h2>10. Alla nekade parker och källor</h2>
+<h2>10. Hade det lönat sig?</h2>
+<p>Simuleringen jämför vad elen från varje park kostar med vad parken får betalt. Du kan slå på två sorters stöd:</p>
+<ul>
+<li><b>Samma stöd som ny kärnkraft.</b> Enligt regeringens förslag lånar staten ut ${nf(SUPPORT.loan * 100)} % av bygget till låg ränta. Staten garanterar också ett pris på ${SUPPORT.strike} öre/kWh i ${SUPPORT.years} år. Garantin betalar skillnaden mellan ${SUPPORT.strike} öre och årets medelpris i elområdet. Blir elen dyrare än så betalar bolaget till staten.</li>
+<li><b>Staten betalar kablarna.</b> Då försvinner transformatorstationen och kabeln till land ur bolagets kostnad. Det liknar det som var planerat innan uppdraget togs bort 2023.</li>
+</ul>
+<p><b>Kostnaden</b> kommer från Energistyrelsen i Danmark. Den beror på havsdjupet och avståndet till land. Ner till ${COST.maxDepth} meter räknar vi med att verken står på botten. Är det djupare måste de flyta, och ett flytande fundament kostar ungefär fem gånger så mycket. Drift ingår, liksom ${LIFE} års livslängd.</p>
+<p><b>Avkastningen</b> ingår också i kostnaden. Utan stöd räknar vi med ${nf(SUPPORT.needWithout * 100, 1)} % per år utöver inflationen, med stöd ${nf(SUPPORT.need * 100)} %. Den lägre nivån är regeringens antagande för kärnkraft, eftersom staten tar över en del av risken.</p>
+<p><b>Havsvind får inte hela ${SUPPORT.strike} öre med garantin.</b> Elen är billigare än vanligt när det blåser, och garantin följer årets medelpris. Kärnkraft påverkas inte på samma sätt.</p>
+<p><b>Därför kan fler parker gå ihop när mer byggs.</b> Priset faller då för alla, och garantin fyller på. Det är staten som betalar, och kostnaden per år växer snabbt.</p>
+<p><b>Jämförelsen med kärnkraft</b> bygger på regeringens eget exempel, ${nf(NUCLEAR.capex)} miljoner kronor per MW och ett elpris på ${NUCLEAR.market} öre. Vår beräkning ger ${nf(nuclearEconomy(true).project * 100, 1)} % avkastning med stödet, och regeringen räknade med 4 %. De verkliga villkoren för det första avtalet är inte offentliga i alla delar.</p>
+<p>Det här är det osäkraste på sajten:</p>
+<ul>
+<li>Vi använder det senaste årets elpriser för hela livslängden.</li>
+<li>Många parker ligger nära gränsen. Blir bygget 10 % dyrare går betydligt färre ihop.</li>
+<li>Kostnader för rivning, is, svår botten och elnätet på land ingår inte.</li>
+<li>Staten får inte tillbaka något i beräkningen, men lägre elpriser är en vinst för dem som köper el. Den räknar vi inte in.</li>
+</ul>
+<p>Källor: <a href="https://www.regeringen.se/contentassets/06039e8504de48ad83de3829d101d6f9/finansiering-och-riskdelning-vid-investeringar-i-ny-karnkraft-prop.-202425150.pdf">regeringens proposition om kärnkraft</a>, <a href="https://ens.dk/en/analyses-and-statistics/technology-data-generation-electricity-and-district-heating">danska Energistyrelsens kostnadskatalog</a>, <a href="https://emodnet.ec.europa.eu/en/bathymetry">havsdjup från EMODnet</a> och <a href="https://lup.lub.lu.se/student-papers/record/9200319/file/9200432.pdf">en studie från Lunds universitet</a>.</p>
+
+<h2>11. Alla nekade parker och källor</h2>
 <div class="scroll"><table><thead><tr><th>Park</th><th>Verk</th><th>MW</th><th>MW per verk</th><th>Planerat, TWh/år</th><th>Modellen, TWh</th><th>Källa</th></tr></thead><tbody>${[...farms].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(f => `<tr><td>${esc(f.name)}</td><td>${f.turbines}</td><td>${nf(f.mw)}${f.basis === 'assumed' ? '*' : ''}</td><td>${nf(f.unit, f.unit % 1 ? 1 : 0)}</td><td>${[...new Set(f.twh)].map(x => nf(x, x % 1 ? 1 : 0)).join('–')}</td><td>${nf(sum.year[f.id], 1)}</td><td><a href="${esc(f.url)}">länk</a></td></tr>`).join('')}</tbody></table></div>
 <p>* Antagen kapacitet. ”Modellen” gäller december 2025 – november 2026.</p>
-<h2>11. Datakällor</h2>
+<h2>12. Datakällor</h2>
 <ul>
 <li><a href="https://open-meteo.com/">Open-Meteo</a>: vind, nu och bakåt i tiden</li>
 <li><a href="https://www.elprisetjustnu.se/">Elpriset just nu.se</a>: elpriser för dagen och valda dagar</li>

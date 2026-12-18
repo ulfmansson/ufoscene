@@ -66,6 +66,22 @@ export function farmMW(farm, v, dir) {
   return (at(d0) * (1 - fd) + at(d1) * fd) * farm.mw * (1 - OTHER_LOSSES)
 }
 
+// year.json: n steps of three hours, output per farm as a share of capacity (0-250) and price per area (0.1 EUR/MWh), packed as base64.
+export function unpackYear(y) {
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), o = { n: y.n, cf: {}, price: {} }
+  for (const k in y.cf) o.cf[k] = bytes(y.cf[k]); for (const z in y.price) o.price[z] = new Int16Array(bytes(y.price[z]).buffer)
+  return o
+}
+// The past year's prices per area, EUR/MWh, if a share q of these farms had existed.
+export function yearSeries(year, farms, q, coef) {
+  const out = {}; for (const z in year.price) out[z] = new Float64Array(year.n)
+  for (let i = 0; i < year.n; i++) {
+    let n = 0, s = 0; if (q) for (const f of farms) { const x = year.cf[f.id][i] * f.mw / 250000 * q; f.group === 'N' ? n += x : s += x }
+    for (const z in out) out[z][i] = newPrice(year.price[z][i] / 10, z, n, s, coef)
+  }
+  return out
+}
+
 // Price: each extra GW lowers the price by a measured percentage (see scripts/fit-price.py).
 // north = farms feeding SE1/SE2, south = farms feeding SE3/SE4. Negative prices are left alone.
 export function newPrice(price, zone, gwNorth, gwSouth, coef) {
