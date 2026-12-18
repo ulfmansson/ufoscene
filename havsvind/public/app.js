@@ -3,7 +3,18 @@ import { farmEconomy, nuclearEconomy, income, seaOf, mostProfitable } from './ec
 import { methodPage } from './metod.js'
 import { windPage, startWindPage } from './windpage.js'
 const $ = id => document.getElementById(id), ZONES = ['SE1', 'SE2', 'SE3', 'SE4'], TZ = 'Europe/Stockholm'
-const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(`${new URL(u, location).host} svarade ${r.status}`); return r.json() }
+const get = async u => { const r = await fetch(u); if (!r.ok) throw Object.assign(Error(`${new URL(u, location).host} svarade ${r.status}`), { status: r.status }); return r.json() }
+const TEMPORARY = [500, 502, 503, 504], WAITS = [1000, 3000] // server errors that pass, and the milliseconds before the second and third try
+// Like get, but a lost connection or a temporary server error is tried again, twice at most.
+// `retry()` is called before and after each wait. It returns false when the answer is no longer wanted.
+async function getWithRetry(u, retry) {
+  for (let i = 0; ; i++) {
+    try { return await get(u) } catch (e) {
+      if (i >= WAITS.length || !(e instanceof TypeError || TEMPORARY.includes(e.status)) || !retry()) throw e
+      await new Promise(f => setTimeout(f, WAITS[i])); if (!retry()) throw e
+    }
+  }
+}
 const nf = (v, d = 0) => v.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d })
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const compass = d => ['nordlig', 'nordostlig', 'ostlig', 'sydostlig', 'sydlig', 'sydvästlig', 'västlig', 'nordvästlig'][Math.round(d / 45) % 8]
@@ -26,8 +37,8 @@ const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0
 const VARS = 'wind_speed_120m,wind_speed_180m,wind_direction_120m', UNITS = '&wind_speed_unit=ms&timezone=Europe%2FStockholm'
 const places = (list = farms) => 'latitude=' + list.map(f => f.c[1]) + '&longitude=' + list.map(f => f.c[0])
 const LIVE = 'https://api.open-meteo.com/v1/forecast?', PAST = 'https://historical-forecast-api.open-meteo.com/v1/forecast?'
-async function loadWind(date) {
-  const d = await get(date ? `${PAST}${places()}&hourly=${VARS}&start_date=${date}&end_date=${date}${UNITS}` : `${LIVE}${places()}&current=${VARS}&hourly=${VARS}&forecast_days=1${UNITS}`)
+async function loadWind(date, retry) {
+  const d = await getWithRetry(date ? `${PAST}${places()}&hourly=${VARS}&start_date=${date}&end_date=${date}${UNITS}` : `${LIVE}${places()}&current=${VARS}&hourly=${VARS}&forecast_days=1${UNITS}`, retry)
   const n = d[0].hourly.time.length, w = { hours: n, farm: {}, pos: n }
   if (!date) { w.time = d[0].current.time.slice(11); const [h, m] = w.time.split(':').map(Number); w.pos = h + m / 60 }
   farms.forEach((f, i) => {
@@ -43,8 +54,8 @@ async function loadWind(date) {
 }
 const soFar = (a, pos) => a.reduce((s, x, i) => s + x * Math.max(0, Math.min(1, pos - i)), 0)
 const priceUrl = (date, z) => `https://www.elprisetjustnu.se/api/v1/prices/${date.slice(0, 4)}/${date.slice(5)}_${z}.json`
-async function loadPrices(date) {
-  const all = await Promise.all(ZONES.map(z => get(priceUrl(date, z))))
+async function loadPrices(date, retry) {
+  const all = await Promise.all(ZONES.map(z => getWithRetry(priceUrl(date, z), retry)))
   return Object.fromEntries(ZONES.map((z, i) => [z, all[i].map(r => ({ t: Date.parse(r.time_start), e: Date.parse(r.time_end), p: r.SEK_per_kWh * 100 }))]))
 }
 function added(k, list = farms.filter(counted)) { // GW fed into the north and south in hour k, or now / on average over the chosen day
@@ -389,13 +400,14 @@ async function refresh() {
   if (S.loaded !== date) { // another day: no figures from the old one under the new date
     $('app').classList.add('loading'); $('error').hidden = true; $('gw').textContent = '–'; $('nowtext').textContent = 'Hämtar vind och elpriser…'
   }
-  const r = await Promise.allSettled([loadWind(date), loadPrices(date ?? today())])
+  const retry = () => { if (me !== job) return false; if (S.loaded !== date) $('nowtext').textContent = 'Det tar längre tid än vanligt. Vi försöker igen …'; return true } // a service that fails gets two more tries before the error is shown
+  const r = await Promise.allSettled([loadWind(date, retry), loadPrices(date ?? today(), retry)])
   if (me !== job) return // another day was chosen meanwhile
   r.forEach(x => x.reason && console.error(x.reason))
   const bad = r.map((x, i) => x.status === 'rejected' && ['vinddata', 'elpriser'][i]).filter(Boolean), e = $('error')
   S.wind = r[0].value ?? (S.loaded === date ? S.wind : null); S.price = r[1].value ?? (S.loaded === date ? S.price : null); S.loaded = date; $('app').classList.remove('loading')
   e.hidden = !bad.length
-  if (bad.length) { e.innerHTML = `Det gick inte att hämta ${bad.join(' och ')}.<button>Försök igen</button>`; e.querySelector('button').onclick = refresh }
+  if (bad.length) { e.innerHTML = `Det gick inte att hämta ${bad.join(' och ')}.<button>Försök igen</button>`; e.querySelector('button').onclick = ev => { ev.target.disabled = true; ev.target.textContent = 'Hämtar …'; refresh() } }
   if (!S.wind) { turb = null; $('gw').textContent = '–'; $('nowtext').textContent = 'Utan vinddata går det inte att räkna ut något.'; $('daychart').innerHTML = '' }
   if (!S.price || !S.wind) { $('prices').innerHTML = '<p class="note">Elpriset kan inte visas just nu.</p>'; $('pricechart').innerHTML = $('hours').innerHTML = $('range').textContent = ''; $('rangewarn').hidden = true }
   renderAll()
