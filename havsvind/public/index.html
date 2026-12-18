@@ -15,14 +15,14 @@
     <div class="zoom"><button id="zin" aria-label="Zooma in">+</button><button id="zout" aria-label="Zooma ut">−</button><button id="zall" aria-label="Visa hela Sverige">Allt</button></div>
     <div class="legend">
       <div class="ramp"><span>0 %</span><i id="ramp"></i><span id="ramplabel">100 % av kapaciteten</span></div>
-      <div class="keys"><span><i class="k over"></i>Inte medräknad</span><span><i class="k ok"></i>Fick tillstånd</span></div>
+      <div class="keys"><span><i class="k over"></i>Inte medräknad</span><span><i class="k paused"></i>Hade tillstånd, pausad</span><span><i class="k ok"></i>Fick tillstånd</span></div>
     </div>
     <div id="tip" class="tip" hidden></div>
   </section>
   <div class="panel">
     <header>
       <h1>Havsvinden som Tidö sade nej till</h1>
-      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. <a href="#metod">Så räknar vi</a></p>
+      <p>Regeringen 2022–2026 avslog 26 ansökningar om vindkraftparker till havs. Här ser du vad de skulle ha kunnat producera, om de hade funnits. I lila visas två parker som fick tillstånd men pausades, bland annat för att staten inte längre betalar elnätet till havs. <a href="#metod">Så räknar vi</a></p>
     </header>
     <div id="error" class="error" hidden></div>
     <section class="day">
@@ -38,6 +38,7 @@
     <section class="controls">
       <h2>Vilka parker ska räknas med?</h2>
       <div class="seg" role="group" aria-label="Snabbval"><button data-set="distinct">20 utan överlapp</button><button data-set="all">Alla 26</button><button data-set="none">Inga</button></div>
+      <label class="check extra"><input type="checkbox" id="paused"><span><i class="k paused"></i>Ta med Kriegers Flak och Vidar, som hade tillstånd men pausades</span></label>
       <p class="note">Bocka för eller ur enskilda parker i <a href="#parker" id="tolist">listan längre ned</a>.</p>
       <p id="overlap" class="note warn" hidden></p>
       <label for="q">Så stor del av dem byggs <output id="qv">100 %</output></label>
@@ -70,6 +71,7 @@
           <li><b>Parkerna hade inte varit i drift i dag.</b> De planerade startår vi har hittat är 2030 eller senare, och alla hade kanske inte fått finansiering.</li>
           <li><b>Vissa ansökningar gäller samma hav.</b> Därför räknas 20 parker med från början: den med störst planerad produktion i varje grupp som överlappar.</li>
           <li><b>Därför fick de nej.</b> 2024 och 2026 var huvudskälet försvarets intressen. Långgrund föll på det kommunala vetot och Stora Middelgrund på natur och sjöfart. Samma regering gav fem andra parker tillstånd.</li>
+          <li><b>Därför pausades två med tillstånd.</b> Från 2022 skulle Svenska kraftnät bygga ut stamnätet till havs. Regeringen tog bort uppdraget 2023, så bolagen får betala anslutningen själva. Vattenfall angav det som ett huvudskäl när Kriegers Flak och Vidar stoppades. <a href="#metod">Mer om de två parkerna</a></li>
         </ul>
       </details>
       <p><a href="#metod">Läs hur allt räknas ut, hur vi har kontrollerat det och vad som är osäkert</a></p>

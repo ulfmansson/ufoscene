@@ -2,6 +2,8 @@
 
 Shows the 26 offshore wind farm applications refused by the 2022–2026 government, what they could have
 produced in the wind right now or on a chosen past day, and the estimated effect on the price in SE1–SE4.
+Two farms that had a permit but were paused, with the missing state-paid offshore grid as a main reason, are shown in purple and
+count only if the viewer chooses so. They are the `PAUSED` list in `scripts/build-farms.mjs`; every "26" on the site leaves them out.
 Viewers choose which farms count. The site is in Swedish; how everything is calculated is explained on
 the site itself under "Så räknar vi" (`public/metod.js`).
 
