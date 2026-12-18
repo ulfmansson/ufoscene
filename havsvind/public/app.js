@@ -14,7 +14,7 @@ const shift = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOStr
 const longDate = (d, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(d + 'T12:00Z').toLocaleDateString('sv-SE', { timeZone: 'UTC', ...o })
 const MONTH = { month: 'long', year: 'numeric' }, DAY = { day: 'numeric', month: 'long', year: 'numeric' }
 // date: null = live. on: the farms that count. aid, cables: the support in the profit simulation.
-const S = { on: new Set(), q: 100, aid: true, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null }
+const S = { on: new Set(), q: 100, aid: true, cables: true, zone: 'SE3', sel: null, wind: null, price: null, date: null, color: 'power', pick: null }
 let farms = [], refused = [], paused = [], approved = [], land = [], sum = null, year = null, days = null, job = 0
 
 const counted = f => S.on.has(f.id)
@@ -71,7 +71,17 @@ const home = () => { const l = document.querySelector('.legend'); fit(box([[10, 
 const sx = l => view.x + view.k * X(l), sy = l => view.y + view.k * Y(l)
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 const ramp = (t, f) => { const a = hex(f.paused ? C.plo : C.lo), b = hex(f.paused ? C.phi : C.hi); t = Math.max(0, Math.min(1, t)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})` }
-function theme() { for (const n of ['lo', 'hi', 'land', 'sea', 'coast', 'ink', 'ink2', 'base', 'accent', 'card', 'plo', 'phi', 'paused']) C[n] = css('--' + n) }
+// Result in öre/kWh to colour. Green earns, orange loses, with a clear step at zero. The square root keeps small differences near zero visible.
+const FULL = 100, mix = (a, b, t) => `rgb(${hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t))})`
+const rampAt = (win, t) => { const k = win ? 'win' : 'loss'; return t < .5 ? mix(C[k + 1], C[k + 2], t * 2) : mix(C[k + 2], C[k + 3], t * 2 - 1) }
+const profitColor = e => rampAt(e.win, Math.sqrt(Math.min(1, Math.abs(e.margin) / FULL)))
+function renderLegend() {
+  const p = S.color === 'profit', at = i => rampAt(i >= 0, Math.abs(i) / 8)
+  document.querySelector('.ramp').hidden = p; $('profitramp').hidden = $('terms').hidden = !p
+  $('profitramp').querySelector('i').style.background = `linear-gradient(90deg,${[-8, -6, -4, -2, -1e-9].map(i => `${at(i)} ${50 + i * 6.25}%`)},${[0, 2, 4, 6, 8].map(i => `${at(i)} ${50 + i * 6.25}%`)})`
+  document.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.color === S.color))
+}
+function theme() { for (const n of ['win1', 'win2', 'win3', 'loss1', 'loss2', 'loss3', 'lo', 'hi', 'land', 'sea', 'coast', 'ink', 'ink2', 'base', 'accent', 'card', 'plo', 'phi', 'paused']) C[n] = css('--' + n) }
 function resize() { const r = cv.getBoundingClientRect(), first = !W, cx = (W / 2 - view.x) / view.k, cy = (Hh / 2 - view.y) / view.k; W = r.width; Hh = r.height; const d = devicePixelRatio || 1; cv.width = W * d; cv.height = Hh * d; if (first) home(); else { view.x = W / 2 - cx * view.k; view.y = Hh / 2 - cy * view.k; draw() } }
 let queued = false
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint() }) } }
@@ -82,26 +92,29 @@ function paint() {
   const world = () => ctx.setTransform(d * k, 0, 0, d * k, d * view.x, d * view.y)
   world(); ctx.fillStyle = C.land; ctx.fill(landPath); ctx.strokeStyle = C.coast; ctx.lineWidth = .8 / k; ctx.setLineDash([]); ctx.stroke(landPath)
   ctx.setLineDash([5 / k, 4 / k]); ctx.strokeStyle = C.base; ctx.lineWidth = 1.3 / k; for (const a of approved) ctx.stroke(a.path)
-  const line = f => f.paused ? C.paused : C.accent, order = [...farms].sort((a, b) => counted(a) - counted(b) || b.km2 - a.km2)
+  const profit = S.color === 'profit' && money, line = f => f.paused ? C.paused : profit && !economy(f).win ? C.loss2 : C.accent, order = [...farms].sort((a, b) => counted(a) - counted(b) || b.km2 - a.km2)
   for (const f of order) {
     const w = S.wind?.farm[f.id], on = counted(f), act = f.id === S.sel || f.id === hover?.id, detail = f.id === S.sel && turb
-    ctx.globalAlpha = detail ? .16 : on ? .9 : f.paused ? .65 : .28; ctx.fillStyle = w ? ramp(w.now / f.mw, f) : C.base; ctx.fill(f.path)
+    ctx.globalAlpha = detail ? .16 : on || profit ? .92 : f.paused ? .65 : .28; ctx.fillStyle = profit ? profitColor(economy(f)) : w ? ramp(w.now / f.mw, f) : C.base; ctx.fill(f.path)
     ctx.globalAlpha = 1; ctx.setLineDash(on ? [] : [1.5 / k, 3 / k]); ctx.strokeStyle = act ? C.ink : line(f); ctx.lineWidth = (act ? 2.2 : 1.2) / k; ctx.stroke(f.path)
   }
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.setLineDash([])
   for (const f of farms) { // individual turbines once there is room for them
     const gap = f.spacing / 111.2 / Math.cos(f.c[1] * Math.PI / 180) * k; if (gap < 5 && f.id !== S.sel) continue
     const r = Math.max(1.4, Math.min(6, gap * .26)), own = f.id === S.sel && turb
-    f.pts.forEach((p, i) => { const x = sx(p[0]), y = sy(p[1]); if (x < -9 || y < -9 || x > W + 9 || y > Hh + 9) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = own ? ramp(turb.mw[i] / (f.unit * (1 - OTHER_LOSSES)), f) : C.card; ctx.fill(); if (own) { ctx.lineWidth = hover?.t === i ? 2.5 : .8; ctx.strokeStyle = hover?.t === i ? C.ink : line(f); ctx.stroke() } })
+    f.pts.forEach((p, i) => { const x = sx(p[0]), y = sy(p[1]); if (x < -9 || y < -9 || x > W + 9 || y > Hh + 9) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = own && profit ? profitColor(economy(f)) : own ? ramp(turb.mw[i] / (f.unit * (1 - OTHER_LOSSES)), f) : C.card; ctx.fill(); if (own) { ctx.lineWidth = hover?.t === i ? 2.5 : .8; ctx.strokeStyle = hover?.t === i ? C.ink : line(f); ctx.stroke() } })
   }
   const used = [], free = b => b[0] > 2 && b[2] < W - 2 && !used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])
   ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
   const text = (s, x, y, font, color, halo, dot, left = 7, west) => { ctx.font = font; const tw = ctx.measureText(s).width; for (const [ox, oy] of dot ? west ? [[-tw - left, 0], [7, 0]] : [[7, 0], [-tw - left, 0]] : [[-tw / 2, 0], [-tw / 2, -14], [-tw / 2, 14]]) { const b = [x + ox - 3, y + oy - 8, x + ox + tw + 3, y + oy + 8]; if (!free(b)) continue; used.push(b); ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(s, x + ox, y + oy); ctx.fillStyle = color; ctx.fillText(s, x + ox, y + oy); return true } }
   const F = '-apple-system,"Segoe UI",Roboto,sans-serif'
+  const tag = f => f.name + (profit ? ' ' + signed(economy(f).margin) : ''), rest = []
   for (const f of [...farms].sort((a, b) => (b.id === S.sel) - (a.id === S.sel) || (b.id === hover?.id) - (a.id === hover?.id) || counted(b) - counted(a) || b.mw - a.mw)) {
-    if (f.id === S.sel && turb) { const b = f.box; text(f.name, view.x + k * (b[0] + b[2]) / 2, view.y + k * b[1] - 14, `600 14px ${F}`, C.ink, C.sea); continue }
-    if (k > 45 || f.id === hover?.id || f.mw > 3000 || f.paused) { const b = f.box, right = view.x + k * b[2] + 4, y = view.y + k * (b[1] + b[3]) / 2; text(f.name, right - 5, y, `600 12px ${F}`, C.ink, C.sea, true, k * (b[2] - b[0]) + 6, f.paused) } // to the west, or Kriegers Flak's name covers its neighbours
+    if (f.id === S.sel && turb) { const b = f.box; text(tag(f), view.x + k * (b[0] + b[2]) / 2, view.y + k * b[1] - 14, `600 14px ${F}`, C.ink, C.sea); continue }
+    if (k > 45 || f.id === hover?.id || f.mw > 3000 || f.paused) { const b = f.box, right = view.x + k * b[2] + 4, y = view.y + k * (b[1] + b[3]) / 2; text(tag(f), right - 5, y, `600 12px ${F}`, C.ink, C.sea, true, k * (b[2] - b[0]) + 6, f.paused) } // to the west, or Kriegers Flak's name covers its neighbours
+    else if (profit) rest.push(f)
   }
+  for (const f of rest) { const b = f.box; text(signed(economy(f).margin), view.x + k * (b[0] + b[2]) / 2, view.y + k * (b[1] + b[3]) / 2, `600 12px ${F}`, C.ink, C.sea) }
   for (const [n, a, b] of CITIES) { const x = sx(a), y = sy(b); if (x < 0 || y < 0 || x > W || y > Hh) continue; if (text(n, x, y, `12px ${F}`, C.ink2, C.land, true)) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fillStyle = C.ink2; ctx.fill() } }
 }
 function hit(px, py) {
@@ -116,7 +129,8 @@ function tip(px, py) {
   if (hover.ap) t.innerHTML = `<b>${esc(hover.ap)}</b>Fick tillstånd av samma regering. Räknas inte med här.`
   else {
     const f = byId(hover.id), w = S.wind?.farm[f.id]
-    if (!w) t.innerHTML = `<b>${esc(f.name)}</b>Ingen vinddata än`
+    if (S.color === 'profit' && money) { const e = economy(f); t.innerHTML = `<b>${esc(f.name)}: ${signed(e.margin)} öre/kWh</b>${e.win ? 'Går ihop' : 'Går inte ihop'} ${aidText()}.<br>Kostar ${nf(e.cost)}, får ${nf(e.price)} öre/kWh${counted(f) ? '' : '<br>Inte medräknad'}` }
+    else if (!w) t.innerHTML = `<b>${esc(f.name)}</b>Ingen vinddata än`
     else if (hover.t !== undefined) t.innerHTML = `<b>Vindkraftverk ${hover.t + 1} av ${f.turbines}</b>${nf(turb.mw[hover.t], 1)} MW ${S.date ? 'i snitt' : 'just nu'} i ${nf(turb.v[hover.t], 1)} m/s<br>${nf(turb.today[hover.t])} MWh ${S.date ? 'under dygnet' : 'hittills i dag'}`
     else t.innerHTML = `<b>${esc(f.name)}</b>${nf(w.now)} av ${nf(f.mw)} MW ${S.date ? 'i snitt' : 'just nu'}<br>${cap(compass(w.d))} vind, ${nf(w.v, 1)} m/s${f.paused ? `<br>Hade tillstånd, pausad ${longDate(f.paused.date, MONTH)}` : ''}${counted(f) ? '' : '<br>Inte medräknad'}`
   }
@@ -205,8 +219,10 @@ function renderDetail() {
 }
 function renderTotals() {
   const pre = [...S.on], same = (a, b) => a.length === b.length && a.every(x => b.includes(x)), own = pre.filter(id => !byId(id).paused), dis = PRESET.distinct().map(f => f.id)
-  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === 'distinct' ? same(own, dis) : b.dataset.set === 'all' ? own.length === refused.length : !pre.length))
-  const np = pre.length - own.length; $('paused').checked = np === paused.length; $('paused').indeterminate = np > 0 && np < paused.length
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', !S.pick && (b.dataset.set === 'distinct' ? same(own, dis) : b.dataset.set === 'all' ? own.length === refused.length : !pre.length)))
+  const np = pre.length - own.length; $('paused').checked = S.pick ? S.pick.paused : np === paused.length; $('paused').indeterminate = !S.pick && np > 0 && np < paused.length
+  document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pick === +S.aid)); $('pickinfo').hidden = !S.pick
+  document.querySelectorAll('[data-pickgrid]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickgrid === +S.cables))
   const clash = sum.groups.map(g => g.filter(x => S.on.has(x)).map(x => byId(x).name)).filter(g => g.length > 1), o = $('overlap')
   o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
   const twh = pre.reduce((s, id) => s + sum.year[id], 0) * S.q / 100, use = sum.observed.loadMean * 8.76
@@ -246,25 +262,39 @@ function renderDayTable() { // the whole chosen day, or the whole of today with 
   priceTable($('daytable'), q => Object.fromEntries(ZONES.map(z => [z, mean(priceSeries(z, q * 100).est)])), v => nf(v, Math.abs(v) < 10 ? 1 : 0))
 }
 // ---------- profit with and without the support that new nuclear power gets ----------
-let money = null // the past year's prices with the chosen farms, and what each farm is paid
-const economy = (f, support = S) => farmEconomy(f, { ...(money.pay[f.id] ??= income(f, year, money.prices, sum.rate)), twh: sum.year[f.id] }, support)
+let money = null // the farms that are judged together, the past year's prices with them, and what each farm is paid
+const priceWith = list => ({ list, prices: yearSeries(year, list, S.q / 100, sum.coef), pay: {} })
+// S.pick: only the profitable farms count. They are judged as part of all 20, as in the simulation, not as if they were alone.
+function judge() {
+  money = priceWith(S.pick ? [...PRESET.distinct(), ...(S.pick.paused ? paused : [])] : farms.filter(counted))
+  if (S.pick) S.on = new Set(money.list.filter(f => economy(f).win).map(f => f.id))
+}
+function renderPick() {
+  if (!S.pick) return
+  const all = money.list, won = all.filter(f => economy(f).win), n = won.length, how = `Om ${S.q} % av parkerna byggs hade`
+  if (!n) { const best = all.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin)[0]; $('pickinfo').textContent = `${how} ingen av de ${all.length} gått ihop ${aidText()}. Närmast är ${best.f.name}, som saknar ${nf(-best.e.margin)} öre/kWh.`; return }
+  const alone = priceWith(won), still = won.filter(f => economy(f, S, alone).win).length // with the others gone the electricity price is another
+  $('pickinfo').textContent = `${how} ${n} av ${all.length} gått ihop ${aidText()}.` + (still < n ? ` Om bara de ${n} byggs blir elpriset ett annat. Då går ${still || 'ingen'} av dem ihop.` : '')
+}
+const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices, sum.rate)), twh: sum.year[f.id] }, support)
 const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
 const bn = v => nf(v, v < 10 ? 1 : 0) + ' miljarder kronor', base = s => s.floating > .95 ? 'flytande' : s.floating > .05 ? `${nf(s.floating * 100)} % flytande` : 'bottenfast'
 const aidText = () => S.aid && S.cables ? 'med båda stöden' : S.aid ? 'med lån och garanterat pris' : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
 function renderMoney() {
-  money = { prices: series(S.q / 100), pay: {} }
-  const on = farms.filter(counted), all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0) * S.q / 100, N = nuclearEconomy(S.aid)
+  renderPick()
+  const on = money.list, all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0) * S.q / 100, N = nuclearEconomy(S.aid)
   $('aid').checked = S.aid; $('cables').checked = S.cables
+  document.querySelectorAll('[data-aid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.aid === +S.aid)); document.querySelectorAll('[data-grid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grid === +S.cables))
   $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop`
   const state = tot('state'), grid = tot('grid'), parts = []
   if (S.aid) parts.push(state >= 0 ? `garantin kostar ${bn(state)} per år` : `garantin ger ${bn(-state)} per år`, `lånen blir ${bn(tot('loan'))}`)
   if (S.cables) parts.push(`kablarna kostar ${bn(grid)} en gång`)
   const said = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' och ' + parts.at(-1) : parts[0]
-  $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av parkerna byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
+  $('statecost').innerHTML = !on.length ? 'Välj minst en park.' : said ? `<b>För staten:</b> ${said}. Det gäller när ${S.q} % av ${S.pick ? `alla ${on.length} parker` : 'parkerna'} byggs.` : 'Utan stöd betalar staten ingenting. Parkerna får bara marknadspriset.'
   $('combos').innerHTML = `<thead><tr><th>Stöd</th><th>Går ihop</th><th>Garantin per år</th><th>Kablar</th></tr></thead><tbody>${[['Inget stöd', false, false], ['Bara kablarna', false, true], ['Bara lån och garanterat pris', true, false], ['Båda', true, true]].map(([name, aid, cables]) => {
     const r = on.map(f => economy(f, { aid, cables })), sum = k => r.reduce((s, e) => s + e[k], 0) * S.q / 100, b = aid === S.aid && cables === S.cables ? ['<b>', '</b>'] : ['', '']
     return `<tr>${[name, `${r.filter(e => e.win).length} av ${on.length}`, aid ? nf(sum('state')) + ' mdr kr' : '–', cables ? nf(sum('grid')) + ' mdr kr' : '–'].map(x => `<td>${b[0]}${x}${b[1]}</td>`).join('')}</tr>` }).join('')}</tbody>`
-  const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
+  const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b><i class="sw" style="background:${profitColor(e)}"></i></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
   const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
   $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${S.aid ? 'med stöd' : 'utan stöd'}`, N)}</tr></tbody>`
   $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) })
@@ -286,13 +316,14 @@ function renderFarms() {
     r.querySelector('input').onchange = e => toggle(r.dataset.id, e.target.checked)
   })
 }
-function recount() { // after a change in which farms count; the farm table is updated in place so focus stays put
+function recount() { // after a change in which farms count, how much is built or the support; the farm table is updated in place so focus stays put
+  judge()
   $('farms').querySelectorAll('tr[data-id]').forEach(r => { const on = S.on.has(r.dataset.id); r.classList.toggle('off', !on); r.querySelector('input').checked = on })
   renderTotals(); renderPrices(); renderYear(); renderMoney(); if (S.sel) $('detail').querySelector('input').checked = S.on.has(S.sel); draw()
 }
-function toggle(id, on) { on ? S.on.add(id) : S.on.delete(id); recount() }
+function toggle(id, on) { S.pick = null; on ? S.on.add(id) : S.on.delete(id); recount() }
 const PRESET = { distinct: () => refused.filter(f => !sum.overlap[f.id]), all: () => refused, none: () => [] }
-const usePreset = k => { S.on = new Set([...PRESET[k](), ...(k === 'none' ? [] : paused.filter(counted))].map(f => f.id)) } // the paused farms have a switch of their own
+const usePreset = k => { const extra = k === 'none' ? [] : S.pick ? S.pick.paused ? paused : [] : paused.filter(counted); S.pick = null; S.on = new Set([...PRESET[k](), ...extra].map(f => f.id)) } // the paused farms have a switch of their own
 const renderAll = () => { renderDay(); renderTotals(); renderPrices(); renderYear(); renderFarms(); if (S.sel) { computeTurbines(); renderDetail() } draw() }
 
 function lineChart(el, o) {
@@ -339,14 +370,20 @@ function route() {
 const [a, l, s, y, d] = await Promise.all(['farms', 'land', 'summary', 'year', 'days'].map(n => get(`data/${n}.json`)))
 farms = a.farms; refused = farms.filter(f => !f.paused); paused = farms.filter(f => f.paused); approved = a.approved; land = l; sum = s; year = unpackYear(y); days = d
 farms.forEach(f => { f.path = path(f.rings); f.box = box(f.rings.flat()) }); approved.forEach(p => p.path = path(p.rings)); landPath = path(land.flatMap(c => c.rings))
-usePreset('distinct'); theme(); mapEvents(); new ResizeObserver(resize).observe(cv)
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); draw() })
+usePreset('distinct'); judge(); theme(); renderLegend(); mapEvents(); new ResizeObserver(resize).observe(cv)
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); renderLegend(); renderMoney(); draw() })
 const showQ = () => { $('q').value = S.q; $('qv').textContent = S.q + ' %'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === S.q)) }
-const setQ = q => { S.q = q; showQ(); renderTotals(); renderPrices(); renderYear(); renderMoney() } // the slider and the buttons by the prices
+const setQ = q => { S.q = q; showQ(); recount() } // the slider and the buttons by the prices
 $('q').oninput = e => setQ(+e.target.value); document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(+b.dataset.q)); showQ()
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
-$('paused').onchange = e => { paused.forEach(f => e.target.checked ? S.on.add(f.id) : S.on.delete(f.id)); recount() }
-$('aid').onchange = e => { S.aid = e.target.checked; renderMoney() }; $('cables').onchange = e => { S.cables = e.target.checked; renderMoney() }
+$('paused').onchange = e => { if (S.pick) S.pick.paused = e.target.checked; else paused.forEach(f => e.target.checked ? S.on.add(f.id) : S.on.delete(f.id)); recount() }
+const setColor = c => { S.color = c; renderLegend(); tip(); draw() }
+$('aid').onchange = e => { S.aid = e.target.checked; recount() }; $('cables').onchange = e => { S.cables = e.target.checked; recount() }
+document.querySelectorAll('[data-aid]').forEach(b => b.onclick = () => { S.aid = b.dataset.aid === '1'; recount() }); document.querySelectorAll('[data-grid]').forEach(b => b.onclick = () => { S.cables = b.dataset.grid === '1'; recount() })
+document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => setColor(b.dataset.color))
+const pick = () => { S.pick ??= { paused: paused.every(counted) }; setColor('profit'); recount() } // only the profitable farms, on the terms chosen
+document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S.aid = b.dataset.pick === '1'; pick() })
+document.querySelectorAll('[data-pickgrid]').forEach(b => b.onclick = () => { S.cables = b.dataset.pickgrid === '1'; pick() })
 $('jump').onclick = e => { e.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
 $('tolist').onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) }
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
