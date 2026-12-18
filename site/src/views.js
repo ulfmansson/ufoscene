@@ -1,7 +1,7 @@
 // Website-only page-view counter, added by site/build.sh to index.html (and so 404.html),
 // guides.html and wind.html. When a page opens it fetches /stats/view/<page> once: an empty answer that the
-// CloudFront function counts (one log line with the page name; no cookie, no visitor ID, no
-// storage). site/view-stats.mjs turns the lines into views per page and per day.
+// CloudFront function counts (one log line with the page name, and for /wind the country and
+// approximate city; no IP address, no cookie, no visitor ID, no storage). site/view-stats.mjs turns the lines into views per page and per day.
 // Only over https, so a local ./run.sh counts nothing; browsers driven by automation
 // (navigator.webdriver) are not counted, and a prerendered page counts only once it is shown.
 

@@ -335,6 +335,8 @@ How many times was each page opened? `site/src/views.js`, which `build.sh` adds 
 The CloudFront function answers it with an empty 204 and logs one line, such as `ufo-view queen`,
 to the same log group as the playlist starts. Like those, no IP address, cookie or visitor ID is
 logged and nothing is stored in the browser, so the counts are views, not unique visitors.
+For `/wind` only, the line also has the visitor's country and approximate city, which CloudFront
+works out from the IP address (`ufo-view wind SE Stockholm`; `-` when it does not know).
 
 | Page | Address |
 | --- | --- |
@@ -351,7 +353,7 @@ by automation (`navigator.webdriver`); a prerendered page counts only once it is
 cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node view-stats.mjs prod --days 30
 ```
 
-This prints the views per page and a line per day; `--json` gives the same as JSON. As with the
+This prints the views per page, a line per day and the cities for `/wind`; `--json` gives the same as JSON. As with the
 playlist top list, counting starts with the deploy that adds the function code and `views.js`,
 and only the AWS host counts. For what this leaves out (referrers, countries, devices), see
 *Reports & analytics* for the distribution in the CloudFront console.
