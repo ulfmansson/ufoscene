@@ -88,7 +88,7 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 </ul>
 
 <h2>10. Hade det lönat sig?</h2>
-<p>Simuleringen jämför vad elen från varje park kostar med vad parken får betalt. Du kan välja mellan två prisstöd, och om staten ska betala kablarna:</p>
+<p>Under ”Räkna själv” jämför vi vad elen från varje park kostar med vad parken får betalt. Du kan välja mellan två prisstöd, och om staten ska betala kablarna:</p>
 <ul>
 <li><b>Samma stöd som ny kärnkraft.</b> Enligt regeringens förslag lånar staten ut ${nf(SUPPORT.loan * 100)} % av bygget till låg ränta. Staten garanterar också ett pris på ${SUPPORT.strike} öre/kWh i ${SUPPORT.years} år. Garantin betalar skillnaden mellan ${SUPPORT.strike} öre och årets medelpris i elområdet. Blir elen dyrare än så betalar bolaget till staten.</li>
 <li><b>Minimipris.</b> Bolaget får samma lån, men staten fyller på upp till ${SUPPORT.strike} öre varje timme som elen är billigare. Bolaget behåller allt när den är dyrare. Det är vår jämförelse och inget som kärnkraften erbjuds. Det kostar staten mer.</li>
@@ -100,7 +100,7 @@ export function methodPage({ farms: every, sum, nf, esc, powerShare, losses, new
 <p><b>Dyra timmar räknas med.</b> Parken säljer alltid till timmens pris, även när det är högre än ${SUPPORT.strike} öre. Kärnkraftens garanti är ändå inget rent minimipris: den jämför med hela årets medelpris. Är medelpriset över ${SUPPORT.strike} öre betalar bolaget mellanskillnaden till staten.</p>
 <p><b>Med kärnkraftens garanti kan fler parker gå ihop när mer byggs.</b> Priset faller då för alla, och garantin fyller på. Med minimipris går i stället en mindre del av dem ihop, för då försvinner de dyra timmarna som bolaget annars tjänar på. I båda fallen betalar staten, och kostnaden per år växer snabbt.</p>
 <p><b>”Tillsammans” eller ”En och en”.</b> Elpriset som parken får är inte priset som det var, utan priset sedan den nya vindkraften har sänkt det. Med ”Tillsammans” gör alla valda parker det. Med ”En och en” räknas varje park som om den byggs fullt ut och ingen av de andra finns. Då sänks priset bara av parkens egen el.</p>
-<p><b>”Bara de som hade lönat sig”</b> väljer bland parkerna som byggs dem som går ihop, tillsammans eller var för sig. Byggs bara de valda blir elpriset ett annat, och då kan några av dem sluta gå ihop. Sajten skriver ut hur många. På kartan visar färgen resultatet i öre per kWh: grönt går ihop, orange går inte ihop. Valda parker har stark färg och hel kant, de andra är bleka med prickad kant.</p>
+<p><b>”Räkna bara med parkerna som går ihop”</b> väljer bland parkerna som byggs dem som går ihop, tillsammans eller var för sig. Byggs bara de valda blir elpriset ett annat, och då kan några av dem sluta gå ihop. Sajten skriver ut hur många. På kartan visar färgen resultatet i öre per kWh: grönt går ihop, orange går inte ihop. Valda parker har stark färg och hel kant, de andra är bleka med prickad kant.</p>
 <p><b>Jämförelsen med kärnkraft</b> bygger på regeringens eget exempel, ${nf(NUCLEAR.capex)} miljoner kronor per MW och ett elpris på ${NUCLEAR.market} öre. Vår beräkning ger ${nf(nuclearEconomy(true).project * 100, 1)} % avkastning med stödet, och regeringen räknade med 4 %. De verkliga villkoren för det första avtalet är inte offentliga i alla delar.</p>
 <p>Det här är det osäkraste på sajten:</p>
 <ul>

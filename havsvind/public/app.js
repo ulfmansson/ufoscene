@@ -63,11 +63,21 @@ function yearPrices(list) { // mean price over the past year, €/MWh, if these 
 // ---------- map ----------
 const cv = $('map'), ctx = cv.getContext('2d'), X = l => l, Y = l => -Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * 180 / Math.PI
 const CITIES = [['Stockholm', 18.07, 59.33], ['Göteborg', 11.97, 57.71], ['Malmö', 13.0, 55.6], ['Visby', 18.29, 57.64], ['Gävle', 17.14, 60.67], ['Sundsvall', 17.31, 62.39], ['Umeå', 20.26, 63.83], ['Luleå', 22.15, 65.58], ['Karlskrona', 15.59, 56.16], ['Halmstad', 12.86, 56.67], ['Norrköping', 16.19, 58.59]]
-const view = { k: 1, x: 0, y: 0 }; let W = 0, Hh = 0, landPath, hover = null, turb = null, C = {}
+const view = { k: 1, x: 0, y: 0 }; let W = 0, Hh = 0, landPath, hover = null, turb = null, C = {}, atHome = false
 const path = rings => { const p = new Path2D(); for (const r of rings) { r.forEach(([a, b], i) => i ? p.lineTo(X(a), Y(b)) : p.moveTo(X(a), Y(b))); p.closePath() } return p }
 const box = pts => { const a = pts.map(p => X(p[0])), b = pts.map(p => Y(p[1])); return [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)] }
-function fit(b, pad = 40, foot = 0) { const h = Hh - foot; view.k = Math.min((W - 2 * pad) / (b[2] - b[0]), (h - 2 * pad) / (b[3] - b[1])); view.x = W / 2 - view.k * (b[0] + b[2]) / 2; view.y = h / 2 - view.k * (b[1] + b[3]) / 2; draw() }
-const home = () => { const l = document.querySelector('.legend'); fit(box([[10, 54.75], [24.3, 66]]), 20, getComputedStyle(l).position === 'absolute' ? l.offsetHeight : 0) } // the south clear of the legend
+// The boxes that lie on top of the map, in its own pixels: the choices, the legend and the zoom buttons. On small screens the first two are below it instead.
+const boxes = () => { const m = cv.getBoundingClientRect(); return ['.mode', '.legend', '.zoom'].map(q => document.querySelector(q)).map(el => getComputedStyle(el).position === 'absolute' ? el.getBoundingClientRect() : null).map(r => r && [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]) }
+function fit(b, pad = 40) { // as large as it gets in the part of the map that the boxes leave free: beside or below the choices, beside or above the legend
+  const [mode, legend] = boxes(), ways = []
+  for (const [top, right] of mode ? [[mode[3], 0], [0, W - mode[0]]] : [[0, 0]]) for (const [bottom, left] of legend ? [[Hh - legend[1], 0], [0, legend[2]]] : [[0, 0]]) {
+    const w = W - left - right, h = Hh - top - bottom; ways.push({ k: Math.min((w - 2 * pad) / (b[2] - b[0]), (h - 2 * pad) / (b[3] - b[1])), x: left + w / 2, y: top + h / 2 })
+  }
+  const best = ways.filter(a => a.k > 0).sort((a, c) => c.k - a.k)[0] ?? { k: Math.max(1, Math.min(W / (b[2] - b[0]), Hh / (b[3] - b[1])) * .8), x: W / 2, y: Hh / 2 }
+  view.k = best.k; view.x = best.x - best.k * (b[0] + b[2]) / 2; view.y = best.y - best.k * (b[1] + b[3]) / 2; setHome(false); draw()
+}
+const setHome = on => { atHome = on; $('zall').hidden = on } // the button back to the whole map shows only when it is needed
+const home = () => { fit(box([[10, 54.75], [24.3, 66]]), 20); setHome(true) }
 const sx = l => view.x + view.k * X(l), sy = l => view.y + view.k * Y(l)
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 const ramp = (t, f) => { const a = hex(f.paused ? C.plo : C.lo), b = hex(f.paused ? C.phi : C.hi); t = Math.max(0, Math.min(1, t)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})` }
@@ -77,12 +87,12 @@ const rampAt = (win, t) => { const k = win ? 'win' : 'loss'; return t < .5 ? mix
 const profitColor = e => rampAt(e.win, Math.sqrt(Math.min(1, Math.abs(e.margin) / FULL)))
 function renderLegend() {
   const p = S.color === 'profit', at = i => rampAt(i >= 0, Math.abs(i) / 8)
-  document.querySelector('.ramp').hidden = p; $('profitramp').hidden = $('terms').hidden = !p
+  document.querySelector('.ramp').hidden = p; $('profitramp').hidden = $('terms').hidden = !p; renderTerms()
   $('profitramp').querySelector('i').style.background = `linear-gradient(90deg,${[-8, -6, -4, -2, -1e-9].map(i => `${at(i)} ${50 + i * 6.25}%`)},${[0, 2, 4, 6, 8].map(i => `${at(i)} ${50 + i * 6.25}%`)})`
   document.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.color === S.color))
 }
 function theme() { for (const n of ['win1', 'win2', 'win3', 'loss1', 'loss2', 'loss3', 'lo', 'hi', 'land', 'sea', 'coast', 'ink', 'ink2', 'base', 'accent', 'card', 'plo', 'phi', 'paused']) C[n] = css('--' + n) }
-function resize() { const r = cv.getBoundingClientRect(), first = !W, cx = (W / 2 - view.x) / view.k, cy = (Hh / 2 - view.y) / view.k; W = r.width; Hh = r.height; const d = devicePixelRatio || 1; cv.width = W * d; cv.height = Hh * d; if (first) home(); else { view.x = W / 2 - cx * view.k; view.y = Hh / 2 - cy * view.k; draw() } }
+function resize() { const r = cv.getBoundingClientRect(), first = !W, cx = (W / 2 - view.x) / view.k, cy = (Hh / 2 - view.y) / view.k; W = r.width; Hh = r.height; const d = devicePixelRatio || 1; cv.width = W * d; cv.height = Hh * d; if (first || atHome) home(); else { view.x = W / 2 - cx * view.k; view.y = Hh / 2 - cy * view.k; draw() } }
 let queued = false
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint() }) } }
 function paint() {
@@ -104,7 +114,7 @@ function paint() {
     const r = Math.max(1.4, Math.min(6, gap * .26)), own = f.id === S.sel && turb
     f.pts.forEach((p, i) => { const x = sx(p[0]), y = sy(p[1]); if (x < -9 || y < -9 || x > W + 9 || y > Hh + 9) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = own && profit ? profitColor(economy(f)) : own ? ramp(turb.mw[i] / (f.unit * (1 - OTHER_LOSSES)), f) : C.card; ctx.fill(); if (own) { ctx.lineWidth = hover?.t === i ? 2.5 : .8; ctx.strokeStyle = hover?.t === i ? C.ink : line(f); ctx.stroke() } })
   }
-  const used = [], free = b => b[0] > 2 && b[2] < W - 2 && !used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])
+  const used = boxes().filter(Boolean), free = b => b[0] > 2 && b[2] < W - 2 && !used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])
   ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'
   const text = (s, x, y, font, color, halo, dot, left = 7, west) => { ctx.font = font; const tw = ctx.measureText(s).width; for (const [ox, oy] of dot ? west ? [[-tw - left, 0], [7, 0]] : [[7, 0], [-tw - left, 0]] : [[-tw / 2, 0], [-tw / 2, -14], [-tw / 2, 14]]) { const b = [x + ox - 3, y + oy - 8, x + ox + tw + 3, y + oy + 8]; if (!free(b)) continue; used.push(b); ctx.lineWidth = 3.5; ctx.strokeStyle = halo; ctx.strokeText(s, x + ox, y + oy); ctx.fillStyle = color; ctx.fillText(s, x + ox, y + oy); return true } }
   const F = '-apple-system,"Segoe UI",Roboto,sans-serif'
@@ -139,7 +149,7 @@ function tip(px, py) {
   }
   t.hidden = false; const r = t.getBoundingClientRect(); t.style.left = Math.max(6, Math.min(W - r.width - 6, px + 14)) + 'px'; t.style.top = (py + r.height + 20 > Hh ? py - r.height - 12 : py + 14) + 'px'
 }
-const zoomAt = (x, y, s) => { const k = Math.max(15, Math.min(6000, view.k * s)), q = k / view.k; view.x = x - (x - view.x) * q; view.y = y - (y - view.y) * q; view.k = k; draw() }
+const zoomAt = (x, y, s) => { const k = Math.max(15, Math.min(6000, view.k * s)), q = k / view.k; view.x = x - (x - view.x) * q; view.y = y - (y - view.y) * q; view.k = k; setHome(false); draw() }
 function mapEvents() {
   const pts = new Map(); let moved = 0
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
@@ -149,19 +159,22 @@ function mapEvents() {
     if (!o) { hover = hit(...p); cv.style.cursor = hover ? 'pointer' : 'grab'; tip(...p); draw(); return }
     if (pts.size === 1) { view.x += p[0] - o[0]; view.y += p[1] - o[1] }
     else { const q = [...pts].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(o[0] - q[0], o[1] - q[1]), b = Math.hypot(p[0] - q[0], p[1] - q[1]); if (a > 5) zoomAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, b / a) }
-    moved += Math.hypot(p[0] - o[0], p[1] - o[1]); pts.set(e.pointerId, p); if (moved > 5) { hover = null; tip() } draw()
+    moved += Math.hypot(p[0] - o[0], p[1] - o[1]); pts.set(e.pointerId, p); if (moved > 5) { hover = null; tip(); setHome(false) } draw()
   })
   const up = e => { const p = at(e), had = pts.delete(e.pointerId); if (e.type === 'pointerup' && had && moved < 6) { const h = hit(...p); hover = h; if (S.click === 'tick' && h?.id) toggle(h.id, !S.on.has(h.id)); else if (h?.id && h.id !== S.sel) select(h.id); else if (!h && S.sel) select(null); tip(...p); draw() } }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up)
   cv.addEventListener('pointerleave', () => { if (!pts.size) { hover = null; tip(); draw() } })
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(...at(e), Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0022))) }, { passive: false })
-  cv.addEventListener('keydown', e => { const m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m) { view.x += m[0]; view.y += m[1]; draw(); e.preventDefault() } else if (e.key === '+' || e.key === '=') zoomAt(W / 2, Hh / 2, 1.4); else if (e.key === '-') zoomAt(W / 2, Hh / 2, .7); else if (e.key === 'Escape') select(null) })
+  cv.addEventListener('keydown', e => { const m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m) { view.x += m[0]; view.y += m[1]; setHome(false); draw(); e.preventDefault() } else if (e.key === '+' || e.key === '=') zoomAt(W / 2, Hh / 2, 1.4); else if (e.key === '-') zoomAt(W / 2, Hh / 2, .7); else if (e.key === 'Escape') select(null) })
   $('zin').onclick = () => zoomAt(W / 2, Hh / 2, 1.6); $('zout').onclick = () => zoomAt(W / 2, Hh / 2, .625); $('zall').onclick = () => { select(null); home() }
 }
-function select(id) {
-  S.sel = id; turb = null; hover = null; tip()
-  if (id) { computeTurbines(); fit(byId(id).box, Math.min(W, Hh) * .16); if (innerWidth > 900) document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' }) }
+const narrow = () => innerWidth <= 900
+const placeDetail = () => { const d = $('detail'), next = document.querySelector(narrow() ? '.mode' : '.now'); if (d.nextElementSibling !== next) next.before(d) } // small screens: the farm's card sits right under the map
+function select(id) { // show the farm on the map and its card next to it
+  S.sel = id; turb = null; hover = null; tip(); placeDetail()
+  if (id) { computeTurbines(); fit(byId(id).box, Math.min(W, Hh) * .16) }
   renderDetail(); draw()
+  if (id) narrow() ? cv.scrollIntoView({ behavior: 'smooth', block: 'start' }) : document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 function computeTurbines() {
   const f = byId(S.sel), w = S.wind?.farm[S.sel]; if (!w) { turb = null; return }
@@ -229,9 +242,7 @@ function renderTotals() {
   showShare()
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === 'none' ? !pre.length && S.q === null : !S.pick && S.q !== null && b.dataset.set === S.pool))
   $('paused').checked = S.q === null ? np === paused.length : S.paused; $('paused').indeterminate = S.q === null && np > 0 && np < paused.length
-  document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pick === S.aid)); $('pickinfo').hidden = !S.pick
-  document.querySelectorAll('[data-pickgrid]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickgrid === +S.cables))
-  document.querySelectorAll('[data-pickalone]').forEach(b => b.setAttribute('aria-pressed', !!S.pick && +b.dataset.pickalone === +S.alone))
+  $('pickinfo').hidden = !S.pick; $('onlywin').checked = S.pick
   const clash = sum.groups.map(g => g.filter(x => S.on.has(x)).map(x => byId(x).name)).filter(g => g.length > 1), o = $('overlap')
   o.hidden = !clash.length; o.textContent = `Parkerna ligger i samma område och hade inte kunnat byggas fullt ut samtidigt: ${clash.map(g => g.slice(0, -1).join(', ') + ' och ' + g.at(-1)).join('; ')}.`
   const twh = pre.reduce((s, id) => s + sum.year[id], 0), use = sum.observed.loadMean * 8.76
@@ -252,9 +263,10 @@ function renderPrices() {
     const c = a > 0 ? Math.round((1 - b / a) * 100) : 0
     return `<button data-z="${z}" aria-pressed="${z === S.zone}"><span class="zone">${z}</span><span>${S.date ? 'Verkligt' : 'Just nu'}</span><i>${d1(a)}</i><span>Med parkerna</span><b>${d1(b)}</b><em class="${c < 1 ? 'same' : ''}">${c < 1 ? 'Ingen skillnad' : (c > 98 ? '>98' : c) + ' % lägre'}</em></button>` }).join('') + '<p>Öre per kWh</p>'
   el.querySelectorAll('button').forEach(b => b.onclick = () => { S.zone = b.dataset.z; renderPrices(); renderPicker() })
-  const o = sum.observed, wild = n + o.northMean > o.northMax || s + o.southMean > o.southMax, p = $('range')
-  p.className = 'note' + (wild ? ' warn' : '')
-  p.textContent = wild ? `Långt utanför det som har mätts. Parkerna ger ${nf(n + s, 1)} GW extra, och Sverige har som mest haft ${nf(o.totalMax)} GW vindkraft samtidigt det senaste året. Läs priset som ”mycket lågt”, inte som en exakt siffra.` : n + s ? 'Inom den mängd vindkraft som Sverige redan har haft. Uppskattningen bygger därför på uppmätta priser.' : ''
+  const o = sum.observed, wild = n + o.northMean > o.northMax || s + o.southMean > o.southMax, calm = !wild && n + s > 0
+  $('rangewarn').hidden = !wild; $('range').hidden = !calm // the warning comes before the prices, so that nobody reads them without it
+  $('rangewarn').textContent = wild ? `Priserna här under är mycket osäkra. Parkerna ger ${nf(n + s, 1)} GW extra, och Sverige har som mest haft ${nf(o.totalMax)} GW vindkraft samtidigt det senaste året. Läs priset som ”mycket lågt”, inte som en exakt siffra. Välj en mindre del av parkerna för en säkrare siffra.` : ''
+  $('range').textContent = calm ? 'Inom den mängd vindkraft som Sverige redan har haft. Uppskattningen bygger därför på uppmätta priser.' : ''
   const A = priceSeries(S.zone)
   lineChart($('pricechart'), { label: `${S.zone}, öre/kWh`, x: A.x, series: [{ name: 'Verkligt', y: A.act, color: 'var(--ink)' }, { name: 'Med parkerna', y: A.est, color: 'var(--accent)' }], pos: S.date ? null : S.wind.pos, step: true, fmt: v => d1(v) + ' öre' })
   const avg = (a, k) => mean(a.filter((_, i) => A.hour[i] === k))
@@ -286,23 +298,24 @@ function judge() {
   money = judged(S.q === null ? farms.filter(counted) : best(S.q))
   if (S.q !== null) S.on = new Set((S.pick ? winners(money) : money.list).map(f => f.id))
 }
-function renderPick() {
+function renderPick() { // said under the choice to count only the farms that break even
   if (!S.pick) return
-  const all = money.list, won = all.filter(f => economy(f).win), n = won.length, size = pool().length, of = all.length === size ? `de ${size} parkerna` : all.length === 1 ? `den mest lönsamma av ${size} parker` : `de ${all.length} mest lönsamma av ${size} parker`, how = S.alone ? `Om var och en av ${of} byggs ensam hade` : `Om ${of} byggs hade`
-  if (!n) { const best = all.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin)[0]; $('pickinfo').textContent = `${how} ingen gått ihop ${aidText()}. Närmast är ${best.f.name}, som saknar ${nf(-best.e.margin)} öre/kWh.`; return }
-  const only = priceWith(won), still = won.filter(f => economy(f, S, only).win).length // with only the chosen ones built, the electricity price is another
-  $('pickinfo').textContent = `${how} ${n} gått ihop ${aidText()}.` + (still === n ? '' : S.alone ? ` Byggs de ${n} samtidigt blir elpriset lägre. Då går ${still || 'ingen'} av dem ihop.` : still < n ? ` Om bara de ${n} byggs blir elpriset ett annat. Då går ${still || 'ingen'} av dem ihop.` : '')
+  const won = winners(money), n = won.length, these = n === 1 ? 'den park' : `de ${n} parker`
+  if (!n) { const best = money.list.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin)[0]; $('pickinfo').textContent = `Ingen park går ihop ${aidText()}, så ingen räknas med.${best ? ` Närmast är ${best.f.name}, som saknar ${nf(-best.e.margin)} öre/kWh.` : ''}`; return }
+  const still = won.filter(f => economy(f, S, priceWith(won)).win).length // with only the chosen ones built, the electricity price is another
+  $('pickinfo').textContent = `Nu räknas bara ${these} som går ihop${S.alone ? ' var för sig' : ''} ${aidText()}.` + (still === n || n === 1 ? '' : S.alone ? ` Byggs de samtidigt blir elpriset lägre, och då går ${still || 'ingen'} av dem ihop.` : still < n ? ` Byggs bara de blir elpriset ett annat, och då går ${still || 'ingen'} av dem ihop.` : '')
 }
 const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices(f), sum.rate)), twh: sum.year[f.id] }, support)
 const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
 const bn = v => nf(v, v < 10 ? 1 : 0) + ' miljarder kronor', base = s => s.floating > .95 ? 'flytande' : s.floating > .05 ? `${nf(s.floating * 100)} % flytande` : 'bottenfast'
 const aidText = () => S.aid ? `med ${S.aid === 2 ? 'minimipris' : 'kärnkraftens villkor'}${S.cables ? ' och betalda kablar' : ''}` : S.cables ? 'om staten betalar kablarna' : 'utan stöd'
+const renderTerms = () => { $('terms').innerHTML = `Färgen visar varje parks resultat ${caseText()}. <a href="#simulering" data-to="simulering">Ändra stödet</a>` } // on the map, the terms are said and changed in one place
 const caseText = () => aidText() + (!S.alone ? '' : S.cables && !S.aid ? ' och den byggs ensam' : ', om den byggs ensam')
 function renderMoney() {
   renderPick()
   const on = money.list, all = on.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin), wins = all.filter(x => x.e.win), tot = k => all.reduce((s, x) => s + x.e[k], 0), N = nuclearEconomy(S.aid)
   document.querySelectorAll('[name=aid]').forEach(r => r.checked = +r.value === S.aid); $('cables').checked = S.cables
-  document.querySelectorAll('[data-aid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.aid === S.aid)); document.querySelectorAll('[data-grid]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grid === +S.cables))
+  renderTerms()
   document.querySelectorAll('[data-alone]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.alone === +S.alone)); $('alonenote').hidden = !S.alone
   $('wins').textContent = on.length ? wins.length : '–'; $('winsunit').textContent = `av ${on.length} parker går ihop${S.alone ? ', var för sig' : ''}`
   const state = tot('state'), grid = tot('grid'), parts = []
@@ -316,22 +329,21 @@ function renderMoney() {
   const row = (name, sub, e) => `<td>${name}<span class="sub">${sub}</span></td><td>${nf(e.cost)}</td><td>${nf(e.price)}</td><td><b>${signed(e.margin)}</b><i class="sw" style="background:${profitColor(e)}"></i></td>`, head = t => `<tr class="split"><th colspan="4" scope="rowgroup">${t}</th></tr>`
   const part = (t, a) => a.length ? `<tbody>${head(t)}${a.map(({ f, e }) => `<tr>${row(`<button class="name" data-id="${f.id}">${esc(f.name)}</button>`, `${base(seaOf(f))}, ${nf(f.sea.km)} km till land`, e)}</tr>`).join('')}</tbody>` : ''
   $('profit').innerHTML = `<thead><tr><th>öre/kWh</th><th>Kostar</th><th>Får</th><th>Resultat</th></tr></thead>${part('Går ihop', wins)}${part('Går inte ihop', all.filter(x => !x.e.win))}<tbody>${head('Jämförelse')}<tr>${row('Ny kärnkraft', `regeringens exempel, ${['utan stöd', 'med stöd', 'med sitt eget stöd'][S.aid]}`, N)}</tr></tbody>`
-  $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) })
+  $('profit').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { select(b.dataset.id) })
   renderFarmMoney()
 }
 function renderFarmMoney() { // the chosen farm's own sums
   const el = $('farmmoney'); if (!el || !money || !S.sel) return
   const f = byId(S.sel), e = economy(f), s = seaOf(f), pc = v => v === null ? 'pengarna kommer inte tillbaka' : nf(v * 100, 1) + ' % per år'
   el.innerHTML = `<h3>Hade den gått ihop ${caseText()}?</h3><dl><div><dt>Kostar</dt><dd>${nf(e.cost)} öre/kWh</dd></div><div><dt>Får</dt><dd>${nf(e.price)} öre/kWh</dd></div><div><dt>Resultat</dt><dd>${signed(e.year, 1)} mdr kr/år</dd></div></dl>
-    <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" id="tomoney">Ändra stödet</a></p>`
-  $('tomoney').onclick = ev => { ev.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
+    <p>${e.win ? 'Ja, enligt beräkningen.' : 'Nej, enligt beräkningen.'} Att bygga kostar ungefär ${bn(e.invest)}, varav ${nf(e.grid)} för anslutningen${S.cables ? ', som staten betalar här' : ''}. Havet är ${nf(s.mean)} meter djupt i snitt, och ${s.floating > .95 ? 'verken måste flyta' : s.floating > .05 ? `${nf(s.floating * 100)} % av verken måste flyta` : 'verken kan stå på botten'}. Avkastning på hela bygget: ${pc(e.project)}${S.aid ? `, för ägarna efter lånen: ${pc(e.owners)}` : ''}. <a href="#simulering" data-to="simulering">Ändra stödet</a></p>`
 }
 function renderFarms() {
   const rows = [...farms].sort((a, b) => S.wind ? S.wind.farm[b.id].now - S.wind.farm[a.id].now : b.mw - a.mw)
   const tr = f => { const w = S.wind?.farm[f.id]; return `<tr data-id="${f.id}" class="${f.paused ? 'paused ' : ''}${counted(f) ? '' : 'off'}"><td><div class="fcell"><input type="checkbox" ${counted(f) ? 'checked' : ''} aria-label="Räkna med ${esc(f.name)}"><div><button class="name">${esc(f.name)}</button><span class="sub">${f.zone}, ${f.turbines} verk${sum.groups.some(g => g.includes(f.id)) ? ', överlappar' : ''}${f.paused ? `, pausad ${longDate(f.paused.date, MONTH)}` : ''}</span></div></div></td><td>${w ? nf(w.v, 1) + ' m/s' : '–'}</td><td>${w ? nf(w.now) : '–'}<span class="meter"><i style="width:${w ? w.now / f.mw * 100 : 0}%"></i></span></td><td>${w ? nf(w.today / 1000, 1) : '–'}</td></tr>` }
   $('farms').innerHTML = `<thead><tr><th>Räkna med</th><th>Vind</th><th>${S.date ? 'MW i snitt' : 'MW nu'}</th><th>${S.date ? 'GWh' : 'GWh i dag'}</th></tr></thead><tbody>${rows.filter(f => !f.paused).map(tr).join('')}</tbody><tbody><tr class="split"><th colspan="4" scope="rowgroup"><i class="k paused"></i>Hade tillstånd, men pausades</th></tr>${rows.filter(f => f.paused).map(tr).join('')}</tbody>`
   $('farms').querySelectorAll('tr[data-id]').forEach(r => {
-    r.querySelector('.name').onclick = () => { select(r.dataset.id); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }) }
+    r.querySelector('.name').onclick = () => { select(r.dataset.id) }
     r.querySelector('input').onchange = e => toggle(r.dataset.id, e.target.checked)
   })
 }
@@ -344,14 +356,12 @@ function toggle(id, on) { // by hand; if that gives one of the usual shares, it 
   S.pick = false; on ? S.on.add(id) : S.on.delete(id); if (paused.every(counted)) S.paused = true
   S.q = [100, 50, 10].find(q => { const b = best(q); return b.length === S.on.size && b.every(counted) }) ?? null; recount()
 }
-function showShare() {
-  const n = S.on.size, all = pool().length, one = n === 1, wins = money.list.some(f => economy(f).win), names = farms.filter(counted).map(f => esc(f.name))
-  $('q').value = S.q ?? Math.round(n / all * 100); $('qv').textContent = S.q === null ? 'Eget urval' : S.q + ' %'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === S.q))
-  document.querySelectorAll('.which').forEach(p => {
-    p.hidden = S.pick || !n || S.q === 100
-    p.innerHTML = S.q === null ? `Ditt eget urval: ${n} ${one ? 'park' : 'parker'}.` : `${S.q} % är ${wins ? `${one ? 'den mest lönsamma parken' : `de ${n} mest lönsamma parkerna`} av ${all}` : `${one ? 'den' : `de ${n}`} av ${all} parker som är närmast att gå ihop`} ${aidText()}${n < 5 ? ': ' + (one ? names[0] : names.slice(0, -1).join(', ') + ' och ' + names.at(-1)) : ''}. ${one ? 'Den är ikryssad' : 'De är ikryssade'} i <a href="#parker" data-tolist>listan längre ned</a>.`
-  })
-  document.querySelectorAll('[data-tolist]').forEach(a => a.onclick = e => { e.preventDefault(); $('parker').scrollIntoView({ behavior: 'smooth' }) })
+function showShare() { // which farms the share stands for, said under its buttons
+  const n = S.on.size, all = pool().length, one = n === 1, wins = money.list.some(f => economy(f).win), names = farms.filter(counted).map(f => esc(f.name)), p = document.querySelector('.which')
+  document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === S.q))
+  p.hidden = !S.pick && (!n || S.q === 100)
+  p.innerHTML = S.pick ? `Just nu räknas bara ${n ? `${one ? 'den park' : `de ${n} parker`} som går ihop ${aidText()}` : `parker som går ihop ${aidText()}, och det gör ingen`}. Det är valt under <a href="#simulering" data-to="simulering">Räkna själv</a>.`
+    : S.q === null ? `Ditt eget urval: ${n} ${one ? 'park' : 'parker'}.` : `${S.q} % är ${wins ? `${one ? 'den mest lönsamma parken' : `de ${n} mest lönsamma parkerna`} av ${all}` : `${one ? 'den' : `de ${n}`} av ${all} parker som är närmast att gå ihop`} ${aidText()}${n < 5 ? ': ' + (one ? names[0] : names.slice(0, -1).join(', ') + ' och ' + names.at(-1)) : ''}. ${one ? 'Den är ikryssad' : 'De är ikryssade'} i <a href="#parker" data-to="parker">listan längre ned</a>.`
 }
 const PRESET = { distinct: () => refused.filter(f => !sum.overlap[f.id]), all: () => refused, none: () => [] }
 const usePreset = k => { S.pick = false; if (k === 'none') { S.q = null; S.paused = false; S.on = new Set() } else { S.pool = k; S.q = 100 } } // the paused farms have a switch of their own
@@ -387,7 +397,7 @@ async function refresh() {
   e.hidden = !bad.length
   if (bad.length) { e.innerHTML = `Det gick inte att hämta ${bad.join(' och ')}.<button>Försök igen</button>`; e.querySelector('button').onclick = refresh }
   if (!S.wind) { turb = null; $('gw').textContent = '–'; $('nowtext').textContent = 'Utan vinddata går det inte att räkna ut något.'; $('daychart').innerHTML = '' }
-  if (!S.price || !S.wind) { $('prices').innerHTML = '<p class="note">Elpriset kan inte visas just nu.</p>'; $('pricechart').innerHTML = $('hours').innerHTML = $('range').textContent = '' }
+  if (!S.price || !S.wind) { $('prices').innerHTML = '<p class="note">Elpriset kan inte visas just nu.</p>'; $('pricechart').innerHTML = $('hours').innerHTML = $('range').textContent = ''; $('rangewarn').hidden = true }
   renderAll()
 }
 let stopPage = null
@@ -403,25 +413,21 @@ farms = a.farms; refused = farms.filter(f => !f.paused); paused = farms.filter(f
 farms.forEach(f => { f.path = path(f.rings); f.box = box(f.rings.flat()) }); approved.forEach(p => p.path = path(p.rings)); landPath = path(land.flatMap(c => c.rings))
 usePreset('distinct'); judge(); theme(); renderLegend(); mapEvents(); new ResizeObserver(resize).observe(cv)
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); renderLegend(); renderMoney(); draw() })
-const setQ = q => { S.q = q; recount() } // the slider and the buttons by the prices
-$('q').oninput = e => setQ(+e.target.value); document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => setQ(+b.dataset.q))
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { S.q = +b.dataset.q; recount() })
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { usePreset(b.dataset.set); recount() })
 $('paused').onchange = e => { S.paused = e.target.checked; if (S.q === null) paused.forEach(f => e.target.checked ? S.on.add(f.id) : S.on.delete(f.id)); recount() }
 const setColor = c => { S.color = c; renderLegend(); tip(); draw() }
 document.querySelectorAll('[name=aid]').forEach(r => r.onchange = () => { S.aid = +r.value; recount() }); $('cables').onchange = e => { S.cables = e.target.checked; recount() }
-document.querySelectorAll('[data-aid]').forEach(b => b.onclick = () => { S.aid = +b.dataset.aid; recount() }); document.querySelectorAll('[data-grid]').forEach(b => b.onclick = () => { S.cables = b.dataset.grid === '1'; recount() })
 document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => setColor(b.dataset.color))
-const pick = () => { S.pick = true; S.pool = 'distinct'; S.q ??= 100; setColor('profit'); recount() } // only the profitable farms, on the terms chosen
-document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { S.aid = +b.dataset.pick; pick() })
-document.querySelectorAll('[data-pickgrid]').forEach(b => b.onclick = () => { S.cables = b.dataset.pickgrid === '1'; pick() })
-document.querySelectorAll('[data-pickalone]').forEach(b => b.onclick = () => { S.alone = b.dataset.pickalone === '1'; pick() })
+$('onlywin').onchange = e => { S.pick = e.target.checked; if (S.pick) { S.q ??= 100; setColor('profit') } recount() } // only the farms that break even, on the terms chosen
 document.querySelectorAll('[data-alone]').forEach(b => b.onclick = () => { S.alone = b.dataset.alone === '1'; recount() })
-$('jump').onclick = e => { e.preventDefault(); $('simulering').scrollIntoView({ behavior: 'smooth' }) }
+addEventListener('click', e => { const a = e.target.closest?.('a[data-to]'); if (!a) return; const to = $(a.dataset.to); e.preventDefault(); if (to.tagName === 'DETAILS') to.open = true; to.scrollIntoView({ behavior: 'smooth' }) }) // links within the page
+const fitted = new ResizeObserver(() => { if (W) atHome ? home() : draw() }); document.querySelectorAll('.mode,.legend').forEach(el => fitted.observe(el)) // a box on the map changed size
 const setClick = c => { S.click = c; document.querySelectorAll('[data-click]').forEach(b => b.setAttribute('aria-pressed', b.dataset.click === c)) }
 document.querySelectorAll('[data-click]').forEach(b => b.onclick = () => setClick(b.dataset.click)); setClick('show')
 $('daybtn').onclick = () => openPicker($('picker').hidden); $('live').onclick = () => setDay(null)
 $('prev').onclick = () => setDay(shift(S.date ?? today(), -1)); $('next').onclick = () => setDay(shift(S.date, 1))
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderTotals(); renderPrices() }, 150) })
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { placeDetail(); renderTotals(); renderPrices() }, 150) })
 addEventListener('hashchange', () => {
   route(); if ($('app').hidden) return
   renderAll(); const d = linkedDay(); if (!d) return
