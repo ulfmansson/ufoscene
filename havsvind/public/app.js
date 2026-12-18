@@ -302,8 +302,14 @@ function renderPick() { // said under the choice to count only the farms that br
   if (!S.pick) return
   const won = winners(money), n = won.length, these = n === 1 ? 'den park' : `de ${n} parker`
   if (!n) { const best = money.list.map(f => ({ f, e: economy(f) })).sort((a, b) => b.e.margin - a.e.margin)[0]; $('pickinfo').textContent = `Ingen park går ihop ${aidText()}, så ingen räknas med.${best ? ` Närmast är ${best.f.name}, som saknar ${nf(-best.e.margin)} öre/kWh.` : ''}`; return }
-  const still = won.filter(f => economy(f, S, priceWith(won)).win).length // with only the chosen ones built, the electricity price is another
-  $('pickinfo').textContent = `Nu räknas bara ${these} som går ihop${S.alone ? ' var för sig' : ''} ${aidText()}.` + (still === n || n === 1 ? '' : S.alone ? ` Byggs de samtidigt blir elpriset lägre, och då går ${still || 'ingen'} av dem ihop.` : still < n ? ` Byggs bara de blir elpriset ett annat, och då går ${still || 'ingen'} av dem ihop.` : '')
+  const only = priceWith(won), still = won.filter(f => economy(f, S, only).win).length // with only the chosen ones built, the electricity price is another
+  // Why fewer break even at that price. The nuclear guarantee pays the strike price less the gap between the year's average and the farm's own price: fewer farms give a higher price but a wider gap in öre, and farms built together widen it by lowering the price in the hours they all sell.
+  // The minimum price only fills up the cheap hours, so farms built together lose what they earned in the dear ones.
+  const few = still ? 'bara ' + still : 'ingen', average = 'Garantin räknas på årets medelpris, men parkerna säljer mest när det blåser, och då är elen billigare än medelpriset.', higher = S.aid === 1 && won.every(f => only.pay[f.id].avg >= money.pay[f.id].avg)
+  const fewer = higher ? ` Byggs bara de blir elpriset högre. Ändå går ${few} av dem ihop. ${average} Den skillnaden blir då större i öre, så parkerna får mindre betalt.` : ` Byggs bara de blir elpriset ett annat, och då går ${still || 'ingen'} av dem ihop.`
+  const why = S.aid === 1 ? ` ${average} Den skillnaden blir större när parkerna sänker priset samtidigt, så de får mindre betalt.` : S.aid === 2 ? ' Minimipriset skyddar mot låga priser, men parkerna tjänar också på timmar med högre pris. De timmarna blir färre när parkerna producerar samtidigt.' : ''
+  const joint = ` Byggs de samtidigt blir elpriset lägre, och då går ${why ? few : still || 'ingen'} av dem ihop.${why}`
+  $('pickinfo').textContent = `Nu räknas bara ${these} som går ihop${S.alone ? ' var för sig' : ''} ${aidText()}.` + (still === n || n === 1 ? '' : S.alone ? joint : still < n ? fewer : '')
 }
 const economy = (f, support = S, m = money) => farmEconomy(f, { ...(m.pay[f.id] ??= income(f, year, m.prices(f), sum.rate)), twh: sum.year[f.id] }, support)
 const signed = (v, d = 0) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '±') + nf(Math.abs(r), d) }
