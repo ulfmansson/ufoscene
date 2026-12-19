@@ -7,7 +7,8 @@
 //   cd site && AWS_PROFILE=<your-profile> node playlist-stats.mjs prod [--days 30]
 //   cd site && AWS_PROFILE=<your-profile> node playlist-stats.mjs --log-group <name> [--days 30]
 //
-// <stack> reads the log group from `pulumi stack output playStatsLogGroup` in site/infra.
+// <stack> reads the log group from the stack output playStatsLogGroup; stats-query.mjs says
+// where the state of the stack is looked for (UFO_PULUMI_BACKEND, ~/.pulumi-ufoscene, the Pulumi CLI).
 // --days: how far back (default 30). --json: the rows as JSON instead of a table.
 // Needs the AWS CLI; the profile needs logs:StartQuery and logs:GetQueryResults in us-east-1.
 
