@@ -323,6 +323,14 @@ kept for `ufo:statsRetentionDays` (default 731 days), page views (see *Page view
 cd /Users/ulf.mansson/IdeaProjects/ufoscene/site && AWS_PROFILE=<your-profile> node playlist-stats.mjs prod --days 30
 ```
 
+`prod` is the stack: the scripts read the log group from its output `playStatsLogGroup`. They look
+for the state of the stack in `UFO_PULUMI_BACKEND` if it is set (for example
+`file://~/.pulumi-ufoscene`), else in `~/.pulumi-ufoscene` if the stack is there, else in the backend
+the Pulumi CLI is logged in to. A state in a folder (`file://`) is read from its file, without the
+Pulumi CLI and the passphrase of the stack, so another project's `PULUMI_BACKEND_URL` in the shell
+does not get in the way. `--log-group <name>` skips the lookup. `view-stats.mjs` and `city-stats.mjs`
+find the stack the same way.
+
 This prints the playlists ranked by starts, with Play and Open counted apart; `--json` gives the
 same as JSON. Counting starts with the deploy that adds the function code, and covers only the
 AWS host: the Cloudflare fallback answers the ping with the page and counts nothing, and a local
