@@ -5,7 +5,7 @@
 // Only over https, so a local ./run.sh counts nothing; browsers driven by automation
 // (navigator.webdriver) are not counted, and a prerendered page counts only once it is shown.
 
-const SHOWS = ['kite', 'queen', 'concert', 'ukraine', 'unplugged', 'musikhjalpen'];
+const SHOWS = ['kite', 'queen', 'concert', 'ukraine', 'unplugged', 'hultsfred', 'musikhjalpen'];
 
 /** The page name for a path, or null for /callback (the return from the Spotify login). */
 function pageName(path) {

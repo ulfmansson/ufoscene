@@ -246,7 +246,8 @@ impl Demo {
     /// Start a concert now: show 0 is the half-hour rock concert (C on the page), show 1 the
     /// ten-minute Ukraine show (U), show 2 the secret show, show 3 Kite at Dalhalla (K), show 4
     /// the hour-long Swedish party (S), show 5 the acoustic MTV Unplugged show (A), show 6
-    /// PianoBasso (BASSO typed). When it is over, the current demo starts again from its title card. Any other demo or part change
+    /// PianoBasso (BASSO typed), show 7 Musikhjälpen live (M), show 8 Rage Against the Machine at
+    /// the Hultsfred festival (L). When it is over, the current demo starts again from its title card. Any other demo or part change
     /// ends it early.
     pub fn concert(&mut self, show: usize) {
         let (name, len) = fx::concert::SHOWS[show % fx::concert::SHOWS.len()];
@@ -514,6 +515,8 @@ impl Demo {
         if st < 0.6 {
             self.transition(st / 0.6);
         }
+        // the Hultsfred festival was in July, whatever the calendar says now
+        self.eggs.july = self.in_concert && self.defs[self.fx_idx].name == fx::concert::SHOWS[8].0;
         self.eggs.draw(&mut self.fb, t, dt, &self.audio, &self.pals[self.pal_idx]);
         if let Some(t0) = self.qr_since {
             if t - t0 < self.qr_seconds() && t >= t0 {
@@ -950,6 +953,25 @@ mod tests {
         assert_eq!(d.concert_left(), 0.0);
         assert_eq!(d.state().0, 5);
         assert!(d.recipes.iter().all(|r| r.parts.iter().all(|p| d.defs[p.0].name != "UNPLUGGED LIVE")), "never inside a demo");
+    }
+
+    #[test]
+    fn the_hultsfred_show_plays_as_long_as_the_record() {
+        let mut d = Demo::new();
+        let mut t = 10.0;
+        d.set_demo(5);
+        d.concert(8);
+        run(&mut d, &mut t, 1.0);
+        assert_eq!(d.state().2, "HULTSFRED LIVE");
+        assert!(d.eggs.july, "no December snow over a July festival");
+        t += 4240.0;
+        run(&mut d, &mut t, 1.0);
+        assert!(d.concert_left() > 0.0 && d.concert_left() < 15.0, "{} s left", d.concert_left());
+        run(&mut d, &mut t, 15.0);
+        assert_eq!(d.concert_left(), 0.0);
+        assert_eq!(d.state().0, 5);
+        assert!(!d.eggs.july, "the demos after it have their snow back");
+        assert!(d.recipes.iter().all(|r| r.parts.iter().all(|p| d.defs[p.0].name != "HULTSFRED LIVE")), "never inside a demo");
     }
 
     #[test]

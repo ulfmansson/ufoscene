@@ -61,6 +61,8 @@ pub struct Eggs {
     line: usize,
     /// Snow falls while this is on (the page turns it on in December).
     pub snow: bool,
+    /// It is July in what is on the screen, so the snow waits.
+    pub july: bool,
     flakes: Vec<(f32, f32, f32)>,
     sparks: Vec<Spark>,
     rng: Rng,
@@ -76,7 +78,7 @@ impl Eggs {
     pub fn new() -> Self {
         let mut rng = Rng::new(1985);
         let flakes = (0..140).map(|_| (rng.f() * W as f32, rng.f() * H as f32, 0.4 + rng.f() * 0.6)).collect();
-        Eggs { kind: 0, arg: 0, since: 0.0, line: 0, snow: false, flakes, sparks: Vec::new(), rng }
+        Eggs { kind: 0, arg: 0, since: 0.0, line: 0, snow: false, july: false, flakes, sparks: Vec::new(), rng }
     }
 
     /// Start an egg at time `t`; a new one replaces the one on screen.
@@ -95,7 +97,7 @@ impl Eggs {
 
     /// Draw whatever is going on. Called after the demo and its texts, before the QR code.
     pub fn draw(&mut self, fb: &mut Fb, t: f32, dt: f32, a: &Audio, pal: &Palette) {
-        if self.snow {
+        if self.snow && !self.july {
             self.draw_snow(fb, dt, a);
         }
         let Some(kind) = self.active(t) else {

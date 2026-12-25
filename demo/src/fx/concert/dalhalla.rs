@@ -54,7 +54,7 @@ fn daylight(t: f32) -> f32 {
 
 /// A beam from a lamp at (x0, y0) up into the sky towards (x1, y1).
 #[allow(clippy::too_many_arguments)]
-fn skybeam(fb: &mut Fb, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, c: u32, k: f32) {
+pub(super) fn skybeam(fb: &mut Fb, x0: f32, y0: f32, x1: f32, y1: f32, w: f32, c: u32, k: f32) {
     if k <= 0.01 || y1 >= y0 {
         return;
     }

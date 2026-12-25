@@ -343,7 +343,7 @@ works out from the IP address (`ufo-view wind SE Stockholm`; `-` when it does no
 | --- | --- |
 | `home` | `/`, `/index.html` |
 | `guides` | `/guides.html` |
-| `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `musikhjalpen` | the show's own address |
+| `kite`, `queen`, `concert`, `ukraine`, `unplugged`, `hultsfred`, `musikhjalpen` | the show's own address |
 | `missing` | anything else (the 404 page) |
 | `wind` | `/wind` |
 | `wind-calculation` | `/wind/calculation` |
